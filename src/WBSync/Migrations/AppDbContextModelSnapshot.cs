@@ -185,6 +185,56 @@ namespace WBSync.Migrations
                     b.ToTable("projects");
                 });
 
+            modelBuilder.Entity("WBSync.Models.Tag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("DATETIME('now', 'localtime')");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("idx_tags_project_name");
+
+                    b.ToTable("tags");
+                });
+
+            modelBuilder.Entity("WBSync.Models.TaskTag", b =>
+                {
+                    b.Property<int>("TaskId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("task_id");
+
+                    b.Property<int>("TagId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("tag_id");
+
+                    b.HasKey("TaskId", "TagId");
+
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("idx_task_tags_tag_id");
+
+                    b.ToTable("task_tags");
+                });
+
             modelBuilder.Entity("WBSync.Models.WbsTask", b =>
                 {
                     b.Property<int>("Id")
@@ -353,6 +403,36 @@ namespace WBSync.Migrations
                     b.Navigation("Assignee");
                 });
 
+            modelBuilder.Entity("WBSync.Models.Tag", b =>
+                {
+                    b.HasOne("WBSync.Models.Project", "Project")
+                        .WithMany("Tags")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("WBSync.Models.TaskTag", b =>
+                {
+                    b.HasOne("WBSync.Models.Tag", "Tag")
+                        .WithMany("TaskTags")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WBSync.Models.WbsTask", "Task")
+                        .WithMany("TaskTags")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
+
+                    b.Navigation("Task");
+                });
+
             modelBuilder.Entity("WBSync.Models.WbsTask", b =>
                 {
                     b.HasOne("WBSync.Models.Assignee", "Assignee")
@@ -421,12 +501,21 @@ namespace WBSync.Migrations
                 {
                     b.Navigation("Assignees");
 
+                    b.Navigation("Tags");
+
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("WBSync.Models.Tag", b =>
+                {
+                    b.Navigation("TaskTags");
                 });
 
             modelBuilder.Entity("WBSync.Models.WbsTask", b =>
                 {
                     b.Navigation("Children");
+
+                    b.Navigation("TaskTags");
 
                     b.Navigation("WorkLogs");
                 });

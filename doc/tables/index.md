@@ -30,6 +30,8 @@ resource: ../../src/WBSync/Data/AppDbContext.cs
 | [global_holidays](global_holidays.md) | アプリ全体の休日（祝日等） |
 | [assignee_holidays](assignee_holidays.md) | 担当者個人の休日 |
 | [work_logs](work_logs.md) | タスクへの日々の作業実績 |
+| [tags](tags.md) | タスクに付与するタグ（プロジェクト単位） |
+| [task_tags](task_tags.md) | タスクとタグの中間テーブル |
 
 ## ER図
 
@@ -44,6 +46,9 @@ erDiagram
     assignees ||--o{ assignee_holidays : "has"
     tasks    ||--o{ work_logs : "has"
     assignees |o--o{ work_logs : "recorded by"
+    projects ||--o{ tags : "has"
+    tasks    ||--o{ task_tags : "tagged with"
+    tags     ||--o{ task_tags : "attached to"
 ```
 
 ## アプリケーション実装メモ

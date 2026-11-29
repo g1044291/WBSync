@@ -90,4 +90,7 @@ public class WbsTask
 
     /// <summary>このタスクの作業実績コレクション。</summary>
     public ICollection<WorkLog> WorkLogs { get; set; } = [];
+
+    /// <summary>このタスクに付与されたタグとの関連コレクション。</summary>
+    public ICollection<TaskTag> TaskTags { get; set; } = [];
 }

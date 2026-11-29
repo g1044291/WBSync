@@ -23,6 +23,8 @@ resource: ../../src/WBSync/Components/Modals/TaskEditModal.razor
 │ [終了日を計算] [先行タスクから開始日を設定]│
 │ 先行タスク [タスクを選択 ▼]            │
 │ ステータス [未着手 ▼]                  │
+│ タグ      (設計 ×) (レビュー ×)        │
+│           [タグ名を入力・選択___] [追加] │
 │ 備考      [________________________]   │
 │           [________________________]   │
 │                                        │
@@ -50,11 +52,21 @@ resource: ../../src/WBSync/Components/Modals/TaskEditModal.razor
 | 先行タスク | ドロップダウン | プロジェクト内タスクから選択（自分自身・子孫は除外）。空欄も可 |
 | ステータス | ドロップダウン | 未着手 / 進行中 / 完了 / 保留 |
 | 進捗率 | 数値入力 | 0〜100 |
+| タグ | チップ表示＋テキスト入力（候補付き）＋追加ボタン | 任意・複数可。親タスク・リーフタスクのどちらにも付与できる。詳細は後述 |
 | 備考 | テキストエリア | 任意 |
 | 削除ボタン | ボタン（危険色） | 編集モードのみ表示。確認ダイアログ（[common-rules.md](common-rules.md) 参照）後に削除 |
+
+## タグ入力
+
+* 付与済みのタグは入力欄の上にチップで表示する。チップの「×」でそのタグを外す
+* 入力欄にタグ名を入力し、「追加」ボタンまたは Enter キーでチップに追加する。入力欄の候補には、プロジェクト内の既存タグのうち未付与のものを表示する
+* 前後の空白は除去する。空文字や、付与済みと同じ名前は追加しない
+* 入力欄に追加前のタグ名が残ったまま「保存」した場合も、そのタグ名を付与する
+* 保存時にタグの付与内容を確定する。プロジェクトに存在しないタグ名は新規作成し、どのタスクにも付与されなくなったタグは削除する（[tags](../tables/tags.md) 参照）
+* タグの追加・削除、入力欄への入力は未保存の変更として扱う（キャンセル時に破棄確認を表示）
 
 ## 関連
 
 * 要件: [../requirements/task-management.md](../requirements/task-management.md), [../requirements/schedule-calculation.md](../requirements/schedule-calculation.md)
-* テーブル: [tasks](../tables/tasks.md)
-* 呼び出し元: [ガントチャート](gantt-chart.md)
+* テーブル: [tasks](../tables/tasks.md), [tags](../tables/tags.md), [task_tags](../tables/task_tags.md)
+* 呼び出し元: [ガントチャート](gantt-chart.md), [工数管理](effort-management.md)

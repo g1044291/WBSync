@@ -24,6 +24,8 @@ public partial class GanttChart : IAsyncDisposable
     private HashSet<DateOnly> _globalHolidays = [];
     private Dictionary<int, HashSet<DateOnly>> _assigneeHolidays = [];
     private HashSet<int> _warningTaskIds = [];
+    /// <summary>タスクIDごとの付与タグ名（名前順）。タグのないタスクは含まない。</summary>
+    private Dictionary<int, List<string>> _taskTags = [];
     private StatusMessage? _pageStatus;
     private int _hoveredRowIndex = -1;
     private bool _isDragging;
@@ -81,6 +83,7 @@ public partial class GanttChart : IAsyncDisposable
         _allTasks = tasks;
         _taskRoots = TaskTreeHelper.BuildTree(tasks);
         _allTasksWbsOrdered = TaskTreeHelper.GetAllNodesInDisplayOrder(_taskRoots).Select(n => n.Task).ToList();
+        _taskTags = await TagRepo.GetTagNamesByTaskAsync(ProjectId);
 
         var holidays = await GlobalHolidayRepo.GetAllAsync();
         _globalHolidays = holidays
@@ -422,6 +425,7 @@ public partial class GanttChart : IAsyncDisposable
         _allTasks = await TaskRepo.GetByProjectAsync(ProjectId);
         _taskRoots = TaskTreeHelper.BuildTree(_allTasks);
         _allTasksWbsOrdered = TaskTreeHelper.GetAllNodesInDisplayOrder(_taskRoots).Select(n => n.Task).ToList();
+        _taskTags = await TagRepo.GetTagNamesByTaskAsync(ProjectId);
         _warningTaskIds = await ScheduleService.GetOverlappingTaskIdsAsync(ProjectId);
         BuildDependencyPairs();
         CalculateChartPeriod();

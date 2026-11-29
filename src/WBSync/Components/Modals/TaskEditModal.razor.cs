@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using WBSync.Models;
 
 namespace WBSync.Components.Modals;
@@ -57,6 +58,12 @@ public partial class TaskEditModal
     private string _status = "未着手";
     private int _progress;
     private string _notes = string.Empty;
+    private List<string> _selectedTags = [];
+    private string _tagInput = string.Empty;
+    private List<string> _projectTags = [];
+
+    /// <summary>タグ入力欄の候補。プロジェクト内の既存タグのうち、未付与のもの。</summary>
+    private IEnumerable<string> _tagCandidates => _projectTags.Where(t => !_selectedTags.Contains(t));
 
     private List<WbsTask> _parentCandidates = [];
     private List<WbsTask> _predecessorCandidates = [];
@@ -72,7 +79,7 @@ public partial class TaskEditModal
     private int? _lastTaskId;
 
     /// <inheritdoc/>
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         var shouldReset = (IsOpen && !_lastIsOpen) ||
                           (IsOpen && Task?.Id != _lastTaskId);
@@ -117,6 +124,33 @@ public partial class TaskEditModal
             _status = Task.Status;
             _progress = Task.Progress;
             _notes = Task.Notes ?? string.Empty;
+        }
+
+        await LoadTagsAsync();
+    }
+
+    /// <summary>プロジェクト内の既存タグと、編集対象タスクに付与済みのタグを読み込む。</summary>
+    private async Task LoadTagsAsync()
+    {
+        _tagInput = string.Empty;
+        _selectedTags = [];
+        _projectTags = [];
+
+        try
+        {
+            var taskId = Task?.Id;
+            _projectTags = (await TagRepo.GetByProjectAsync(ProjectId)).Select(t => t.Name).ToList();
+            if (taskId.HasValue)
+            {
+                var tagsByTask = await TagRepo.GetTagNamesByTaskAsync(ProjectId);
+                // 読み込み中に別タスクへ切り替わった場合は反映しない
+                if (Task?.Id == taskId && tagsByTask.TryGetValue(taskId.Value, out var names))
+                    _selectedTags = names;
+            }
+        }
+        catch (Exception ex)
+        {
+            _formStatus = StatusMessage.Error($"タグの読み込みに失敗しました: {ex.Message}");
         }
     }
 
@@ -361,6 +395,36 @@ public partial class TaskEditModal
         _isDirty = true;
     }
 
+    #region タグ
+
+    /// <summary>タグ入力欄の文字列をタグとして追加し、入力欄をクリアする。</summary>
+    private void AddTagFromInput()
+    {
+        var name = _tagInput.Trim();
+        _tagInput = string.Empty;
+        if (name.Length == 0 || _selectedTags.Contains(name)) return;
+        _selectedTags = [.. _selectedTags, name];
+        _isDirty = true;
+    }
+
+    /// <summary>タグ入力欄で Enter キーが押されたらタグを追加する。</summary>
+    /// <param name="e">キーボードイベント。</param>
+    private void HandleTagInputKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            AddTagFromInput();
+    }
+
+    /// <summary>付与予定のタグから指定タグを外す。</summary>
+    /// <param name="name">外すタグ名。</param>
+    private void RemoveTag(string name)
+    {
+        _selectedTags = _selectedTags.Where(t => t != name).ToList();
+        _isDirty = true;
+    }
+
+    #endregion
+
     /// <summary>未保存の変更がある場合は確認ダイアログを表示してからモーダルを閉じる。</summary>
     private async Task HandleClose()
     {
@@ -468,6 +532,10 @@ public partial class TaskEditModal
                 Task.Notes = string.IsNullOrWhiteSpace(_notes) ? null : _notes.Trim();
                 saved = await TaskRepo.UpdateAsync(Task);
             }
+
+            // 入力欄に残っている未追加のタグ名も保存対象に含める
+            AddTagFromInput();
+            await TagRepo.SetTaskTagsAsync(ProjectId, saved.Id, _selectedTags);
 
             await ScheduleService.PropagateSuccessorsAsync(ProjectId, saved, oldEndDate);
             _isDirty = false;
