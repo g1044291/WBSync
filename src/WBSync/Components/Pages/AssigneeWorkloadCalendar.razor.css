@@ -129,6 +129,18 @@
     color: #111827;
 }
 
+/* 今日・土日／全体共通休日の強調（ガントチャートの .col-today / .col-weekend と同色）。
+   ヘッダー行の背景指定より優先させるため、ヘッダー行向けにも詳細度を上げて指定する */
+.col-today,
+.calendar-header-row .cell.col-today {
+    background-color: #fef9c3;
+}
+
+.col-weekend,
+.calendar-header-row .cell.col-weekend {
+    background-color: #fef2f2;
+}
+
 .empty-assignees {
     font-size: 13px;
     color: #9ca3af;

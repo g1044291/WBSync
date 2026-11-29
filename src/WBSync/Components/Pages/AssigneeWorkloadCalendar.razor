@@ -3,6 +3,7 @@
 @inject ITaskRepository TaskRepo
 @inject IAssigneeRepository AssigneeRepo
 @inject IWorkLogRepository WorkLogRepo
+@inject IGlobalHolidayRepository GlobalHolidayRepo
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
@@ -21,7 +22,7 @@
                 <div class="cell cell-corner cell-assignee">担当者</div>
                 @foreach (var day in _days)
                 {
-                    <div class="cell cell-day-header">@day.ToString("M/d")</div>
+                    <div class="cell cell-day-header @GetDayClass(day)">@day.Label</div>
                 }
             </div>
 
@@ -31,8 +32,8 @@
                     <div class="cell cell-assignee">@assignee.Name</div>
                     @foreach (var day in _days)
                     {
-                        var minutes = GetMinutes(assignee.Id, day);
-                        <div class="cell cell-value">@(minutes > 0 ? minutes.ToString() : "")</div>
+                        var minutes = GetMinutes(assignee.Id, day.Date);
+                        <div class="cell cell-value @GetDayClass(day)">@(minutes > 0 ? minutes.ToString() : "")</div>
                     }
                 </div>
             }
