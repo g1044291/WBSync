@@ -17,15 +17,67 @@ public partial class DailyActualChart
     /// <summary>今日の日付。該当する行を強調表示する。</summary>
     [Parameter] public DateOnly Today { get; set; }
 
+    /// <summary>
+    /// 担当者ごとの表示色。この順番で棒を左から積み上げる。
+    /// 担当者IDが <see langword="null"/> の項目は、担当者が未設定または一覧にない実績の色として使う。
+    /// </summary>
+    [Parameter] public List<AssigneeColor> AssigneeColors { get; set; } = [];
+
     private List<double> _ticks = [];
     private double _axisMax = 1;
+    private List<AssigneeColor> _legendItems = [];
+    private Dictionary<int, AssigneeColor> _colorById = [];
+    private AssigneeColor _unassigned = new(null, AssigneeColorHelper.UnassignedName, AssigneeColorHelper.UnassignedColor);
 
-    /// <summary>パラメーター変更時に横軸の目盛りを再計算する。</summary>
+    /// <summary>パラメーター変更時に横軸の目盛り・凡例を再計算する。</summary>
     protected override void OnParametersSet()
     {
         var maxValue = Points.Select(p => p.DailyActual).DefaultIfEmpty(0).Max();
         _ticks = ProgressChartHelper.BuildAxisTicks(maxValue);
         _axisMax = _ticks[^1];
+
+        _colorById = AssigneeColors
+            .Where(c => c.AssigneeId.HasValue)
+            .ToDictionary(c => c.AssigneeId!.Value);
+        _unassigned = AssigneeColors.FirstOrDefault(c => c.AssigneeId is null)
+                      ?? new(null, AssigneeColorHelper.UnassignedName, AssigneeColorHelper.UnassignedColor);
+
+        var usedKeys = Points
+            .SelectMany(p => p.DailyActualByAssignee)
+            .Select(s => ResolveColor(s.AssigneeId))
+            .ToHashSet();
+        _legendItems = AssigneeColors.Append(_unassigned).Distinct().Where(usedKeys.Contains).ToList();
+    }
+
+    /// <summary>担当者IDから表示色の項目を求める。一覧にない担当者・未設定は「担当者なし」とする。</summary>
+    /// <param name="assigneeId">担当者ID。</param>
+    /// <returns>表示色の項目。</returns>
+    private AssigneeColor ResolveColor(int? assigneeId)
+        => assigneeId is { } id && _colorById.TryGetValue(id, out var color) ? color : _unassigned;
+
+    /// <summary>1日分の日別実績を、凡例の順番に並べた担当者ごとの積み上げ区間に変換する。</summary>
+    /// <param name="point">データ点。</param>
+    /// <returns>表示色と人日の組（凡例の順。同じ色にまとめられる担当者は合算する）。</returns>
+    private List<(AssigneeColor Color, double PersonDays)> BuildStack(ProgressChartPoint point)
+    {
+        var sums = point.DailyActualByAssignee
+            .GroupBy(s => ResolveColor(s.AssigneeId))
+            .ToDictionary(g => g.Key, g => g.Sum(s => s.PersonDays));
+        return _legendItems
+            .Where(sums.ContainsKey)
+            .Select(c => (c, sums[c]))
+            .ToList();
+    }
+
+    /// <summary>行のツールチップ文字列（日付と担当者ごとの内訳）を作成する。</summary>
+    /// <param name="point">データ点。</param>
+    /// <param name="stack">その日の積み上げ区間。</param>
+    /// <returns>改行区切りのツールチップ文字列。</returns>
+    private static string BuildTooltip(ProgressChartPoint point, List<(AssigneeColor Color, double PersonDays)> stack)
+    {
+        var lines = new List<string> { point.Date.ToString("yyyy/MM/dd (ddd)") };
+        lines.AddRange(stack.Select(s => $"{s.Color.Name}: {PersonDayHelper.FormatWorkDays(s.PersonDays)}人日"));
+        return string.Join("\n", lines);
     }
 
     /// <summary>値（人日）から横軸上の位置（トラック幅に対する割合）を算出する。</summary>

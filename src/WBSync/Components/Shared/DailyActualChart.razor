@@ -1,6 +1,15 @@
 <div class="daily-chart">
     <div class="daily-header">
         <div class="daily-title">日別実績（人日）</div>
+        @if (_legendItems.Count > 0)
+        {
+            <div class="daily-legend">
+                @foreach (var item in _legendItems)
+                {
+                    <span class="legend-item"><span class="legend-swatch" style="background: @item.Color"></span>@item.Name</span>
+                }
+            </div>
+        }
         <div class="daily-row daily-scale-row">
             <span class="daily-date"></span>
             <span class="daily-track">
@@ -16,17 +25,23 @@
     <div class="daily-body">
         @foreach (var point in Points)
         {
+            var stack = BuildStack(point);
             <div @key="point.Date" class="daily-row @(point.Date == Today ? "row-today" : "")"
-                 title="@point.Date.ToString("yyyy/MM/dd (ddd)")">
+                 title="@BuildTooltip(point, stack)">
                 <span class="daily-date">@point.Date.ToString("M/d (ddd)")</span>
                 <span class="daily-track">
                     @foreach (var tick in _ticks)
                     {
                         <span class="grid-line" style="left: @F(Percent(tick))%"></span>
                     }
-                    @if (point.DailyActual > 0)
+                    @if (stack.Count > 0)
                     {
-                        <span class="daily-bar" style="width: @F(Percent(point.DailyActual))%"></span>
+                        <span class="daily-bar">
+                            @foreach (var segment in stack)
+                            {
+                                <span class="daily-bar-segment" style="width: @F(Percent(segment.PersonDays))%; background: @segment.Color.Color"></span>
+                            }
+                        </span>
                     }
                 </span>
                 <span class="daily-value">@(point.DailyActual > 0 ? PersonDayHelper.FormatWorkDays(point.DailyActual) : "")</span>
