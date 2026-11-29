@@ -1,0 +1,36 @@
+<div class="daily-chart">
+    <div class="daily-header">
+        <div class="daily-title">日別実績（人日）</div>
+        <div class="daily-row daily-scale-row">
+            <span class="daily-date"></span>
+            <span class="daily-track">
+                @foreach (var tick in _ticks)
+                {
+                    <span class="scale-label @ScaleLabelClass(tick)" style="left: @F(Percent(tick))%">@PersonDayHelper.FormatWorkDays(tick)</span>
+                }
+            </span>
+            <span class="daily-value"></span>
+        </div>
+    </div>
+
+    <div class="daily-body">
+        @foreach (var point in Points)
+        {
+            <div @key="point.Date" class="daily-row @(point.Date == Today ? "row-today" : "")"
+                 title="@point.Date.ToString("yyyy/MM/dd (ddd)")">
+                <span class="daily-date">@point.Date.ToString("M/d (ddd)")</span>
+                <span class="daily-track">
+                    @foreach (var tick in _ticks)
+                    {
+                        <span class="grid-line" style="left: @F(Percent(tick))%"></span>
+                    }
+                    @if (point.DailyActual > 0)
+                    {
+                        <span class="daily-bar" style="width: @F(Percent(point.DailyActual))%"></span>
+                    }
+                </span>
+                <span class="daily-value">@(point.DailyActual > 0 ? PersonDayHelper.FormatWorkDays(point.DailyActual) : "")</span>
+            </div>
+        }
+    </div>
+</div>
