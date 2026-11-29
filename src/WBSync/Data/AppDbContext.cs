@@ -40,6 +40,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.Entity<Project>(entity =>
         {
+            entity.Property(e => e.Status)
+                  .HasDefaultValue(ProjectStatus.NotStarted);
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_projects_status",
+                "status IN ('未着手', '進行中', '完了')"));
+
             entity.Property(e => e.CreatedAt)
                   .HasDefaultValueSql("DATETIME('now', 'localtime')");
             entity.Property(e => e.UpdatedAt)

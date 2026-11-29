@@ -14,6 +14,12 @@ public partial class CrossProjectView
 
     private List<Project> _allProjects = [];
     private HashSet<int> _selectedProjectIds = [];
+
+    /// <summary>保存済みの選択IDのうち、完了プロジェクトのため選択肢から除外しているもの。保存時に書き戻し、再開時に選択状態を復元できるようにする。</summary>
+    private HashSet<int> _hiddenSelectedProjectIds = [];
+
+    /// <summary>完了プロジェクトが1件以上存在するか（空データ時のメッセージ切り替えに使用）。</summary>
+    private bool _hasCompletedProjects;
     private List<ProjectGroup> _groups = [];
     private Dictionary<int, string> _assigneeNames = [];
     private HashSet<DateOnly> _globalHolidays = [];
@@ -34,9 +40,17 @@ public partial class CrossProjectView
     /// <inheritdoc/>
     protected override async Task OnInitializedAsync()
     {
-        _allProjects = await ProjectRepo.GetAllAsync();
+        // 完了プロジェクトは選択対象から除外する（保存済みの選択IDは消さず、表示対象の絞り込みのみ行う）
+        var projects = await ProjectRepo.GetAllAsync();
+        _allProjects = projects.Where(p => p.Status != ProjectStatus.Completed).ToList();
+        _hasCompletedProjects = projects.Count > _allProjects.Count;
 
-        _selectedProjectIds = LoadSelectedProjectIds();
+        var savedIds = LoadSelectedProjectIds();
+        _hiddenSelectedProjectIds = projects
+            .Where(p => p.Status == ProjectStatus.Completed && savedIds.Contains(p.Id))
+            .Select(p => p.Id)
+            .ToHashSet();
+        _selectedProjectIds = savedIds;
         _selectedProjectIds.IntersectWith(_allProjects.Select(p => p.Id));
 
         var holidays = await GlobalHolidayRepo.GetAllAsync();
@@ -325,9 +339,9 @@ public partial class CrossProjectView
             .ToHashSet();
     }
 
-    /// <summary>選択プロジェクトID一覧を保存する。</summary>
+    /// <summary>選択プロジェクトID一覧を保存する。選択肢から除外中の完了プロジェクトの選択IDも併せて保存する。</summary>
     private void SaveSelectedProjectIds()
-        => Preferences.Default.Set(SelectedProjectIdsPreferenceKey, string.Join(",", _selectedProjectIds));
+        => Preferences.Default.Set(SelectedProjectIdsPreferenceKey, string.Join(",", _selectedProjectIds.Union(_hiddenSelectedProjectIds)));
 
     #endregion
 

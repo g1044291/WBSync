@@ -42,14 +42,51 @@
         }
         else
         {
-            <div class="project-list">
-                @foreach (var p in _projects)
-                {
-                    <button class="project-row" @onclick="() => GoToGantt(p.Id)">
-                        @p.Name
+            @if (_statusMessage is { } statusMessage)
+            {
+                <p class="error-message">@statusMessage.Message</p>
+            }
+
+            @if (_activeProjects.Count == 0)
+            {
+                <p class="empty-message">未着手・進行中のプロジェクトはありません。</p>
+            }
+            else
+            {
+                <div class="project-list">
+                    @foreach (var p in _activeProjects)
+                    {
+                        <div class="project-row">
+                            <button class="project-name" @onclick="() => GoToGantt(p.Id)">@p.Name</button>
+                            <Badge Status="@p.Status" />
+                            <Button Variant="secondary" Disabled="_disableChangeStatus" OnClick="() => ChangeStatus(p, ProjectStatus.Completed)">完了にする</Button>
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (_completedProjects.Count > 0)
+            {
+                <div class="completed-section">
+                    <button class="completed-toggle" @onclick="ToggleCompleted" aria-expanded="@(_completedExpanded ? "true" : "false")">
+                        <span class="completed-toggle-icon">@(_completedExpanded ? "▼" : "▶")</span>
+                        完了したプロジェクト（@_completedProjects.Count）
                     </button>
-                }
-            </div>
+                    @if (_completedExpanded)
+                    {
+                        <div class="project-list">
+                            @foreach (var p in _completedProjects)
+                            {
+                                <div class="project-row completed">
+                                    <button class="project-name" @onclick="() => GoToGantt(p.Id)">@p.Name</button>
+                                    <span class="completed-at">@FormatCompletedAt(p.CompletedAt)</span>
+                                    <Button Variant="secondary" Disabled="_disableChangeStatus" OnClick="() => ChangeStatus(p, ProjectStatus.InProgress)">再開する</Button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
         }
     </main>
 

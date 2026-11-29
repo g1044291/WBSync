@@ -47,7 +47,7 @@
 
     @if (_allProjects.Count == 0)
     {
-        <p class="empty-message">プロジェクトが登録されていません</p>
+        <p class="empty-message">@(_hasCompletedProjects ? "未着手・進行中のプロジェクトがありません（完了したプロジェクトは表示されません）" : "プロジェクトが登録されていません")</p>
     }
     else if (_selectedProjectIds.Count == 0)
     {

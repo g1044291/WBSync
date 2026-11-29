@@ -334,6 +334,7 @@ public partial class EffortManagement
                 Minutes = minutes,
                 Comment = string.IsNullOrWhiteSpace(form.Comment) ? null : form.Comment
             });
+            await ProjectRepo.StartIfNotStartedAsync(task.ProjectId);
             form.MinutesStr = string.Empty;
             form.Comment = string.Empty;
             await ReloadWorkLogsAndAggregatesAsync();
