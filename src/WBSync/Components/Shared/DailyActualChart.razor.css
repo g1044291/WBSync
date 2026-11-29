@@ -22,6 +22,27 @@
     padding-bottom: 6px;
 }
 
+.daily-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-bottom: 6px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.legend-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+}
+
 .daily-scale-row {
     height: 18px;
     border-bottom: 1px solid #d1d5db;
@@ -75,13 +96,21 @@
     background: #f3f4f6;
 }
 
+/* 担当者ごとの区間を左から積み上げる。各区間の幅はトラック幅に対する割合 */
 .daily-bar {
     position: absolute;
     left: 0;
+    right: 0;
     top: 4px;
     bottom: 4px;
+    display: flex;
+    overflow: hidden;
+}
+
+.daily-bar-segment {
+    flex: none;
     min-width: 1px;
-    background: #93c5fd;
+    height: 100%;
 }
 
 .daily-value {

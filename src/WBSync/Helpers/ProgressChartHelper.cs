@@ -43,6 +43,15 @@ internal static class ProgressChartHelper
         var dailyActualByDate = datedLogs
             .GroupBy(x => x.Date)
             .ToDictionary(g => g.Key, g => PersonDayHelper.ToPersonDays(g.Sum(x => x.Log.Minutes)));
+        var dailyActualByAssignee = datedLogs
+            .GroupBy(x => x.Date)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<DailyActualSegment>)g
+                    .GroupBy(x => x.Log.AssigneeId)
+                    .Select(a => new DailyActualSegment(a.Key, PersonDayHelper.ToPersonDays(a.Sum(x => x.Log.Minutes))))
+                    .Where(s => s.PersonDays > 0)
+                    .ToList());
         var actualByTaskId = datedLogs
             .GroupBy(x => x.Log.TaskId)
             .ToDictionary(g => g.Key, g => PersonDayHelper.ToPersonDays(g.Sum(x => x.Log.Minutes)));
@@ -101,7 +110,8 @@ internal static class ProgressChartHelper
                 daily,
                 hasPlanned ? cumPlanned : null,
                 hasActual && d <= actualEnd ? cumActual : null,
-                hasForecast && d >= actualEnd ? forecast : null));
+                hasForecast && d >= actualEnd ? forecast : null,
+                dailyActualByAssignee.GetValueOrDefault(d) ?? []));
         }
 
         return points;

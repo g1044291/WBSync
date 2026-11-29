@@ -30,7 +30,7 @@
                 @* 日別実績グラフは高さに寄与させず、累積グラフの高さに追従させる *@
                 <div class="chart-daily-cell">
                     <div class="chart-daily-fill">
-                        <DailyActualChart Points="_chartPoints" Today="_today" />
+                        <DailyActualChart Points="_chartPoints" Today="_today" AssigneeColors="_assigneeColors" />
                     </div>
                 </div>
             </div>
@@ -84,6 +84,7 @@
                     <button class="row-expand-btn" @onclick="() => ToggleExpand(summary)">
                         @(_expandedAssigneeIds.Contains(summary.AssigneeId) ? "▽" : "▷")
                     </button>
+                    <span class="assignee-swatch" style="background: @GetAssigneeColor(summary.AssigneeId)"></span>
                     @summary.AssigneeName
                 </div>
                 <div class="col col-period">@FormatPeriod(summary.StartDate, summary.EndDate)</div>

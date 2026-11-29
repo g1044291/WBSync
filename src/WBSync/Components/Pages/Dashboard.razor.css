@@ -70,11 +70,20 @@
     color: #9ca3af;
 }
 
-/* 累積グラフ（左）と日別実績グラフ（右）を横に並べる。行の高さは累積グラフで決まる */
+/* 累積グラフ（左）と日別実績グラフ（右）を横に並べ、画面幅いっぱいに広げる。行の高さは累積グラフで決まる */
 .chart-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1000px) 280px;
+    grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr);
     column-gap: 12px;
+}
+
+.assignee-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    vertical-align: middle;
+    flex-shrink: 0;
 }
 
 .chart-cumulative-cell {

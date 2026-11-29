@@ -20,6 +20,7 @@ public partial class Dashboard
     private readonly Dictionary<int, List<AssigneeTaskRow>> _taskRowsByAssigneeId = [];
     private readonly HashSet<int> _expandedAssigneeIds = [];
     private List<ProgressChartPoint> _chartPoints = [];
+    private List<AssigneeColor> _assigneeColors = [];
     private DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
 
     /// <summary>集計期間の開始日。<see langword="null"/> の場合は下限なし。</summary>
@@ -82,7 +83,15 @@ public partial class Dashboard
 
         _today = DateOnly.FromDateTime(DateTime.Today);
         _chartPoints = ProgressChartHelper.BuildPoints(_allTasks, _allWorkLogs, globalHolidays, assigneeHolidays, _today);
+        _assigneeColors = AssigneeColorHelper.BuildColors(
+            _allAssignees.OrderBy(a => a.Name, StringComparer.Ordinal).Select(a => (a.Id, a.Name)));
     }
+
+    /// <summary>担当者の表示色を返す。</summary>
+    /// <param name="assigneeId">担当者ID。</param>
+    /// <returns>表示色（CSS のカラー値）。割り当てがない場合は「担当者なし」の色。</returns>
+    private string GetAssigneeColor(int assigneeId)
+        => _assigneeColors.FirstOrDefault(c => c.AssigneeId == assigneeId)?.Color ?? AssigneeColorHelper.UnassignedColor;
 
     /// <summary>現在の集計期間設定で担当者別集計・合計・展開済みタスクツリーを再計算する。</summary>
     /// <remarks>期間指定時は期間内の実績のみを集計し、予定工数・遅れは算出しない。</remarks>
