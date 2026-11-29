@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using WBSync.Models;
 
 namespace WBSync.Components.Pages;
@@ -13,6 +14,13 @@ public partial class AssigneeWorkloadCalendar
     private List<Assignee> _allAssignees = [];
     private List<DateOnly> _days = [];
     private Dictionary<(int AssigneeId, DateOnly Date), int> _minutesByAssigneeDate = [];
+    private bool _initialScrollDone;
+
+    /// <summary>担当者列（sticky）の幅（px）。<c>AssigneeWorkloadCalendar.razor.css</c> の <c>.cell-assignee</c> と一致させる。</summary>
+    private const int AssigneeColumnWidth = 110;
+
+    /// <summary>日付列1列の幅（px）。<c>AssigneeWorkloadCalendar.razor.css</c> の <c>.cell-day-header</c> / <c>.cell-value</c> と一致させる。</summary>
+    private const int DayColumnWidth = 44;
 
     #region Lifecycle
 
@@ -30,6 +38,41 @@ public partial class AssigneeWorkloadCalendar
 
         _days = BuildDayRange(project.StartDate, tasks, workLogs);
         _minutesByAssigneeDate = BuildMinutesByAssigneeDate(workLogs);
+    }
+
+    /// <summary>
+    /// 日付列が描画された後に一度だけ、今日の列が横方向の中央に来るようスクロールする。
+    /// </summary>
+    /// <param name="firstRender">初回描画かどうか。</param>
+    /// <returns>非同期処理のタスク。</returns>
+    /// <remarks>
+    /// <see cref="OnInitializedAsync"/> の await 中に初回描画が走り、その時点ではデータ未読込のため、
+    /// <paramref name="firstRender"/> ではなく日付列の有無とフラグで実行タイミングを判定する。
+    /// </remarks>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_initialScrollDone || _days.Count == 0) return;
+        _initialScrollDone = true;
+        await JS.InvokeVoidAsync("centerHorizontalScroll", "calendar-scroll", GetTodayCenterOffset());
+    }
+
+    #endregion
+
+    #region スクロール
+
+    /// <summary>
+    /// 今日の列を中央に表示するための基準位置（px）を算出する。
+    /// 今日が表示範囲外の場合は範囲の先頭／末尾の列を基準にする（結果として左端／右端までスクロールされる）。
+    /// </summary>
+    /// <returns>
+    /// <c>centerHorizontalScroll</c> に渡す位置（px）。担当者列（sticky）で隠れる分を除いた
+    /// 日付列の可視領域の中央に今日の列が来るよう、担当者列幅の半分を加算している。
+    /// </returns>
+    private int GetTodayCenterOffset()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var index = Math.Clamp(today.DayNumber - _days[0].DayNumber, 0, _days.Count - 1);
+        return AssigneeColumnWidth / 2 + index * DayColumnWidth + DayColumnWidth / 2;
     }
 
     #endregion

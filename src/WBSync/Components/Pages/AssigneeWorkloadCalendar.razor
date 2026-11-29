@@ -4,6 +4,7 @@
 @inject IAssigneeRepository AssigneeRepo
 @inject IWorkLogRepository WorkLogRepo
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <div class="workload-calendar-page">
     <header class="workload-calendar-header">
@@ -14,7 +15,7 @@
         </div>
     </header>
 
-    <div class="calendar-scroll">
+    <div id="calendar-scroll" class="calendar-scroll">
         <div class="calendar-table">
             <div class="calendar-row calendar-header-row">
                 <div class="cell cell-corner cell-assignee">担当者</div>
