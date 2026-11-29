@@ -39,7 +39,14 @@ resource: ../../src/WBSync/Components/Pages/AssigneeWorkloadCalendar.razor
 ## 強調表示
 
 * 数値を敷き詰めて表示するため、罫線は[ガントチャート](gantt-chart.md)より濃い目の色にし、セルの区切りを見やすくする
-* 稼働日/休日による色分けなどの強調表示は行わない（数値表示のみ）
+* [ガントチャート](gantt-chart.md)と同じ判定・配色で、日付列（ヘッダーセル・全担当者の値セル）の背景を色分けする
+
+| 対象 | 背景色 | 判定 |
+|------|--------|------|
+| 今日 | 薄い黄色（`#fef9c3`） | 実行日と同じ日付。土日・全体共通休日と重なる場合も今日を優先する |
+| 土日・全体共通休日 | 薄い赤（`#fef2f2`） | 土曜・日曜、または [global_holidays](../tables/global_holidays.md) に登録された日 |
+
+* 個人休日（[assignee_holidays](../tables/assignee_holidays.md)）による色分けは行わない（全体共通の判定のみ）
 
 ## スクロール
 

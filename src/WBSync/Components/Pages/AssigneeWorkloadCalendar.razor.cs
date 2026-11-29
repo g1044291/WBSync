@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using WBSync.Helpers;
 using WBSync.Models;
 
 namespace WBSync.Components.Pages;
@@ -12,7 +13,8 @@ public partial class AssigneeWorkloadCalendar
 
     private string _projectName = string.Empty;
     private List<Assignee> _allAssignees = [];
-    private List<DateOnly> _days = [];
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+    private List<ChartColumn> _days = [];
     private Dictionary<(int AssigneeId, DateOnly Date), int> _minutesByAssigneeDate = [];
     private bool _initialScrollDone;
 
@@ -36,7 +38,14 @@ public partial class AssigneeWorkloadCalendar
         _allAssignees = await AssigneeRepo.GetByProjectAsync(ProjectId);
         var workLogs = await WorkLogRepo.GetByProjectAsync(ProjectId);
 
-        _days = BuildDayRange(project.StartDate, tasks, workLogs);
+        var globalHolidays = (await GlobalHolidayRepo.GetAllAsync())
+            .Select(h => DateOnly.TryParse(h.Date, out var d) ? d : (DateOnly?)null)
+            .Where(d => d.HasValue)
+            .Select(d => d!.Value)
+            .ToHashSet();
+
+        var (start, end) = BuildDayRange(project.StartDate, tasks, workLogs);
+        _days = GanttChartLayoutHelper.BuildColumns(ChartScale.Day, start, end, globalHolidays);
         _minutesByAssigneeDate = BuildMinutesByAssigneeDate(workLogs);
     }
 
@@ -70,8 +79,7 @@ public partial class AssigneeWorkloadCalendar
     /// </returns>
     private int GetTodayCenterOffset()
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        var index = Math.Clamp(today.DayNumber - _days[0].DayNumber, 0, _days.Count - 1);
+        var index = Math.Clamp(_today.DayNumber - _days[0].Date.DayNumber, 0, _days.Count - 1);
         return AssigneeColumnWidth / 2 + index * DayColumnWidth + DayColumnWidth / 2;
     }
 
@@ -87,8 +95,8 @@ public partial class AssigneeWorkloadCalendar
     /// <param name="projectStartDate">プロジェクト開始日（yyyy-MM-dd 形式）。</param>
     /// <param name="tasks">プロジェクト内の全タスク。</param>
     /// <param name="workLogs">プロジェクト内の全実績ログ。</param>
-    /// <returns>表示対象の日付一覧（昇順）。</returns>
-    private static List<DateOnly> BuildDayRange(string projectStartDate, List<WbsTask> tasks, List<WorkLog> workLogs)
+    /// <returns>表示対象の開始日と終了日（いずれも表示範囲に含む）。</returns>
+    private static (DateOnly Start, DateOnly End) BuildDayRange(string projectStartDate, List<WbsTask> tasks, List<WorkLog> workLogs)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var start = DateOnly.TryParse(projectStartDate, out var s) ? s : today;
@@ -115,10 +123,7 @@ public partial class AssigneeWorkloadCalendar
             if (logMax > end) end = logMax;
         }
 
-        var days = new List<DateOnly>();
-        for (var d = start; d <= end; d = d.AddDays(1))
-            days.Add(d);
-        return days;
+        return (start, end);
     }
 
     /// <summary>担当者ID・日付ごとに実績（分）の合計を集計する。</summary>
@@ -144,6 +149,23 @@ public partial class AssigneeWorkloadCalendar
     /// <returns>実績（分）合計。記録がない場合は0。</returns>
     private int GetMinutes(int assigneeId, DateOnly date)
         => _minutesByAssigneeDate.GetValueOrDefault((assigneeId, date));
+
+    #endregion
+
+    #region 表示ヘルパー
+
+    /// <summary>
+    /// 日付列（ヘッダー・値セル共通）に適用する CSS クラス名を返す。
+    /// 判定順序はガントチャートと同じく「今日」を「土日・全体共通休日」より優先する。
+    /// </summary>
+    /// <param name="col">対象の日付列。</param>
+    /// <returns>CSS クラス名。該当なしの場合は空文字。</returns>
+    private string GetDayClass(ChartColumn col)
+    {
+        if (col.Date == _today) return "col-today";
+        if (col.IsWeekend || col.IsHoliday) return "col-weekend";
+        return string.Empty;
+    }
 
     #endregion
 
