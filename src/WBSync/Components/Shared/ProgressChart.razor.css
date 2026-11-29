@@ -32,11 +32,6 @@
     flex-shrink: 0;
 }
 
-.swatch-bar {
-    height: 10px;
-    background: #93c5fd;
-}
-
 .swatch-planned {
     height: 0;
     border-top: 2px solid #6b7280;
@@ -78,10 +73,6 @@
 .axis-label {
     fill: #6b7280;
     font-size: 11px;
-}
-
-.bar-daily {
-    fill: #93c5fd;
 }
 
 .today-line {

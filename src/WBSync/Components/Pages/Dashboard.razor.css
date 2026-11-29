@@ -70,6 +70,28 @@
     color: #9ca3af;
 }
 
+/* 累積グラフ（左）と日別実績グラフ（右）を横に並べる。行の高さは累積グラフで決まる */
+.chart-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1000px) 280px;
+    column-gap: 12px;
+}
+
+.chart-cumulative-cell {
+    min-width: 0;
+}
+
+.chart-daily-cell {
+    position: relative;
+    min-width: 0;
+}
+
+/* 絶対配置にして行の高さへ寄与させず、累積グラフの高さいっぱいに広げる */
+.chart-daily-fill {
+    position: absolute;
+    inset: 0;
+}
+
 /* ===== 集計期間ツールバー ===== */
 
 .dashboard-toolbar {

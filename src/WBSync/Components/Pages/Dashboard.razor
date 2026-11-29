@@ -17,7 +17,24 @@
 
     <section class="dashboard-chart">
         <div class="chart-title">予実推移<span class="chart-title-note">（全期間。集計期間の指定は反映しません）</span></div>
-        <ProgressChart Points="_chartPoints" Today="_today" />
+        @if (_chartPoints.Count == 0)
+        {
+            <ProgressChart Points="_chartPoints" Today="_today" />
+        }
+        else
+        {
+            <div class="chart-layout">
+                <div class="chart-cumulative-cell">
+                    <ProgressChart Points="_chartPoints" Today="_today" />
+                </div>
+                @* 日別実績グラフは高さに寄与させず、累積グラフの高さに追従させる *@
+                <div class="chart-daily-cell">
+                    <div class="chart-daily-fill">
+                        <DailyActualChart Points="_chartPoints" Today="_today" />
+                    </div>
+                </div>
+            </div>
+        }
     </section>
 
     <div class="dashboard-toolbar">

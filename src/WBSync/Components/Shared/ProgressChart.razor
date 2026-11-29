@@ -6,7 +6,6 @@
     else
     {
         <div class="chart-legend">
-            <span class="legend-item"><span class="legend-swatch swatch-bar"></span>日別実績</span>
             @if (HasPlanned)
             {
                 <span class="legend-item"><span class="legend-swatch swatch-planned"></span>累積予定</span>
@@ -40,11 +39,6 @@
                             <line class="axis-tick" x1="@F(X(i))" y1="@F(PlotBottom)" x2="@F(X(i))" y2="@F(PlotBottom + 4)" />
                             <text class="axis-label" x="@F(X(i))" y="@F(PlotBottom + 18)" text-anchor="middle">@Points[i].Date.ToString("M/d")</text>
                         </g>
-                    }
-                    var daily = Points[i].DailyActual;
-                    if (daily > 0)
-                    {
-                        <rect class="bar-daily" x="@F(X(i) - BarWidth / 2)" y="@F(Y(daily))" width="@F(BarWidth)" height="@F(PlotBottom - Y(daily))" />
                     }
                 }
 
@@ -90,7 +84,6 @@
                 var leftPercent = X(tipIndex) / ViewWidth * 100;
                 <div class="chart-tooltip @(leftPercent > 50 ? "tooltip-left" : "tooltip-right")" style="left: @F(leftPercent)%">
                     <div class="tooltip-date">@point.Date.ToString("yyyy/MM/dd (ddd)")</div>
-                    <div class="tooltip-row"><span class="legend-swatch swatch-bar"></span>日別実績<span class="tooltip-value">@FormatValue(point.DailyActual)</span></div>
                     @if (point.CumulativePlanned is { } planned)
                     {
                         <div class="tooltip-row"><span class="legend-swatch swatch-planned"></span>累積予定<span class="tooltip-value">@FormatValue(planned)</span></div>

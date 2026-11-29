@@ -6,7 +6,7 @@ using WBSync.Models;
 
 namespace WBSync.Components.Shared;
 
-/// <summary>日別実績（棒）と累積予定・累積実績・完了予測（線）を重ねて描画する予実推移グラフ。</summary>
+/// <summary>累積予定・累積実績・完了予測を線で描画する予実推移グラフ（累積グラフ）。日別実績は <see cref="DailyActualChart"/> で描画する。</summary>
 public partial class ProgressChart
 {
     /// <summary>描画する日別データ点（日付昇順・1日ごと）。</summary>
@@ -47,41 +47,22 @@ public partial class ProgressChart
     /// <summary>1日あたりの横幅（viewBox 座標）。</summary>
     private double SlotWidth => (PlotRight - PlotLeft) / Math.Max(Points.Count, 1);
 
-    /// <summary>日別実績の棒の幅（viewBox 座標）。</summary>
-    private double BarWidth => Math.Max(SlotWidth * 0.7, 1);
-
     /// <summary>
     /// パラメーター変更時に縦軸の目盛り・横軸ラベルの間引き間隔・今日の位置を再計算する。
     /// </summary>
     protected override void OnParametersSet()
     {
         var maxValue = Points
-            .SelectMany(p => new[] { p.DailyActual, p.CumulativePlanned ?? 0, p.CumulativeActual ?? 0, p.Forecast ?? 0 })
+            .SelectMany(p => new[] { p.CumulativePlanned ?? 0, p.CumulativeActual ?? 0, p.Forecast ?? 0 })
             .DefaultIfEmpty(0)
             .Max();
-        var step = CalcNiceStep(maxValue);
-        _yMax = step * Math.Max(Math.Ceiling(maxValue / step), 1);
-        _yTicks = [];
-        for (var tick = 0d; tick <= _yMax + step / 2; tick += step)
-            _yTicks.Add(Math.Round(tick, 6));
+        _yTicks = ProgressChartHelper.BuildAxisTicks(maxValue);
+        _yMax = _yTicks[^1];
 
         _xLabelStep = Math.Max((int)Math.Ceiling(Points.Count / (double)MaxXLabels), 1);
         var todayIndex = Points.FindIndex(p => p.Date == Today);
         _todayIndex = todayIndex >= 0 ? todayIndex : null;
         if (_hoverIndex >= Points.Count) _hoverIndex = null;
-    }
-
-    /// <summary>最大値から縦軸目盛りの間隔（1・2・5 × 10^n）を算出する。目盛りは5本前後になる。</summary>
-    /// <param name="maxValue">描画する値の最大値。</param>
-    /// <returns>目盛り間隔（人日）。最大値が0以下の場合は 0.2。</returns>
-    private static double CalcNiceStep(double maxValue)
-    {
-        if (maxValue <= 0) return 0.2;
-        var raw = maxValue / 5;
-        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(raw)));
-        var normalized = raw / magnitude;
-        var nice = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
-        return nice * magnitude;
     }
 
     /// <summary>データ点のインデックスから横軸の中心座標を算出する。</summary>

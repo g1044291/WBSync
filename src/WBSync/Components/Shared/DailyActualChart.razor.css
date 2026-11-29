@@ -1,0 +1,99 @@
+.daily-chart {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    font-size: 12px;
+    color: #374151;
+    border-left: 1px solid #e5e7eb;
+    padding-left: 12px;
+}
+
+/* ===== ヘッダー（タイトル・目盛り） ===== */
+
+.daily-header {
+    flex-shrink: 0;
+    /* 本体と同じスクロールバー領域を確保し、目盛りと棒の列位置を揃える */
+    overflow-y: hidden;
+    scrollbar-gutter: stable;
+}
+
+.daily-title {
+    padding-bottom: 6px;
+}
+
+.daily-scale-row {
+    height: 18px;
+    border-bottom: 1px solid #d1d5db;
+}
+
+.scale-label {
+    position: absolute;
+    top: 2px;
+    transform: translateX(-50%);
+    color: #6b7280;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.scale-label.scale-first { transform: none; }
+.scale-label.scale-last { transform: translateX(-100%); }
+
+/* ===== 行 ===== */
+
+.daily-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    /* スクロールバーの有無でヘッダーと列位置がずれないよう、常に領域を確保する */
+    scrollbar-gutter: stable;
+}
+
+.daily-row {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr) 44px;
+    align-items: center;
+    column-gap: 6px;
+    height: 20px;
+}
+
+.daily-date {
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+.daily-track {
+    position: relative;
+    height: 100%;
+}
+
+.grid-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: #f3f4f6;
+}
+
+.daily-bar {
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    min-width: 1px;
+    background: #93c5fd;
+}
+
+.daily-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.row-today {
+    background: #fef2f2;
+}
+
+.row-today .daily-date {
+    color: #ef4444;
+    font-weight: 600;
+}

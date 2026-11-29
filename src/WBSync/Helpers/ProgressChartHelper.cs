@@ -160,4 +160,32 @@ internal static class ProgressChartHelper
     /// <returns>解析結果。未設定・解析不可の場合は <see langword="null"/>。</returns>
     private static DateOnly? ParseDate(string? date)
         => DateOnly.TryParse(date, out var d) ? d : null;
+
+    /// <summary>
+    /// 値の最大値から、0 を起点とした軸目盛り（間隔は 1・2・5 × 10^n、5本前後）を算出する。
+    /// </summary>
+    /// <param name="maxValue">軸に描画する値の最大値（人日）。</param>
+    /// <returns>0 から昇順の目盛り値。末尾の値が軸の最大値となる（最低でも 0 と1目盛り分の2要素）。</returns>
+    internal static List<double> BuildAxisTicks(double maxValue)
+    {
+        var step = CalcNiceStep(maxValue);
+        var axisMax = step * Math.Max(Math.Ceiling(Math.Round(maxValue / step, 6)), 1);
+        var ticks = new List<double>();
+        for (var tick = 0d; tick <= axisMax + step / 2; tick += step)
+            ticks.Add(Math.Round(tick, 6));
+        return ticks;
+    }
+
+    /// <summary>最大値から軸目盛りの間隔（1・2・5 × 10^n）を算出する。目盛りは5本前後になる。</summary>
+    /// <param name="maxValue">描画する値の最大値。</param>
+    /// <returns>目盛り間隔（人日）。最大値が0以下の場合は 0.2。</returns>
+    private static double CalcNiceStep(double maxValue)
+    {
+        if (maxValue <= 0) return 0.2;
+        var raw = maxValue / 5;
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        var normalized = raw / magnitude;
+        var nice = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+        return nice * magnitude;
+    }
 }
