@@ -5,6 +5,7 @@
 @inject IGlobalHolidayRepository GlobalHolidayRepo
 @inject IAssigneeHolidayRepository AssigneeHolidayRepo
 @inject IScheduleService ScheduleService
+@inject ITagRepository TagRepo
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
@@ -94,6 +95,13 @@
                                         <span class="expand-spacer"></span>
                                     }
                                     <span class="task-name-text">@node.Task.Name</span>
+                                    @if (_taskTags.TryGetValue(node.Task.Id, out var tagNames))
+                                    {
+                                        @foreach (var tagName in tagNames)
+                                        {
+                                            <span class="task-tag-badge" title="@tagName">@tagName</span>
+                                        }
+                                    }
                                     @if (!node.HasChildren && _warningTaskIds.Contains(node.Task.Id))
                                     {
                                         <span class="warn-icon" title="同一担当者の別タスクと稼働日が重複しています">⚠</span>

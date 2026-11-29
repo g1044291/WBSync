@@ -20,6 +20,16 @@ tags: [requirements, task]
 | ステータス | 未着手 / 進行中 / 完了 / 保留 の4択 |
 | 進捗率 | 0〜100%。手動入力 |
 | 備考 | 自由記述 |
+| タグ | 任意・複数可。タスクを分類・横断的に把握するためのラベル（後述） |
+
+## タグ
+
+* タグはプロジェクト単位で管理し、同一プロジェクト内でタグ名は重複しない
+* 1つのタスクに複数のタグを付けられ、親タスク・リーフタスクのどちらにも付けられる
+* [タスク編集モーダル](../screens/task-edit-modal.md)で既存タグを選んで付与するか、新しいタグ名を入力して作成・付与する
+* 付与したタグは[ガントチャート](../screens/gantt-chart.md)のタスク行にバッジ表示する
+* タスクを削除すると、そのタスク（および連鎖削除される子孫タスク）のタグ付与情報も削除される。他のタスクのタグには影響しない
+* どのタスクにも付与されていないタグは、タグ保存時にプロジェクトから自動削除する（詳細: [tags.md](../tables/tags.md)）
 
 ## タスクの階層構造
 
@@ -38,6 +48,6 @@ tags: [requirements, task]
 
 ## 関連
 
-* テーブル: [tasks](../tables/tasks.md)
+* テーブル: [tasks](../tables/tasks.md), [tags](../tables/tags.md), [task_tags](../tables/task_tags.md)
 * 画面: [ガントチャート](../screens/gantt-chart.md), [タスク編集モーダル](../screens/task-edit-modal.md)
 * 依存関係・スケジュール再計算の詳細: [schedule-calculation.md](schedule-calculation.md)

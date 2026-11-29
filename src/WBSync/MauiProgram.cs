@@ -40,6 +40,7 @@ namespace WBSync
             builder.Services.AddScoped<IGlobalHolidayRepository, GlobalHolidayRepository>();
             builder.Services.AddScoped<IAssigneeHolidayRepository, AssigneeHolidayRepository>();
             builder.Services.AddScoped<IWorkLogRepository, WorkLogRepository>();
+            builder.Services.AddScoped<ITagRepository, TagRepository>();
             builder.Services.AddScoped<IScheduleService, ScheduleService>();
 
 #if DEBUG

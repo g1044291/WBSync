@@ -46,7 +46,7 @@ resource: ../../src/WBSync/Components/Pages/GanttChart.razor
 
 | 列名 | 幅 | 備考 |
 |------|----|------|
-| タスク名 | 広め | 階層に応じてインデント。折りたたみアイコン付き |
+| タスク名 | 広め | 階層に応じてインデント。折りたたみアイコン付き。付与済みのタグをタスク名の右にバッジで表示（名前順、親タスク・リーフタスクとも。長いタグ名は省略表示し、マウスを乗せると全文を表示） |
 | 担当者 | 固定 | 親タスクは「-」表示 |
 | 工数 | 固定 | 単位：人日。親タスクは「-」表示 |
 | 開始日 | 固定 | |
@@ -109,4 +109,4 @@ resource: ../../src/WBSync/Components/Pages/GanttChart.razor
 ## 関連
 
 * 要件: [../requirements/task-management.md](../requirements/task-management.md), [../requirements/schedule-calculation.md](../requirements/schedule-calculation.md)
-* テーブル: [tasks](../tables/tasks.md)
+* テーブル: [tasks](../tables/tasks.md), [tags](../tables/tags.md), [task_tags](../tables/task_tags.md)

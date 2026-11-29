@@ -1,5 +1,6 @@
 @inject ITaskRepository TaskRepo
 @inject IScheduleService ScheduleService
+@inject ITagRepository TagRepo
 
 <Modal IsOpen="IsOpen" Title="@_title" OnClose="HandleClose">
     <ChildContent>
@@ -99,6 +100,38 @@
                 <option value="完了">完了</option>
                 <option value="保留">保留</option>
             </select>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">タグ</label>
+            @if (_selectedTags.Count > 0)
+            {
+                <div class="tag-chips">
+                    @foreach (var tag in _selectedTags)
+                    {
+                        var tagName = tag;
+                        <span class="tag-chip">
+                            @tagName
+                            <button type="button" class="tag-chip-remove" title="タグを外す"
+                                    @onclick="() => RemoveTag(tagName)">×</button>
+                        </span>
+                    }
+                </div>
+            }
+            <div class="tag-input-row">
+                <input class="form-input" type="text" list="task-tag-candidates"
+                       placeholder="タグ名を入力、または候補から選択"
+                       value="@_tagInput"
+                       @oninput="e => { _tagInput = e.Value?.ToString() ?? string.Empty; _isDirty = true; }"
+                       @onkeydown="HandleTagInputKeyDown" />
+                <datalist id="task-tag-candidates">
+                    @foreach (var candidate in _tagCandidates)
+                    {
+                        <option value="@candidate"></option>
+                    }
+                </datalist>
+                <Button Variant="secondary" OnClick="AddTagFromInput" Disabled="@string.IsNullOrWhiteSpace(_tagInput)">追加</Button>
+            </div>
         </div>
 
         <div class="form-group">

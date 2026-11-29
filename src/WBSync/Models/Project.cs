@@ -34,4 +34,7 @@ public class Project
 
     /// <summary>このプロジェクトに属するタスクのコレクション。</summary>
     public ICollection<WbsTask> Tasks { get; set; } = [];
+
+    /// <summary>このプロジェクトに属するタグのコレクション。</summary>
+    public ICollection<Tag> Tags { get; set; } = [];
 }

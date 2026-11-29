@@ -27,6 +27,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     /// <summary>日々の作業実績テーブル。</summary>
     public DbSet<WorkLog> WorkLogs => Set<WorkLog>();
 
+    /// <summary>タグテーブル。</summary>
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    /// <summary>タスクとタグの中間テーブル。</summary>
+    public DbSet<TaskTag> TaskTags => Set<TaskTag>();
+
     /// <inheritdoc/>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -149,6 +155,39 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
             entity.HasIndex(e => e.AssigneeId)
                   .HasDatabaseName("idx_work_logs_assignee_id");
+        });
+
+        modelBuilder.Entity<Tag>(entity =>
+        {
+            entity.HasOne(e => e.Project)
+                  .WithMany(p => p.Tags)
+                  .HasForeignKey(e => e.ProjectId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.Property(e => e.CreatedAt)
+                  .HasDefaultValueSql("DATETIME('now', 'localtime')");
+
+            entity.HasIndex(e => new { e.ProjectId, e.Name })
+                  .IsUnique()
+                  .HasDatabaseName("idx_tags_project_name");
+        });
+
+        modelBuilder.Entity<TaskTag>(entity =>
+        {
+            entity.HasKey(e => new { e.TaskId, e.TagId });
+
+            entity.HasOne(e => e.Task)
+                  .WithMany(t => t.TaskTags)
+                  .HasForeignKey(e => e.TaskId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Tag)
+                  .WithMany(t => t.TaskTags)
+                  .HasForeignKey(e => e.TagId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => e.TagId)
+                  .HasDatabaseName("idx_task_tags_tag_id");
         });
     }
 }
