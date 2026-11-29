@@ -34,4 +34,50 @@ public class ProjectRepository(AppDbContext db) : IProjectRepository
             throw;
         }
     }
+
+    /// <summary>プロジェクトのステータスを変更する。</summary>
+    /// <param name="projectId">プロジェクトID。</param>
+    /// <param name="status">変更後のステータス（<see cref="ProjectStatus"/> のいずれか）。</param>
+    /// <returns>更新後のプロジェクト。</returns>
+    /// <remarks>完了に変更した場合は完了日時に現在日時を記録し、それ以外に変更した場合は完了日時をクリアする。</remarks>
+    public async Task<Project> UpdateStatusAsync(int projectId, string status)
+    {
+        var project = await db.Projects.FindAsync(projectId)
+            ?? throw new InvalidOperationException($"プロジェクトが見つかりません（ID: {projectId}）");
+
+        var now = DateTimeHelper.Now();
+        project.Status = status;
+        project.CompletedAt = status == ProjectStatus.Completed ? now : null;
+        project.UpdatedAt = now;
+        await SaveOrRevertAsync(project);
+        return project;
+    }
+
+    /// <summary>プロジェクトのステータスが未着手であれば進行中に変更する。</summary>
+    /// <param name="projectId">プロジェクトID。</param>
+    /// <remarks>実績の記録時に呼び出す。未着手以外（進行中・完了）の場合は何もしない。</remarks>
+    public async Task StartIfNotStartedAsync(int projectId)
+    {
+        var project = await db.Projects.FindAsync(projectId);
+        if (project is null || project.Status != ProjectStatus.NotStarted) return;
+
+        project.Status = ProjectStatus.InProgress;
+        project.UpdatedAt = DateTimeHelper.Now();
+        await SaveOrRevertAsync(project);
+    }
+
+    /// <summary>変更を保存する。保存に失敗した場合は追跡中エンティティの値を DB 上の値に戻してから例外を再送出する。</summary>
+    /// <param name="project">変更したプロジェクト。</param>
+    private async Task SaveOrRevertAsync(Project project)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch
+        {
+            await db.Entry(project).ReloadAsync();
+            throw;
+        }
+    }
 }

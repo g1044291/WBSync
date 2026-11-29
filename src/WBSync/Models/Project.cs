@@ -21,6 +21,15 @@ public class Project
     [Required]
     public string StartDate { get; set; } = string.Empty;
 
+    /// <summary>ステータス（<see cref="ProjectStatus"/> のいずれか）。表示上の分類のみに使い、操作制限は行わない。</summary>
+    [Column("status")]
+    [Required]
+    public string Status { get; set; } = ProjectStatus.NotStarted;
+
+    /// <summary>完了日時（yyyy-MM-dd HH:mm:ss 形式）。完了以外のステータスでは <see langword="null"/>。</summary>
+    [Column("completed_at")]
+    public string? CompletedAt { get; set; }
+
     /// <summary>作成日時（yyyy-MM-dd HH:mm:ss 形式）。</summary>
     [Column("created_at")]
     public string CreatedAt { get; set; } = string.Empty;

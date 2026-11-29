@@ -156,6 +156,10 @@ namespace WBSync.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("id");
 
+                    b.Property<string>("CompletedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("completed_at");
+
                     b.Property<string>("CreatedAt")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -173,6 +177,13 @@ namespace WBSync.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("start_date");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("未着手")
+                        .HasColumnName("status");
+
                     b.Property<string>("UpdatedAt")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -182,7 +193,10 @@ namespace WBSync.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("projects");
+                    b.ToTable("projects", t =>
+                        {
+                            t.HasCheckConstraint("CK_projects_status", "status IN ('未着手', '進行中', '完了')");
+                        });
                 });
 
             modelBuilder.Entity("WBSync.Models.Tag", b =>
