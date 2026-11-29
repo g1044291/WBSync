@@ -5,10 +5,12 @@
 @inject IWorkLogRepository WorkLogRepo
 @inject IGlobalHolidayRepository GlobalHolidayRepo
 @inject IAssigneeHolidayRepository AssigneeHolidayRepo
+@inject ITagRepository TagRepo
 @inject NavigationManager Nav
 
 @{
-    var keepSet = EffortTreeHelper.BuildFilterKeepSet(_allTasks, _taskRoots, _aggregates, _filterAssignee?.Id, _filterDelay);
+    var tagMatchedIds = _filterTag is null ? null : TagFilterHelper.BuildMatchedTaskIds(_allTasks, _taskTags, _filterTag.Name);
+    var keepSet = EffortTreeHelper.BuildFilterKeepSet(_allTasks, _taskRoots, _aggregates, _filterAssignee?.Id, _filterDelay, tagMatchedIds);
     var visibleNodes = EffortTreeHelper.GetVisibleSortedFilteredNodes(_taskRoots, _aggregates, _assigneeNames, _sortMode, _collapsedTaskIds, keepSet);
 }
 
@@ -43,6 +45,12 @@
             遅れ
             <Dropdown TValue="DelayFilter" Items="_delayFilterOptions" DisplayText="DisplayDelayFilter"
                       Value="_filterDelay" ValueChanged="f => _filterDelay = f" />
+        </label>
+        <label class="filter-label">
+            タグ
+            <Dropdown TValue="Tag" Items="_projectTags" DisplayText="t => t.Name"
+                      Value="_filterTag" ValueChanged="t => _filterTag = t"
+                      AllowEmpty="true" EmptyLabel="すべて" />
         </label>
         <label class="filter-label filter-label-sort">
             並び替え

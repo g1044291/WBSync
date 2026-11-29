@@ -26,6 +26,9 @@ public partial class GanttChart : IAsyncDisposable
     private HashSet<int> _warningTaskIds = [];
     /// <summary>タスクIDごとの付与タグ名（名前順）。タグのないタスクは含まない。</summary>
     private Dictionary<int, List<string>> _taskTags = [];
+    private List<Tag> _projectTags = [];
+    /// <summary>タグフィルターで選択中のタグ。<see langword="null"/> の場合は絞り込まない（すべて）。</summary>
+    private Tag? _filterTag;
     private StatusMessage? _pageStatus;
     private int _hoveredRowIndex = -1;
     private bool _isDragging;
@@ -83,7 +86,7 @@ public partial class GanttChart : IAsyncDisposable
         _allTasks = tasks;
         _taskRoots = TaskTreeHelper.BuildTree(tasks);
         _allTasksWbsOrdered = TaskTreeHelper.GetAllNodesInDisplayOrder(_taskRoots).Select(n => n.Task).ToList();
-        _taskTags = await TagRepo.GetTagNamesByTaskAsync(ProjectId);
+        await LoadTagsAsync();
 
         var holidays = await GlobalHolidayRepo.GetAllAsync();
         _globalHolidays = holidays
@@ -190,6 +193,30 @@ public partial class GanttChart : IAsyncDisposable
 
     #endregion
 
+    #region タグ
+
+    /// <summary>
+    /// プロジェクトのタグ一覧とタスクごとの付与タグを読み込む。
+    /// 選択中のタグフィルターは名前で選び直し、タグが消えていた場合は「すべて」に戻す。
+    /// </summary>
+    private async Task LoadTagsAsync()
+    {
+        _projectTags = await TagRepo.GetByProjectAsync(ProjectId);
+        _taskTags = await TagRepo.GetTagNamesByTaskAsync(ProjectId);
+        _filterTag = _filterTag is null ? null : _projectTags.FirstOrDefault(t => t.Name == _filterTag.Name);
+    }
+
+    /// <summary>タグフィルターを切り替える。</summary>
+    /// <param name="tag">選択されたタグ。<see langword="null"/> の場合は「すべて」。</param>
+    private void SetFilterTag(Tag? tag)
+    {
+        _filterTag = tag;
+        _hoveredRowIndex = -1;
+        _linesDirty = true;
+    }
+
+    #endregion
+
     #region 表示ヘルパー
 
     /// <summary>ヘッダーセルに適用する CSS クラス名を返す。</summary>
@@ -264,19 +291,43 @@ public partial class GanttChart : IAsyncDisposable
 
     #region D&D 並び替え
 
-    /// <summary>SortableJS からドロップ完了時に呼び出され、兄弟タスクの表示順を DB に保存する。</summary>
-    /// <param name="taskIds">新しい順序の兄弟タスクIDリスト。</param>
+    /// <summary>
+    /// SortableJS からドロップ完了時に呼び出され、兄弟タスクの表示順を DB に保存する。
+    /// タグフィルターで一部の兄弟が非表示の場合、非表示の兄弟は元の位置に固定し、表示中の兄弟だけを並べ替える。
+    /// </summary>
+    /// <param name="taskIds">画面上に表示されている兄弟タスクIDの新しい順序。</param>
     [JSInvokable]
     public async Task OnSortOrderChanged(int[] taskIds)
     {
-        for (var i = 0; i < taskIds.Length; i++)
-            await TaskRepo.UpdateSortOrderAsync(taskIds[i], i);
+        var orderedIds = MergeSiblingOrder(taskIds);
+        for (var i = 0; i < orderedIds.Count; i++)
+            await TaskRepo.UpdateSortOrderAsync(orderedIds[i], i);
 
         _allTasks = await TaskRepo.GetByProjectAsync(ProjectId);
         _taskRoots = TaskTreeHelper.BuildTree(_allTasks);
         BuildDependencyPairs();
         _linesDirty = true;
         await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>
+    /// 表示中の兄弟タスクの新しい順序を、非表示の兄弟を含む全兄弟の順序に反映する。
+    /// 表示中の兄弟が占めていた位置に新しい順序で詰め直し、非表示の兄弟の位置は変えない。
+    /// </summary>
+    /// <param name="visibleTaskIds">画面上に表示されている兄弟タスクIDの新しい順序。</param>
+    /// <returns>全兄弟タスクIDの新しい順序。兄弟を特定できない場合は <paramref name="visibleTaskIds"/> をそのまま返す。</returns>
+    private List<int> MergeSiblingOrder(int[] visibleTaskIds)
+    {
+        var first = _allTasks.FirstOrDefault(t => visibleTaskIds.Length > 0 && t.Id == visibleTaskIds[0]);
+        if (first is null) return [.. visibleTaskIds];
+
+        var visibleSet = visibleTaskIds.ToHashSet();
+        var queue = new Queue<int>(visibleTaskIds);
+        return _allTasks
+            .Where(t => t.ParentId == first.ParentId)
+            .OrderBy(t => t.SortOrder)
+            .Select(t => visibleSet.Contains(t.Id) && queue.Count > 0 ? queue.Dequeue() : t.Id)
+            .ToList();
     }
 
     #endregion
@@ -425,7 +476,7 @@ public partial class GanttChart : IAsyncDisposable
         _allTasks = await TaskRepo.GetByProjectAsync(ProjectId);
         _taskRoots = TaskTreeHelper.BuildTree(_allTasks);
         _allTasksWbsOrdered = TaskTreeHelper.GetAllNodesInDisplayOrder(_taskRoots).Select(n => n.Task).ToList();
-        _taskTags = await TagRepo.GetTagNamesByTaskAsync(ProjectId);
+        await LoadTagsAsync();
         _warningTaskIds = await ScheduleService.GetOverlappingTaskIdsAsync(ProjectId);
         BuildDependencyPairs();
         CalculateChartPeriod();
