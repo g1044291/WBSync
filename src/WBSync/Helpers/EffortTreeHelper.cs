@@ -94,7 +94,7 @@ internal static class EffortTreeHelper
     }
 
     /// <summary>
-    /// 担当者フィルター・遅れフィルターに一致するリーフタスクと、その祖先タスクのIDセットを返す。
+    /// 担当者フィルター・遅れフィルター・タグフィルターのすべてに一致するリーフタスクと、その祖先タスクのIDセットを返す。
     /// 一致するリーフを子孫に持たない親タスクは含まれない。
     /// </summary>
     /// <param name="allTasks">プロジェクト内の全タスク（祖先を辿るために使用）。</param>
@@ -102,13 +102,15 @@ internal static class EffortTreeHelper
     /// <param name="aggregates">タスクIDをキーとした集計結果の辞書。</param>
     /// <param name="filterAssigneeId">担当者での絞り込み。<see langword="null"/> の場合は絞り込まない。</param>
     /// <param name="filterDelay">遅れ状況での絞り込み。</param>
+    /// <param name="tagMatchedTaskIds">タグに一致するタスクIDのセット（<see cref="TagFilterHelper.BuildMatchedTaskIds"/> の結果）。<see langword="null"/> の場合はタグで絞り込まない。</param>
     /// <returns>表示を維持するタスクIDのセット。</returns>
     internal static HashSet<int> BuildFilterKeepSet(
         List<WbsTask> allTasks,
         List<TaskNode> roots,
         Dictionary<int, EffortAggregate> aggregates,
         int? filterAssigneeId,
-        DelayFilter filterDelay)
+        DelayFilter filterDelay,
+        IReadOnlySet<int>? tagMatchedTaskIds)
     {
         var taskById = allTasks.ToDictionary(t => t.Id);
         var keep = new HashSet<int>();
@@ -116,6 +118,7 @@ internal static class EffortTreeHelper
         foreach (var leaf in TaskTreeHelper.GetAllLeafNodes(roots))
         {
             if (filterAssigneeId.HasValue && leaf.Task.AssigneeId != filterAssigneeId.Value) continue;
+            if (tagMatchedTaskIds is not null && !tagMatchedTaskIds.Contains(leaf.Task.Id)) continue;
 
             var delayWorkDays = aggregates.TryGetValue(leaf.Task.Id, out var agg) ? agg.DelayWorkDays : null;
             var matchesDelay = filterDelay switch

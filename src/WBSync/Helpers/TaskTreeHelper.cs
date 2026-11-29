@@ -48,15 +48,19 @@ internal static class TaskTreeHelper
         }
     }
 
-    /// <summary>展開状態を考慮して表示対象のノードを列挙する。</summary>
+    /// <summary>展開状態と絞り込み結果を考慮して表示対象のノードを列挙する。</summary>
     /// <param name="roots">ルートノード群。</param>
-    internal static IEnumerable<TaskNode> GetVisibleNodes(List<TaskNode> roots)
+    /// <param name="keepTaskIds">表示を維持するタスクIDセット（絞り込み結果）。<see langword="null"/> の場合は絞り込まない。</param>
+    /// <returns>表示対象ノードの列挙（表示順）。</returns>
+    internal static IEnumerable<TaskNode> GetVisibleNodes(List<TaskNode> roots, IReadOnlySet<int>? keepTaskIds = null)
     {
         foreach (var node in roots)
         {
+            if (keepTaskIds is not null && !keepTaskIds.Contains(node.Task.Id)) continue;
+
             yield return node;
             if (node.IsExpanded && node.HasChildren)
-                foreach (var child in GetVisibleNodes(node.Children))
+                foreach (var child in GetVisibleNodes(node.Children, keepTaskIds))
                     yield return child;
         }
     }

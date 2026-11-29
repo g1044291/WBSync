@@ -34,6 +34,10 @@ public partial class EffortManagement
 
     private Assignee? _filterAssignee;
     private DelayFilter _filterDelay = DelayFilter.All;
+    private Tag? _filterTag;
+    private List<Tag> _projectTags = [];
+    /// <summary>タスクIDごとの付与タグ名。タグのないタスクは含まない。</summary>
+    private Dictionary<int, List<string>> _taskTags = [];
     private SortMode _sortMode = SortMode.WbsOrder;
 
     private static readonly List<DelayFilter> _delayFilterOptions = [DelayFilter.All, DelayFilter.Delayed, DelayFilter.NotDelayed];
@@ -99,6 +103,11 @@ public partial class EffortManagement
 
         _allAssignees = await AssigneeRepo.GetByProjectAsync(ProjectId);
         _assigneeNames = _allAssignees.ToDictionary(a => a.Id, a => a.Name);
+
+        // タグの付与内容はタスク編集で変わり得るため、選択中のタグは名前で選び直す（消えたタグは「すべて」に戻す）
+        _projectTags = await TagRepo.GetByProjectAsync(ProjectId);
+        _taskTags = await TagRepo.GetTagNamesByTaskAsync(ProjectId);
+        _filterTag = _filterTag is null ? null : _projectTags.FirstOrDefault(t => t.Name == _filterTag.Name);
 
         await LoadHolidaysAsync();
         await ReloadWorkLogsAndAggregatesAsync();
