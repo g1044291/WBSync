@@ -22,7 +22,7 @@
         </div>
     </div>
 
-    <div class="daily-body">
+    <div class="daily-body" @ref="_bodyElement">
         @foreach (var point in Points)
         {
             var stack = BuildStack(point);
