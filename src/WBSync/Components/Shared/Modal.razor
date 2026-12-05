@@ -1,7 +1,7 @@
 @if (IsOpen)
 {
-    <div class="modal-backdrop" @onclick="HandleBackdropClick">
-        <div class="modal-dialog" @onclick:stopPropagation="true">
+    <div class="modal-backdrop" @onmousedown="HandleBackdropMouseDown" @onclick="HandleBackdropClick">
+        <div class="modal-dialog" @onmousedown="ResetBackdropPressed" @onmousedown:stopPropagation="true" @onmouseup="ResetBackdropPressed" @onclick:stopPropagation="true">
             <div class="modal-header">
                 <span class="modal-title">@Title</span>
                 <button class="modal-close" @onclick="HandleClose">×</button>
@@ -26,6 +26,36 @@
     [Parameter] public RenderFragment? Footer { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>背景（ダイアログ外）でマウスが押下されたかどうか。</summary>
+    private bool _backdropPressed;
+
+    /// <summary>[×] ボタン押下時に閉じる処理を呼ぶ。</summary>
+    /// <returns>非同期処理。</returns>
     private async Task HandleClose() => await OnClose.InvokeAsync();
-    private async Task HandleBackdropClick() => await OnClose.InvokeAsync();
+
+    /// <summary>背景で押下されたことを記録する。</summary>
+    /// <remarks>ダイアログ内の mousedown は stopPropagation されるため、ここには届かない。</remarks>
+    private void HandleBackdropMouseDown() => _backdropPressed = true;
+
+    /// <summary>ダイアログ内で押下または解放されたとき、背景押下フラグを解除する。</summary>
+    /// <remarks>背景で押下してダイアログ内で離した場合も click は背景で発火するため、mouseup でも解除する。</remarks>
+    private void ResetBackdropPressed() => _backdropPressed = false;
+
+    /// <summary>背景クリック時、押下も背景で行われていた場合のみ閉じる処理を呼ぶ。</summary>
+    /// <returns>非同期処理。</returns>
+    /// <remarks>
+    /// click は押下要素と解放要素の共通祖先で発火するため、ダイアログ内で押下して背景で離した場合も
+    /// 背景の click になる。テキスト範囲選択等での誤判定を防ぐため、押下位置を併せて判定する。
+    /// </remarks>
+    private async Task HandleBackdropClick()
+    {
+        var pressedOnBackdrop = _backdropPressed;
+        _backdropPressed = false;
+        if (!pressedOnBackdrop)
+        {
+            return;
+        }
+
+        await OnClose.InvokeAsync();
+    }
 }
