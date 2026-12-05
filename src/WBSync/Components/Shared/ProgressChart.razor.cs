@@ -15,6 +15,9 @@ public partial class ProgressChart
     /// <summary>今日の日付。横軸の範囲内であれば今日の位置に縦線を描画する。</summary>
     [Parameter] public DateOnly Today { get; set; }
 
+    /// <summary>データ点が1件もないときにグラフの代わりに表示する文言。</summary>
+    [Parameter] public string EmptyMessage { get; set; } = "表示できるデータがありません（期間が設定されたタスク・実績がありません）";
+
     #region 描画領域（SVG viewBox 座標）
 
     private const double ViewWidth = 1000;

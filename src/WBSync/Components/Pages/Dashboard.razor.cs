@@ -19,6 +19,10 @@ public partial class Dashboard
     private AssigneeSummaryTotal _total = new(null, null, null, null, 0, null, null);
     private readonly Dictionary<int, List<AssigneeTaskRow>> _taskRowsByAssigneeId = [];
     private readonly HashSet<int> _expandedAssigneeIds = [];
+    /// <summary>全期間の予実推移グラフのデータ点。初期表示時に1回だけ算出する。</summary>
+    private List<ProgressChartPoint> _allChartPoints = [];
+
+    /// <summary>集計期間で絞り込んだ予実推移グラフのデータ点（グラフに渡す値）。</summary>
     private List<ProgressChartPoint> _chartPoints = [];
     private List<AssigneeColor> _assigneeColors = [];
     private DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
@@ -60,7 +64,7 @@ public partial class Dashboard
 
     /// <summary>
     /// 全体休日・全担当者の個人休日を読み込み、予実推移グラフのデータ点を算出する。
-    /// グラフは集計期間の指定に関わらず全期間の実績を対象とするため、初期表示時に1回だけ算出する。
+    /// 全期間分を初期表示時に1回だけ算出し、集計期間による絞り込みは <see cref="Recalculate"/> で行う。
     /// </summary>
     private async Task BuildChartAsync()
     {
@@ -82,7 +86,7 @@ public partial class Dashboard
         }
 
         _today = DateOnly.FromDateTime(DateTime.Today);
-        _chartPoints = ProgressChartHelper.BuildPoints(_allTasks, _allWorkLogs, globalHolidays, assigneeHolidays, _today);
+        _allChartPoints = ProgressChartHelper.BuildPoints(_allTasks, _allWorkLogs, globalHolidays, assigneeHolidays, _today);
         _assigneeColors = AssigneeColorHelper.BuildColors(
             _allAssignees.OrderBy(a => a.Name, StringComparer.Ordinal).Select(a => (a.Id, a.Name)));
     }
@@ -93,10 +97,15 @@ public partial class Dashboard
     private string GetAssigneeColor(int assigneeId)
         => _assigneeColors.FirstOrDefault(c => c.AssigneeId == assigneeId)?.Color ?? AssigneeColorHelper.UnassignedColor;
 
-    /// <summary>現在の集計期間設定で担当者別集計・合計・展開済みタスクツリーを再計算する。</summary>
-    /// <remarks>期間指定時は期間内の実績のみを集計し、予定工数・遅れは算出しない。</remarks>
+    /// <summary>現在の集計期間設定で予実推移グラフ・担当者別集計・合計・展開済みタスクツリーを再計算する。</summary>
+    /// <remarks>
+    /// 期間指定時は期間内の実績のみを集計し、予定工数・遅れは算出しない。
+    /// グラフは期間内のデータ点に絞り込み、累積値を期間開始日から0で積み上げ直す。
+    /// </remarks>
     private void Recalculate()
     {
+        _chartPoints = ProgressChartHelper.FilterByPeriod(_allChartPoints, _periodStart, _periodEnd);
+
         _effectiveWorkLogs = AssigneeSummaryHelper.FilterByPeriod(_allWorkLogs, _periodStart, _periodEnd);
         var includePlanned = !PeriodSpecified;
 

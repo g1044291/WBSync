@@ -1,7 +1,7 @@
 <div class="progress-chart">
     @if (Points.Count == 0)
     {
-        <p class="chart-empty">表示できるデータがありません（期間が設定されたタスク・実績がありません）</p>
+        <p class="chart-empty">@EmptyMessage</p>
     }
     else
     {

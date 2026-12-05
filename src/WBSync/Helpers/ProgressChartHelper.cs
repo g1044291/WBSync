@@ -118,6 +118,51 @@ internal static class ProgressChartHelper
     }
 
     /// <summary>
+    /// 全期間のデータ点を集計期間で絞り込み、累積系列を期間開始日から0で積み上げ直したデータ点を返す。
+    /// 累積予定は期間開始日の前日時点の累積予定、累積実績は期間開始日より前の日別実績の合計を差し引く。
+    /// 完了予測は累積実績の続きとして描画するため累積実績と同じ値を差し引く。
+    /// ただし期間開始日の前日がすでに完了予測の描画範囲（今日以降）にある場合は、その日の完了予測の値を差し引く。
+    /// 日別実績は日ごとの値のためそのまま返す。
+    /// </summary>
+    /// <param name="points"><see cref="BuildPoints"/> で算出した全期間のデータ点（日付昇順・1日ごと）。</param>
+    /// <param name="periodStart">集計期間の開始日。<see langword="null"/> の場合は下限なし（横軸の開始日から）。</param>
+    /// <param name="periodEnd">集計期間の終了日。<see langword="null"/> の場合は上限なし（横軸の終了日まで）。</param>
+    /// <returns>
+    /// 集計期間内のデータ点。期間が未指定の場合は <paramref name="points"/> をそのまま返す。
+    /// 横軸の範囲と集計期間が重ならない場合は空リスト。
+    /// </returns>
+    internal static List<ProgressChartPoint> FilterByPeriod(
+        List<ProgressChartPoint> points,
+        DateOnly? periodStart,
+        DateOnly? periodEnd)
+    {
+        if (periodStart is null && periodEnd is null) return points;
+
+        var before = periodStart is { } ps ? points.Where(p => p.Date < ps).ToList() : [];
+        var previous = before.Count > 0 ? before[^1] : null;
+        var plannedBase = previous?.CumulativePlanned ?? 0;
+        var actualBase = before.Sum(p => p.DailyActual);
+        var forecastBase = previous?.Forecast ?? actualBase;
+
+        return points
+            .Where(p => (periodStart is null || p.Date >= periodStart) && (periodEnd is null || p.Date <= periodEnd))
+            .Select(p => p with
+            {
+                CumulativePlanned = Rebase(p.CumulativePlanned, plannedBase),
+                CumulativeActual = Rebase(p.CumulativeActual, actualBase),
+                Forecast = Rebase(p.Forecast, forecastBase),
+            })
+            .ToList();
+    }
+
+    /// <summary>累積値から基準値を差し引く。浮動小数点の誤差で負にならないよう0未満は0とする。</summary>
+    /// <param name="value">累積値。値がない（描画範囲外の）場合は <see langword="null"/>。</param>
+    /// <param name="baseValue">差し引く基準値。</param>
+    /// <returns>差し引いた値。<paramref name="value"/> が <see langword="null"/> の場合は <see langword="null"/>。</returns>
+    private static double? Rebase(double? value, double baseValue)
+        => value is { } v ? Math.Max(v - baseValue, 0) : null;
+
+    /// <summary>
     /// 各リーフタスクの予定工数を、開始日〜終了日の稼働日（担当者の個人休日を考慮）に均等配分した日別予定工数を算出する。
     /// 予定工数が未設定または0以下、開始日・終了日のいずれかが未設定、または終了日が開始日より前のタスクは配分しない。
     /// 期間内に稼働日が1日もない場合は開始日に全量を配分する。
