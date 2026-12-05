@@ -89,7 +89,17 @@ window.centerHorizontalScroll = (elementId, targetPx) => {
     el.scrollLeft = Math.max(0, targetPx - el.clientWidth / 2);
 };
 
-window.initSplitter = (splitterId, leftPaneId, minWidth, maxWidth) => {
+// コンテナ内の子要素が縦方向の中央に来るよう、コンテナ自身だけを縦スクロールする（ページ全体はスクロールしない）。
+// 子要素がない場合、または内容がすべて表示領域に収まる場合は何もしない。
+window.centerChildVertically = (container, selector) => {
+    if (!container || container.scrollHeight <= container.clientHeight) return;
+    const child = container.querySelector(selector);
+    if (!child) return;
+    const offsetTop = child.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+    container.scrollTop = Math.max(0, offsetTop + child.offsetHeight / 2 - container.clientHeight / 2);
+};
+
+window.initSplitter =(splitterId, leftPaneId, minWidth, maxWidth) => {
     const splitter = document.getElementById(splitterId);
     const leftPane = document.getElementById(leftPaneId);
     if (!splitter || !leftPane) return;

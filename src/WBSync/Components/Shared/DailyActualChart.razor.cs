@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using WBSync.Helpers;
 using WBSync.Models;
 
@@ -22,6 +23,15 @@ public partial class DailyActualChart
     /// 担当者IDが <see langword="null"/> の項目は、担当者が未設定または一覧にない実績の色として使う。
     /// </summary>
     [Parameter] public List<AssigneeColor> AssigneeColors { get; set; } = [];
+
+    /// <summary>JS Interop（初期表示時の自動スクロール）に使用する。</summary>
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    /// <summary>日別実績の行を並べる縦スクロール領域（<c>.daily-body</c>）。</summary>
+    private ElementReference _bodyElement;
+
+    /// <summary>初期表示時の今日の行への自動スクロールを実行済みの場合は <see langword="true"/>。</summary>
+    private bool _initialScrollDone;
 
     private List<double> _ticks = [];
     private double _axisMax = 1;
@@ -47,6 +57,24 @@ public partial class DailyActualChart
             .Select(s => ResolveColor(s.AssigneeId))
             .ToHashSet();
         _legendItems = AssigneeColors.Append(_unassigned).Distinct().Where(usedKeys.Contains).ToList();
+    }
+
+    /// <summary>
+    /// 行が描画された後に一度だけ、今日の行が日別実績グラフの縦方向の中央に来るようグラフ内をスクロールする。
+    /// 今日が横軸の範囲外の場合、または行がすべて表示領域に収まる場合はスクロールしない。
+    /// </summary>
+    /// <param name="firstRender">初回描画かどうか。</param>
+    /// <returns>非同期処理のタスク。</returns>
+    /// <remarks>
+    /// データ点が渡される前に描画される場合に備え、<paramref name="firstRender"/> ではなくデータ点の有無とフラグで実行タイミングを判定する。
+    /// スクロールはグラフ内（<c>.daily-body</c>）のみとし、ページ全体はスクロールさせない。
+    /// </remarks>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_initialScrollDone || Points.Count == 0) return;
+        _initialScrollDone = true;
+        if (!Points.Any(p => p.Date == Today)) return;
+        await JS.InvokeVoidAsync("centerChildVertically", _bodyElement, ".row-today");
     }
 
     /// <summary>担当者IDから表示色の項目を求める。一覧にない担当者・未設定は「担当者なし」とする。</summary>
