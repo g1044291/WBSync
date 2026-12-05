@@ -16,10 +16,17 @@
     </header>
 
     <section class="dashboard-chart">
-        <div class="chart-title">予実推移<span class="chart-title-note">（全期間。集計期間の指定は反映しません）</span></div>
+        <div class="chart-title">予実推移<span class="chart-title-note">（@PeriodRangeText）</span></div>
         @if (_chartPoints.Count == 0)
         {
-            <ProgressChart Points="_chartPoints" Today="_today" />
+            @if (_allChartPoints.Count > 0)
+            {
+                <ProgressChart Points="_chartPoints" Today="_today" EmptyMessage="集計期間内に表示できるデータがありません（グラフの範囲外の期間が指定されています）" />
+            }
+            else
+            {
+                <ProgressChart Points="_chartPoints" Today="_today" />
+            }
         }
         else
         {
