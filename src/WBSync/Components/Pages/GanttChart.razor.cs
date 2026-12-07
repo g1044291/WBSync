@@ -15,6 +15,10 @@ public partial class GanttChart : IAsyncDisposable
 
     private string _projectName = string.Empty;
     private string _projectStartDate = string.Empty;
+    /// <summary>プロジェクトのステータス（<see cref="ProjectStatus"/> のいずれか）。メニュー項目の切り替えに使う。</summary>
+    private string _projectStatus = ProjectStatus.NotStarted;
+    /// <summary>プロジェクトの完了／再開の確認ダイアログを表示中か。</summary>
+    private bool _showStatusConfirm;
     private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
     private List<TaskNode> _taskRoots = [];
     private List<WbsTask> _allTasks = [];
@@ -78,6 +82,7 @@ public partial class GanttChart : IAsyncDisposable
         if (project is null) { Nav.NavigateTo("/"); return; }
         _projectName = project.Name;
         _projectStartDate = project.StartDate;
+        _projectStatus = project.Status;
 
         var tasks = await TaskRepo.GetByProjectAsync(ProjectId);
         var assignees = await AssigneeRepo.GetByProjectAsync(ProjectId);
@@ -362,6 +367,32 @@ public partial class GanttChart : IAsyncDisposable
     {
         _menuOpen = false;
         GoToAssignees();
+    }
+
+    /// <summary>メニューからプロジェクトの完了／再開の確認ダイアログを表示する。</summary>
+    private void HandleMenuChangeStatus()
+    {
+        _menuOpen = false;
+        _showStatusConfirm = true;
+    }
+
+    /// <summary>
+    /// 確認ダイアログでOKが押されたとき、プロジェクトのステータスを切り替える。
+    /// 完了の場合は「進行中」に戻し、それ以外の場合は「完了」にする。
+    /// </summary>
+    private async Task HandleStatusConfirm()
+    {
+        _showStatusConfirm = false;
+        var newStatus = _projectStatus == ProjectStatus.Completed ? ProjectStatus.InProgress : ProjectStatus.Completed;
+        try
+        {
+            var updated = await ProjectRepo.UpdateStatusAsync(ProjectId, newStatus);
+            _projectStatus = updated.Status;
+        }
+        catch (Exception ex)
+        {
+            _pageStatus = StatusMessage.Error($"ステータスの変更に失敗しました: {ex.InnerException?.Message ?? ex.Message}");
+        }
     }
 
     /// <summary>担当者設定画面に遷移する。</summary>

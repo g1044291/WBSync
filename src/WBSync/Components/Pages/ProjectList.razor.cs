@@ -18,8 +18,6 @@ public partial class ProjectList
     private bool _assigneeModalOpen;
     private bool _menuOpen;
     private bool _completedExpanded;
-    private bool _disableChangeStatus;
-    private StatusMessage? _statusMessage;
 
     /// <summary>通常表示するプロジェクト（未着手・進行中）。</summary>
     private List<Project> _activeProjects = [];
@@ -48,32 +46,10 @@ public partial class ProjectList
     /// <summary>ガントチャート画面に遷移する。</summary>
     private void GoToGantt(int projectId) => Nav.NavigateTo($"/gantt/{projectId}");
 
-    #region ステータス
+    #region 完了プロジェクト
 
     /// <summary>完了プロジェクトのアコーディオンの開閉を切り替える。</summary>
     private void ToggleCompleted() => _completedExpanded = !_completedExpanded;
-
-    /// <summary>プロジェクトのステータスを変更し、一覧を再読み込みする。</summary>
-    /// <param name="project">対象プロジェクト。</param>
-    /// <param name="status">変更後のステータス（<see cref="ProjectStatus"/> のいずれか）。</param>
-    private async Task ChangeStatus(Project project, string status)
-    {
-        _statusMessage = null;
-        _disableChangeStatus = true;
-        try
-        {
-            await ProjectRepo.UpdateStatusAsync(project.Id, status);
-            await LoadProjectsAsync();
-        }
-        catch (Exception ex)
-        {
-            _statusMessage = StatusMessage.Error($"ステータスの変更に失敗しました: {ex.InnerException?.Message ?? ex.Message}");
-        }
-        finally
-        {
-            _disableChangeStatus = false;
-        }
-    }
 
     /// <summary>完了日時を表示用にフォーマットする。</summary>
     /// <param name="completedAt">yyyy-MM-dd HH:mm:ss 形式の完了日時。</param>
