@@ -146,6 +146,14 @@ public partial class GlobalAssigneeSettingsModal
 
     #endregion
 
+    #region 詳細
+
+    /// <summary>グローバル担当者詳細画面へ遷移する。</summary>
+    /// <param name="id">グローバル担当者ID。</param>
+    private void OpenDetail(int id) => Nav.NavigateTo($"/global-assignees/{id}");
+
+    #endregion
+
     #region 削除
 
     /// <summary>グローバル担当者を削除する。</summary>

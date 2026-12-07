@@ -22,4 +22,7 @@ public class GlobalAssignee
 
     /// <summary>このグローバル担当者を参照するプロジェクト内担当者のコレクション。</summary>
     public ICollection<Assignee> ProjectAssignees { get; set; } = [];
+
+    /// <summary>このグローバル担当者の個人休日コレクション。</summary>
+    public ICollection<GlobalAssigneeHoliday> Holidays { get; set; } = [];
 }

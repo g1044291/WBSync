@@ -81,9 +81,9 @@ public partial class Dashboard
         var assigneeHolidays = new Dictionary<int, IReadOnlySet<DateOnly>>();
         foreach (var assignee in _allAssignees)
         {
-            var ah = await AssigneeHolidayRepo.GetByAssigneeAsync(assignee.Id);
+            var ah = await AssigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assignee.Id);
             assigneeHolidays[assignee.Id] = ah
-                .Select(h => DateOnly.TryParse(h.Date, out var d) ? d : (DateOnly?)null)
+                .Select(date => DateOnly.TryParse(date, out var d) ? d : (DateOnly?)null)
                 .Where(d => d.HasValue)
                 .Select(d => d!.Value)
                 .ToHashSet();

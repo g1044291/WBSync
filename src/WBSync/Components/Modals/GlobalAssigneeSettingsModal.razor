@@ -1,3 +1,5 @@
+@inject NavigationManager Nav
+
 <Modal IsOpen="IsOpen" Title="担当者設定" OnClose="HandleClose">
     <ChildContent>
         <div class="section-header">
@@ -50,6 +52,7 @@
                         <span class="assignee-name">@g.Name</span>
                         <span class="assignee-coefficient">×@g.ProductivityCoefficient.ToString("0.##")</span>
                         <div class="row-actions">
+                            <Button Variant="secondary" OnClick="() => OpenDetail(g.Id)">詳細</Button>
                             <Button Variant="secondary" OnClick="() => StartEditing(g)">編集</Button>
                             <Button Variant="danger" OnClick="() => DeleteAssignee(g.Id)">削除</Button>
                         </div>

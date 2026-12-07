@@ -179,8 +179,8 @@ public class ScheduleService(
         var assigneeDict = new Dictionary<int, IReadOnlySet<DateOnly>>();
         if (assigneeId.HasValue)
         {
-            var ah = await assigneeHolidayRepo.GetByAssigneeAsync(assigneeId.Value);
-            assigneeDict[assigneeId.Value] = ParseDates(ah.Select(h => h.Date));
+            var ah = await assigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assigneeId.Value);
+            assigneeDict[assigneeId.Value] = ParseDates(ah);
         }
 
         return (globalSet, assigneeDict);
@@ -201,8 +201,8 @@ public class ScheduleService(
         var assigneeDict = new Dictionary<int, IReadOnlySet<DateOnly>>();
         foreach (var assigneeId in assigneeIds)
         {
-            var ah = await assigneeHolidayRepo.GetByAssigneeAsync(assigneeId);
-            assigneeDict[assigneeId] = ParseDates(ah.Select(h => h.Date));
+            var ah = await assigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assigneeId);
+            assigneeDict[assigneeId] = ParseDates(ah);
         }
 
         return (globalSet, assigneeDict);

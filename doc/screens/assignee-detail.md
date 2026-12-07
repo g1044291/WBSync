@@ -34,7 +34,10 @@ resource: ../../src/WBSync/Components/Pages/AssigneeDetail.razor
 | 追加ボタン | 日付ピッカーとメモ入力で休日を追加 |
 | 削除ボタン | 対象の休日を削除 |
 
+> 担当者がグローバル担当者と連携している場合、稼働日判定ではこの画面の個人休日に加えて、[グローバル担当者詳細](global-assignee-detail.md) で登録した休日も合算される（この画面の一覧にはプロジェクト側で登録した休日のみ表示する）。
+
 ## 関連
 
 * 要件: [../requirements/assignee-management.md](../requirements/assignee-management.md), [../requirements/holiday-settings.md](../requirements/holiday-settings.md)
 * テーブル: [assignees](../tables/assignees.md), [assignee_holidays](../tables/assignee_holidays.md)
+* 連携先: [グローバル担当者詳細](global-assignee-detail.md)

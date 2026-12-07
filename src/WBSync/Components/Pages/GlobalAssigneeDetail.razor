@@ -1,0 +1,92 @@
+@page "/global-assignees/{GlobalAssigneeId:int}"
+@inject IGlobalAssigneeRepository GlobalAssigneeRepo
+@inject IGlobalAssigneeHolidayRepository HolidayRepo
+@inject NavigationManager Nav
+
+<Modal IsOpen="_addHolidayOpen" Title="個人休日を追加" OnClose="CloseAddHoliday">
+    <ChildContent>
+        <div class="form-group">
+            <label class="form-label">日付 <span class="required">*</span></label>
+            <DatePicker Value="_newHolidayDate" ValueChanged="d => _newHolidayDate = d" />
+        </div>
+        <div class="form-group">
+            <label class="form-label">メモ</label>
+            <input class="form-input" type="text" placeholder="例：有給休暇" @bind="_newHolidayMemo" />
+        </div>
+        @if (_holidayStatus is { } holidayStatus)
+        {
+            <p class="form-error">@holidayStatus.Message</p>
+        }
+    </ChildContent>
+    <Footer>
+        <Button Variant="secondary" OnClick="CloseAddHoliday">キャンセル</Button>
+        <Button Variant="primary" OnClick="AddHoliday" Disabled="_disableSaveHoliday">保存</Button>
+    </Footer>
+</Modal>
+
+<div class="global-assignee-detail-page">
+    <header class="page-header">
+        <button class="back-btn" @onclick="GoBack">← 戻る</button>
+        <span class="page-title">グローバル担当者詳細</span>
+    </header>
+
+    @if (_globalAssignee is not null)
+    {
+        <main class="page-main">
+            <section class="name-section">
+                <label class="field-label">担当者名</label>
+                <div class="name-row">
+                    <input class="name-input" type="text" @bind="_editName" />
+                    <Button Variant="primary" OnClick="SaveName" Disabled="_disableSaveName">保存</Button>
+                </div>
+                @if (_nameStatus is { } nameStatus)
+                {
+                    <p class="form-error">@nameStatus.Message</p>
+                }
+                @if (_nameSaved)
+                {
+                    <p class="save-success">保存しました</p>
+                }
+            </section>
+
+            <section class="coefficient-section">
+                <label class="field-label">生産性係数</label>
+                <div class="name-row">
+                    <input class="name-input" type="number" step="0.01" min="0.01" @bind="_editCoefficient" />
+                    <Button Variant="primary" OnClick="SaveCoefficient" Disabled="_disableSaveCoefficient">保存</Button>
+                </div>
+                <p class="field-note">プロジェクトに担当者を追加するときの初期値として使用します。</p>
+                @if (_coefficientStatus is { } coefficientStatus)
+                {
+                    <p class="form-error">@coefficientStatus.Message</p>
+                }
+                @if (_coefficientSaved)
+                {
+                    <p class="save-success">保存しました</p>
+                }
+            </section>
+
+            <section class="holiday-section">
+                <div class="section-header">
+                    <span class="section-title">個人休日</span>
+                    <Button Variant="primary" OnClick="OpenAddHoliday">＋ 追加</Button>
+                </div>
+                <p class="section-note">ここで設定した休日は、この担当者と連携しているすべてのプロジェクトの担当者に反映されます。</p>
+                <div class="holiday-list">
+                    @foreach (var h in _holidays)
+                    {
+                        <div class="holiday-row">
+                            <span class="holiday-date">@FormatDate(h.Date)</span>
+                            <span class="holiday-memo">@h.Memo</span>
+                            <Button Variant="danger" OnClick="() => DeleteHoliday(h.Id)">削除</Button>
+                        </div>
+                    }
+                    @if (!_holidays.Any())
+                    {
+                        <p class="empty-message">個人休日が登録されていません</p>
+                    }
+                </div>
+            </section>
+        </main>
+    }
+</div>
