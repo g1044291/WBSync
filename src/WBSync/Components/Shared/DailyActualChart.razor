@@ -26,7 +26,7 @@
         @foreach (var point in Points)
         {
             var stack = BuildStack(point);
-            <div @key="point.Date" class="daily-row @(point.Date == Today ? "row-today" : "")"
+            <div @key="point.Date" class="daily-row @GetRowClass(point.Date)"
                  title="@BuildTooltip(point, stack)">
                 <span class="daily-date">@point.Date.ToString("M/d (ddd)")</span>
                 <span class="daily-track">

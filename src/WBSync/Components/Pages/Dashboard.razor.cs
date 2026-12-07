@@ -27,6 +27,9 @@ public partial class Dashboard
     private List<AssigneeColor> _assigneeColors = [];
     private DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
 
+    /// <summary>全体共通休日の日付一覧。日別実績グラフの休日行の色分けに使用する。</summary>
+    private HashSet<DateOnly> _globalHolidays = [];
+
     /// <summary>集計期間の開始日。<see langword="null"/> の場合は下限なし。</summary>
     private DateOnly? _periodStart;
 
@@ -73,6 +76,7 @@ public partial class Dashboard
             .Where(d => d.HasValue)
             .Select(d => d!.Value)
             .ToHashSet();
+        _globalHolidays = globalHolidays;
 
         var assigneeHolidays = new Dictionary<int, IReadOnlySet<DateOnly>>();
         foreach (var assignee in _allAssignees)

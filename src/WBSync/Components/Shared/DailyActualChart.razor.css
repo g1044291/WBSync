@@ -118,7 +118,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* 今日・土日／全体共通休日の強調（ガントチャートの .col-today / .col-weekend と同色） */
 .row-today {
+    background: #fef9c3;
+}
+
+.row-holiday {
     background: #fef2f2;
 }
 

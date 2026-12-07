@@ -24,6 +24,9 @@ public partial class DailyActualChart
     /// </summary>
     [Parameter] public List<AssigneeColor> AssigneeColors { get; set; } = [];
 
+    /// <summary>全体共通休日の日付一覧。該当する行を土日と同じ色で表示する。</summary>
+    [Parameter] public IReadOnlySet<DateOnly> GlobalHolidays { get; set; } = new HashSet<DateOnly>();
+
     /// <summary>JS Interop（初期表示時の自動スクロール）に使用する。</summary>
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
@@ -95,6 +98,19 @@ public partial class DailyActualChart
             .Where(sums.ContainsKey)
             .Select(c => (c, sums[c]))
             .ToList();
+    }
+
+    /// <summary>
+    /// 行に適用する CSS クラス名を返す。
+    /// 判定順序はガントチャートと同じく「今日」を「土日・全体共通休日」より優先する。
+    /// </summary>
+    /// <param name="date">行の日付。</param>
+    /// <returns>今日は <c>row-today</c>、土日・全体共通休日は <c>row-holiday</c>、それ以外は空文字。</returns>
+    private string GetRowClass(DateOnly date)
+    {
+        if (date == Today) return "row-today";
+        if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || GlobalHolidays.Contains(date)) return "row-holiday";
+        return string.Empty;
     }
 
     /// <summary>行のツールチップ文字列（日付と担当者ごとの内訳）を作成する。</summary>
