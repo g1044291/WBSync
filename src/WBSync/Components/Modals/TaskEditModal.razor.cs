@@ -269,11 +269,17 @@ public partial class TaskEditModal
     /// <summary>
     /// 見積工数変更時に予定工数を自動計算し、開始日が設定されていれば終了日を再計算する。
     /// </summary>
+    /// <remarks>
+    /// モーダル上で選択中のステータスが「進行中」の場合は、予定工数・期間が計画として確定済みのため
+    /// 予定工数・終了日の自動再計算を行わない。
+    /// </remarks>
     /// <param name="e">変更イベント。</param>
     private async Task HandleWorkDaysChanged(ChangeEventArgs e)
     {
         _workDaysStr = e.Value?.ToString() ?? string.Empty;
         _isDirty = true;
+
+        if (_status == "進行中") return;
 
         var workDays = ParseWorkDays();
         if (workDays.HasValue)
