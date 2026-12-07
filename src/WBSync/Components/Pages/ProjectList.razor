@@ -42,11 +42,6 @@
         }
         else
         {
-            @if (_statusMessage is { } statusMessage)
-            {
-                <p class="error-message">@statusMessage.Message</p>
-            }
-
             @if (_activeProjects.Count == 0)
             {
                 <p class="empty-message">未着手・進行中のプロジェクトはありません。</p>
@@ -59,7 +54,6 @@
                         <div class="project-row">
                             <button class="project-name" @onclick="() => GoToGantt(p.Id)">@p.Name</button>
                             <Badge Status="@p.Status" />
-                            <Button Variant="secondary" Disabled="_disableChangeStatus" OnClick="() => ChangeStatus(p, ProjectStatus.Completed)">完了にする</Button>
                         </div>
                     }
                 </div>
@@ -80,7 +74,6 @@
                                 <div class="project-row completed">
                                     <button class="project-name" @onclick="() => GoToGantt(p.Id)">@p.Name</button>
                                     <span class="completed-at">@FormatCompletedAt(p.CompletedAt)</span>
-                                    <Button Variant="secondary" Disabled="_disableChangeStatus" OnClick="() => ChangeStatus(p, ProjectStatus.InProgress)">再開する</Button>
                                 </div>
                             }
                         </div>

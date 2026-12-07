@@ -51,6 +51,14 @@
             <button class="menu-item" @onclick="HandleMenuDashboard">ダッシュボード</button>
             <button class="menu-item" @onclick="HandleMenuEffort">工数管理</button>
             <button class="menu-item" @onclick="HandleMenuAssignees">担当者設定</button>
+            @if (_projectStatus == ProjectStatus.Completed)
+            {
+                <button class="menu-item" @onclick="HandleMenuChangeStatus">プロジェクトを再開する</button>
+            }
+            else
+            {
+                <button class="menu-item" @onclick="HandleMenuChangeStatus">プロジェクトを完了にする</button>
+            }
         </div>
     }
 
@@ -223,6 +231,17 @@
                CancelText="キャンセル"
                OnConfirm="HandleCtxDeleteConfirm"
                OnCancel="() => _showCtxDeleteConfirm = false" />
+
+<ConfirmDialog IsOpen="_showStatusConfirm"
+               Title="@(_projectStatus == ProjectStatus.Completed ? "プロジェクトを再開しますか？" : "プロジェクトを完了にしますか？")"
+               Message="@(_projectStatus == ProjectStatus.Completed
+                   ? $"「{_projectName}」のステータスを「進行中」に戻します。"
+                   : $"「{_projectName}」のステータスを「完了」にします。完了したプロジェクトはプロジェクト一覧の「完了したプロジェクト」に表示されます。")"
+               ConfirmText="@(_projectStatus == ProjectStatus.Completed ? "再開する" : "完了にする")"
+               CancelText="キャンセル"
+               ConfirmVariant="primary"
+               OnConfirm="HandleStatusConfirm"
+               OnCancel="() => _showStatusConfirm = false" />
 
 <TaskEditModal IsOpen="_isTaskModalOpen"
                Task="_taskModalTask"
