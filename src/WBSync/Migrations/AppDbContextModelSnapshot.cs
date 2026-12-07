@@ -124,6 +124,35 @@ namespace WBSync.Migrations
                     b.ToTable("global_assignees");
                 });
 
+            modelBuilder.Entity("WBSync.Models.GlobalAssigneeHoliday", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Date")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("date");
+
+                    b.Property<int>("GlobalAssigneeId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("global_assignee_id");
+
+                    b.Property<string>("Memo")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("memo");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GlobalAssigneeId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("idx_global_assignee_holidays_global_assignee_date");
+
+                    b.ToTable("global_assignee_holidays");
+                });
+
             modelBuilder.Entity("WBSync.Models.GlobalHoliday", b =>
                 {
                     b.Property<int>("Id")
@@ -417,6 +446,17 @@ namespace WBSync.Migrations
                     b.Navigation("Assignee");
                 });
 
+            modelBuilder.Entity("WBSync.Models.GlobalAssigneeHoliday", b =>
+                {
+                    b.HasOne("WBSync.Models.GlobalAssignee", "GlobalAssignee")
+                        .WithMany("Holidays")
+                        .HasForeignKey("GlobalAssigneeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GlobalAssignee");
+                });
+
             modelBuilder.Entity("WBSync.Models.Tag", b =>
                 {
                     b.HasOne("WBSync.Models.Project", "Project")
@@ -508,6 +548,8 @@ namespace WBSync.Migrations
 
             modelBuilder.Entity("WBSync.Models.GlobalAssignee", b =>
                 {
+                    b.Navigation("Holidays");
+
                     b.Navigation("ProjectAssignees");
                 });
 

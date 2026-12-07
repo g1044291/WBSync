@@ -24,6 +24,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     /// <summary>担当者個人休日テーブル。</summary>
     public DbSet<AssigneeHoliday> AssigneeHolidays => Set<AssigneeHoliday>();
 
+    /// <summary>グローバル担当者個人休日テーブル。</summary>
+    public DbSet<GlobalAssigneeHoliday> GlobalAssigneeHolidays => Set<GlobalAssigneeHoliday>();
+
     /// <summary>日々の作業実績テーブル。</summary>
     public DbSet<WorkLog> WorkLogs => Set<WorkLog>();
 
@@ -142,6 +145,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
             entity.HasIndex(e => e.AssigneeId)
                   .HasDatabaseName("idx_assignee_holidays_assignee_id");
+        });
+
+        modelBuilder.Entity<GlobalAssigneeHoliday>(entity =>
+        {
+            entity.HasOne(e => e.GlobalAssignee)
+                  .WithMany(g => g.Holidays)
+                  .HasForeignKey(e => e.GlobalAssigneeId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => new { e.GlobalAssigneeId, e.Date })
+                  .IsUnique()
+                  .HasDatabaseName("idx_global_assignee_holidays_global_assignee_date");
         });
 
         modelBuilder.Entity<WorkLog>(entity =>

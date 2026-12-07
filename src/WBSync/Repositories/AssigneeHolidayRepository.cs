@@ -14,6 +14,28 @@ public class AssigneeHolidayRepository(AppDbContext db) : IAssigneeHolidayReposi
     public Task<List<AssigneeHoliday>> GetByAssigneeAsync(int assigneeId)
         => db.AssigneeHolidays.Where(h => h.AssigneeId == assigneeId).OrderBy(h => h.Date).ToListAsync();
 
+    /// <summary>
+    /// 稼働日判定に用いる、指定担当者の実効的な個人休日の日付を取得する。
+    /// </summary>
+    /// <param name="assigneeId">担当者ID。</param>
+    /// <returns>個人休日の日付（yyyy-MM-dd 形式）のリスト。重複は含まない。</returns>
+    /// <remarks>
+    /// 担当者がグローバル担当者と連携している場合は、プロジェクト側の個人休日と
+    /// グローバル担当者の個人休日の和集合を返す。
+    /// </remarks>
+    public Task<List<string>> GetEffectiveDatesByAssigneeAsync(int assigneeId)
+    {
+        var ownDates = db.AssigneeHolidays
+            .Where(h => h.AssigneeId == assigneeId)
+            .Select(h => h.Date);
+
+        var globalDates = db.GlobalAssigneeHolidays
+            .Where(h => db.Assignees.Any(a => a.Id == assigneeId && a.GlobalAssigneeId == h.GlobalAssigneeId))
+            .Select(h => h.Date);
+
+        return ownDates.Union(globalDates).ToListAsync();
+    }
+
     /// <summary>個人休日を新規作成する。</summary>
     /// <param name="holiday">作成する休日。</param>
     /// <returns>DB に保存された休日。</returns>

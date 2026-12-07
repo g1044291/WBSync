@@ -29,6 +29,7 @@ resource: ../../src/WBSync/Data/AppDbContext.cs
 | [tasks](tasks.md) | タスク（階層構造・依存関係を含む） |
 | [global_holidays](global_holidays.md) | アプリ全体の休日（祝日等） |
 | [assignee_holidays](assignee_holidays.md) | 担当者個人の休日 |
+| [global_assignee_holidays](global_assignee_holidays.md) | グローバル担当者の個人休日（プロジェクト側の個人休日と合算） |
 | [work_logs](work_logs.md) | タスクへの日々の作業実績 |
 | [tags](tags.md) | タスクに付与するタグ（プロジェクト単位） |
 | [task_tags](task_tags.md) | タスクとタグの中間テーブル |
@@ -38,6 +39,7 @@ resource: ../../src/WBSync/Data/AppDbContext.cs
 ```mermaid
 erDiagram
     global_assignees ||--o{ assignees : "referenced by"
+    global_assignees ||--o{ global_assignee_holidays : "has"
     projects ||--o{ assignees : "has"
     projects ||--o{ tasks : "has"
     tasks    |o--o{ tasks : "parent_id / children"

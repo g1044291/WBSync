@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using WBSync.Models;
 
 namespace WBSync.Components.Pages;
@@ -25,9 +26,17 @@ public partial class ProjectList
     /// <summary>アコーディオン内に表示する完了プロジェクト。完了日時の新しい順。</summary>
     private List<Project> _completedProjects = [];
 
+    /// <summary>
+    /// 初期表示時に担当者設定モーダルを開くかどうか（クエリ文字列 <c>assigneeSettings</c>）。
+    /// グローバル担当者詳細画面から戻ったときにモーダルを開き直すために使用する。
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "assigneeSettings")]
+    public bool OpenAssigneeSettings { get; set; }
+
     /// <inheritdoc/>
     protected override async Task OnInitializedAsync()
     {
+        _assigneeModalOpen = OpenAssigneeSettings;
         await LoadProjectsAsync();
     }
 
