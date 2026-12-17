@@ -1,3 +1,4 @@
+using WBSync.Enums;
 using WBSync.Models;
 
 namespace WBSync.Components.Pages;
@@ -8,7 +9,6 @@ public partial class DbDemo
     /// <summary>プロジェクト一覧に戻る。</summary>
     private void GoBack() => Nav.NavigateTo("/");
 
-    private readonly List<string> _statuses = ["未着手", "進行中", "完了", "保留"];
 
     // ========== 1. Project ==========
     private List<Project> _projects = [];
@@ -140,11 +140,11 @@ public partial class DbDemo
     private double? _taskWorkDays;
     private DateOnly? _taskStart;
     private DateOnly? _taskEnd;
-    private string _taskStatus = "未着手";
+    private WbsTaskStatus _taskStatus = WbsTaskStatus.NotStarted;
     private StatusMessage? _taskAddStatus;
     private int? _editTaskId;
     private string _editTaskName = string.Empty;
-    private string _editTaskStatus = "未着手";
+    private WbsTaskStatus _editTaskStatus = WbsTaskStatus.NotStarted;
     private int _editTaskProgress;
 
     /// <summary>選択中プロジェクトのタスク一覧を読み込む。</summary>

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using WBSync.Enums;
 using WBSync.Models;
 
 namespace WBSync.Data;
@@ -43,11 +44,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.Entity<Project>(entity =>
         {
+            // DB には従来どおり日本語文字列で保存する
             entity.Property(e => e.Status)
+                  .HasConversion(
+                      v => v.ToDisplayName(),
+                      v => ProjectStatusExtensions.FromDisplayName(v))
                   .HasDefaultValue(ProjectStatus.NotStarted);
             entity.ToTable(t => t.HasCheckConstraint(
                 "CK_projects_status",
-                "status IN ('未着手', '進行中', '完了')"));
+                $"status IN ({ToSqlInList(Enum.GetValues<ProjectStatus>().Select(s => s.ToDisplayName()))})"));
 
             entity.Property(e => e.CreatedAt)
                   .HasDefaultValueSql("DATETIME('now', 'localtime')");
@@ -103,11 +108,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                   .HasForeignKey(e => e.AssigneeId)
                   .OnDelete(DeleteBehavior.SetNull);
 
+            // DB には従来どおり日本語文字列で保存する
             entity.Property(e => e.Status)
-                  .HasDefaultValue("未着手");
+                  .HasConversion(
+                      v => v.ToDisplayName(),
+                      v => WbsTaskStatusExtensions.FromDisplayName(v))
+                  .HasDefaultValue(WbsTaskStatus.NotStarted);
             entity.ToTable(t => t.HasCheckConstraint(
                 "CK_tasks_status",
-                "status IN ('未着手', '進行中', '完了', '保留')"));
+                $"status IN ({ToSqlInList(Enum.GetValues<WbsTaskStatus>().Select(s => s.ToDisplayName()))})"));
 
             entity.Property(e => e.Progress)
                   .HasDefaultValue(0);
@@ -211,4 +220,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                   .HasDatabaseName("idx_task_tags_tag_id");
         });
     }
+
+    /// <summary>文字列の並びを SQL の IN 句用リスト（例: <c>'a', 'b'</c>）に整形する。</summary>
+    /// <param name="values">リストに含める文字列。</param>
+    /// <returns>シングルクォートで囲みカンマ区切りにした文字列。</returns>
+    private static string ToSqlInList(IEnumerable<string> values) =>
+        string.Join(", ", values.Select(v => $"'{v}'"));
 }

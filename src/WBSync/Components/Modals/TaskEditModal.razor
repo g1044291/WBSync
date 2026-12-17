@@ -95,10 +95,10 @@
             <select class="form-input"
                     value="@_status"
                     @onchange="OnStatusChange">
-                <option value="未着手">未着手</option>
-                <option value="進行中">進行中</option>
-                <option value="完了">完了</option>
-                <option value="保留">保留</option>
+                @foreach (var status in WbsTaskStatusExtensions.All)
+                {
+                    <option value="@status">@status.ToDisplayName()</option>
+                }
             </select>
         </div>
 

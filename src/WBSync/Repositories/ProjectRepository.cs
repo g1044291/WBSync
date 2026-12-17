@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WBSync.Data;
 using WBSync.Helpers;
+using WBSync.Enums;
 using WBSync.Models;
 using WBSync.Repositories.Interfaces;
 
@@ -37,10 +38,10 @@ public class ProjectRepository(AppDbContext db) : IProjectRepository
 
     /// <summary>プロジェクトのステータスを変更する。</summary>
     /// <param name="projectId">プロジェクトID。</param>
-    /// <param name="status">変更後のステータス（<see cref="ProjectStatus"/> のいずれか）。</param>
+    /// <param name="status">変更後のステータス。</param>
     /// <returns>更新後のプロジェクト。</returns>
     /// <remarks>完了に変更した場合は完了日時に現在日時を記録し、それ以外に変更した場合は完了日時をクリアする。</remarks>
-    public async Task<Project> UpdateStatusAsync(int projectId, string status)
+    public async Task<Project> UpdateStatusAsync(int projectId, ProjectStatus status)
     {
         var project = await db.Projects.FindAsync(projectId)
             ?? throw new InvalidOperationException($"プロジェクトが見つかりません（ID: {projectId}）");

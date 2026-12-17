@@ -1,3 +1,4 @@
+using WBSync.Enums;
 using WBSync.Models;
 
 namespace WBSync.Helpers;
@@ -120,7 +121,7 @@ internal static class AssigneeSummaryHelper
         if (!task.PlannedWorkDays.HasValue) return null;
         var delayWorkDays = task.PlannedWorkDays.Value - actualPersonDays;
         return delayWorkDays < 0 ? delayWorkDays
-             : delayWorkDays > 0 && task.Status == "完了" ? delayWorkDays
+             : delayWorkDays > 0 && task.Status == WbsTaskStatus.Completed ? delayWorkDays
              : 0;
     }
 

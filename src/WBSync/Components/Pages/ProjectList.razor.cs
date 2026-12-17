@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using WBSync.Enums;
 using WBSync.Models;
 
 namespace WBSync.Components.Pages;

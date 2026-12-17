@@ -127,7 +127,7 @@
                                 }
                             </span>
                             <span class="col col-period">@FormatPeriod(row.StartDate, row.EndDate)</span>
-                            <span class="col col-status">@row.Status</span>
+                            <span class="col col-status">@row.Status?.ToDisplayName()</span>
                             @if (!PeriodSpecified)
                             {
                                 <span class="col col-estimate">@FormatWorkDays(row.EstimateWorkDays)</span>

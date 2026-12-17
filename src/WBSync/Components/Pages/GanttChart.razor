@@ -235,8 +235,8 @@
 <ConfirmDialog IsOpen="_showStatusConfirm"
                Title="@(_projectStatus == ProjectStatus.Completed ? "プロジェクトを再開しますか？" : "プロジェクトを完了にしますか？")"
                Message="@(_projectStatus == ProjectStatus.Completed
-                   ? $"「{_projectName}」のステータスを「進行中」に戻します。"
-                   : $"「{_projectName}」のステータスを「完了」にします。完了したプロジェクトはプロジェクト一覧の「完了したプロジェクト」に表示されます。")"
+                   ? $"「{_projectName}」のステータスを「{ProjectStatus.InProgress.ToDisplayName()}」に戻します。"
+                   : $"「{_projectName}」のステータスを「{ProjectStatus.Completed.ToDisplayName()}」にします。完了したプロジェクトはプロジェクト一覧の「完了したプロジェクト」に表示されます。")"
                ConfirmText="@(_projectStatus == ProjectStatus.Completed ? "再開する" : "完了にする")"
                CancelText="キャンセル"
                ConfirmVariant="primary"

@@ -31,6 +31,7 @@ dotnet ef database update --project src/WBSync
 src/WBSync/
 ├── Components/        # Razor コンポーネント（画面・共通部品）
 ├── Data/              # AppDbContext
+├── Enums/             # 列挙型（ステータス・画面の表示モード等）と表示名取得用の拡張メソッド
 ├── Models/            # EF Core エンティティクラス、および画面用ViewModel（DB非対応の表示専用モデル）
 ├── Repositories/      # リポジトリパターンのデータアクセス層
 ├── Services/          # ビジネスロジック（スケジュール計算等）
@@ -38,8 +39,9 @@ src/WBSync/
 └── MauiProgram.cs     # DIコンテナ設定・アプリ起動
 ```
 
-**名前空間**: フォルダに対応した階層（`WBSync.Models`, `WBSync.Data`, `WBSync.Repositories`, `WBSync.Services`）。  
+**名前空間**: フォルダに対応した階層（`WBSync.Models`, `WBSync.Enums`, `WBSync.Data`, `WBSync.Repositories`, `WBSync.Services`）。  
 **エンティティのクラス名**: `System.Threading.Tasks.Task` との衝突を避けるため、タスクエンティティは `WbsTask` とする。  
+**ステータスのenum**: プロジェクト／タスクのステータスは `ProjectStatus` / `WbsTaskStatus`（`System.Threading.Tasks.TaskStatus` との衝突回避）で扱い、DB には EF Core の値変換で日本語文字列（未着手 / 進行中 / 完了 / 保留）を保存する。コード中にステータスの日本語リテラルを直書きせず、表示名は `ToDisplayName()` で取得する。  
 **Models内のViewModel**: DBに対応しない画面専用モデル（例: `TaskNode`, `StatusMessage`）は `internal` にし、EF Coreエンティティ（`public`）と区別する。
 
 ## アーキテクチャの要点

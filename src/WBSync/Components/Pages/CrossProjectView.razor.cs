@@ -1,6 +1,7 @@
 using Microsoft.JSInterop;
 using Microsoft.Maui.Storage;
 using WBSync.Helpers;
+using WBSync.Enums;
 using WBSync.Models;
 
 namespace WBSync.Components.Pages;

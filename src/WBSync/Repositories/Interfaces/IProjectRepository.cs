@@ -1,3 +1,4 @@
+using WBSync.Enums;
 using WBSync.Models;
 
 namespace WBSync.Repositories.Interfaces;
@@ -16,10 +17,10 @@ public interface IProjectRepository
 
     /// <summary>プロジェクトのステータスを変更する。</summary>
     /// <param name="projectId">プロジェクトID。</param>
-    /// <param name="status">変更後のステータス（<see cref="ProjectStatus"/> のいずれか）。</param>
+    /// <param name="status">変更後のステータス。</param>
     /// <returns>更新後のプロジェクト。</returns>
     /// <remarks>完了に変更した場合は完了日時に現在日時を記録し、それ以外に変更した場合は完了日時をクリアする。</remarks>
-    Task<Project> UpdateStatusAsync(int projectId, string status);
+    Task<Project> UpdateStatusAsync(int projectId, ProjectStatus status);
 
     /// <summary>プロジェクトのステータスが未着手であれば進行中に変更する。</summary>
     /// <param name="projectId">プロジェクトID。</param>
