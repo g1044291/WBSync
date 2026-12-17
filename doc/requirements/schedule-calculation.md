@@ -37,5 +37,5 @@ tags: [requirements, schedule]
 ## 関連
 
 * テーブル: [tasks](../tables/tasks.md)（再計算の伝播・稼働日判定の実装メモを含む）
-* 画面: [ガントチャート](../screens/gantt-chart.md)（依存関係の警告表示・矢印表示）
+* 画面: [ガントチャート](../screens/gantt-chart.md)（依存関係の警告表示）
 * 休日設定: [holiday-settings.md](holiday-settings.md)

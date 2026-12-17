@@ -29,8 +29,6 @@
                           Value="_filterTag" ValueChanged="SetFilterTag"
                           AllowEmpty="true" EmptyLabel="すべて" />
             </label>
-            <button class="scale-btn @(_showDependencyLines ? "scale-btn-active" : "")"
-                    @onclick="ToggleDependencyLines">矢印</button>
             <div class="scale-switcher">
                 <button class="scale-btn @(_scale == ChartScale.Day ? "scale-btn-active" : "")"
                         @onclick='() => SetScale(ChartScale.Day)'>日</button>
@@ -195,11 +193,11 @@
                                 {
                                     @if (node.HasChildren)
                                     {
-                                        <div id="task-bar-@node.Task.Id" class="task-bar task-bar-parent" style="@barStyle"></div>
+                                        <div class="task-bar task-bar-parent" style="@barStyle"></div>
                                     }
                                     else
                                     {
-                                        <div id="task-bar-@node.Task.Id" class="task-bar task-bar-leaf" style="@barStyle">
+                                        <div class="task-bar task-bar-leaf" style="@barStyle">
                                             <div class="task-bar-progress" style="width:@(node.Task.Progress)%"></div>
                                         </div>
                                     }
