@@ -36,9 +36,7 @@ internal static class ProgressChartHelper
         var plannedByDate = BuildPlannedByDate(leafTasks, globalHolidays, assigneeHolidays);
 
         var datedLogs = allWorkLogs
-            .Select(w => (Log: w, Date: DateOnly.TryParse(w.Date, out var d) ? d : (DateOnly?)null))
-            .Where(x => x.Date.HasValue)
-            .Select(x => (x.Log, Date: x.Date!.Value))
+            .Select(w => (Log: w, w.Date))
             .ToList();
         var dailyActualByDate = datedLogs
             .GroupBy(x => x.Date)
@@ -57,7 +55,7 @@ internal static class ProgressChartHelper
             .ToDictionary(g => g.Key, g => PersonDayHelper.ToPersonDays(g.Sum(x => x.Log.Minutes)));
 
         var taskDates = leafTasks
-            .SelectMany(t => new[] { ParseDate(t.StartDate), ParseDate(t.EndDate) })
+            .SelectMany(t => new[] { t.StartDate, t.EndDate })
             .Where(d => d.HasValue)
             .Select(d => d!.Value)
             .ToList();
@@ -180,7 +178,7 @@ internal static class ProgressChartHelper
         foreach (var task in leafTasks)
         {
             if (task.PlannedWorkDays is not > 0) continue;
-            if (ParseDate(task.StartDate) is not { } start || ParseDate(task.EndDate) is not { } end || end < start) continue;
+            if (task.StartDate is not { } start || task.EndDate is not { } end || end < start) continue;
 
             var workdays = new List<DateOnly>();
             for (var d = start; d <= end; d = d.AddDays(1))
@@ -209,12 +207,6 @@ internal static class ProgressChartHelper
             ? actualPersonDays * 100 / progress
             : Math.Max(task.PlannedWorkDays ?? 0, actualPersonDays);
     }
-
-    /// <summary>yyyy-MM-dd 形式の日付文字列を解析する。</summary>
-    /// <param name="date">日付文字列。</param>
-    /// <returns>解析結果。未設定・解析不可の場合は <see langword="null"/>。</returns>
-    private static DateOnly? ParseDate(string? date)
-        => DateOnly.TryParse(date, out var d) ? d : null;
 
     /// <summary>
     /// 値の最大値から、0 を起点とした軸目盛り（間隔は 1・2・5 × 10^n、5本前後）を算出する。

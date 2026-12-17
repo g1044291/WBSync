@@ -11,10 +11,10 @@ public class GlobalHoliday
     [Column("id")]
     public int Id { get; set; }
 
-    /// <summary>休日の日付（yyyy-MM-dd 形式）。一意制約あり。</summary>
+    /// <summary>休日の日付。一意制約あり。</summary>
     [Column("date")]
     [Required]
-    public string Date { get; set; } = string.Empty;
+    public DateOnly Date { get; set; }
 
     /// <summary>休日名（例：元日）。省略可。</summary>
     [Column("name")]

@@ -15,7 +15,7 @@ public partial class GanttChart : IAsyncDisposable
     [Parameter] public int ProjectId { get; set; }
 
     private string _projectName = string.Empty;
-    private string _projectStartDate = string.Empty;
+    private DateOnly _projectStartDate;
     /// <summary>プロジェクトのステータス。メニュー項目の切り替えに使う。</summary>
     private ProjectStatus _projectStatus = ProjectStatus.NotStarted;
     /// <summary>プロジェクトの完了／再開の確認ダイアログを表示中か。</summary>
@@ -96,9 +96,7 @@ public partial class GanttChart : IAsyncDisposable
 
         var holidays = await GlobalHolidayRepo.GetAllAsync();
         _globalHolidays = holidays
-            .Select(h => DateOnly.TryParse(h.Date, out var d) ? d : (DateOnly?)null)
-            .Where(d => d.HasValue)
-            .Select(d => d!.Value)
+            .Select(h => h.Date)
             .ToHashSet();
 
         await LoadAssigneeHolidaysAsync();
@@ -162,14 +160,10 @@ public partial class GanttChart : IAsyncDisposable
     /// <summary>チャートの表示期間をタスクの開始日・終了日から算出する。</summary>
     private void CalculateChartPeriod()
     {
-        _chartStart = DateOnly.TryParse(_projectStartDate, out var s)
-            ? s
-            : DateOnly.FromDateTime(DateTime.Today);
+        _chartStart = _projectStartDate;
 
         var endDates = TaskTreeHelper.GetAllLeafNodes(_taskRoots)
             .Select(n => n.Task.EndDate)
-            .Where(d => !string.IsNullOrEmpty(d))
-            .Select(d => DateOnly.TryParse(d, out var date) ? date : (DateOnly?)null)
             .Where(d => d.HasValue)
             .Select(d => d!.Value)
             .ToList();
@@ -189,11 +183,7 @@ public partial class GanttChart : IAsyncDisposable
         foreach (var assignee in _allAssignees)
         {
             var ah = await AssigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assignee.Id);
-            _assigneeHolidays[assignee.Id] = ah
-                .Select(date => DateOnly.TryParse(date, out var d) ? d : (DateOnly?)null)
-                .Where(d => d.HasValue)
-                .Select(d => d!.Value)
-                .ToHashSet();
+            _assigneeHolidays[assignee.Id] = ah.ToHashSet();
         }
     }
 
@@ -276,14 +266,10 @@ public partial class GanttChart : IAsyncDisposable
     private string GetAssigneeName(int? assigneeId)
         => assigneeId.HasValue && _assigneeNames.TryGetValue(assigneeId.Value, out var name) ? name : "-";
 
-    /// <summary>日付文字列をガントチャート表示用にフォーマットする。</summary>
-    /// <param name="date">yyyy-MM-dd 形式の日付文字列。</param>
-    /// <returns>M/d 形式の文字列。空の場合は "-"。</returns>
-    private static string FormatDate(string? date)
-    {
-        if (string.IsNullOrEmpty(date)) return "-";
-        return DateOnly.TryParse(date, out var d) ? d.ToString("M/d") : date;
-    }
+    /// <summary>日付をガントチャート表示用にフォーマットする。</summary>
+    /// <param name="date">日付。未設定の場合は <see langword="null"/>。</param>
+    /// <returns>M/d 形式の文字列。未設定の場合は "-"。</returns>
+    private static string FormatDate(DateOnly? date) => date?.ToString("M/d") ?? "-";
 
     /// <summary>子タスクの見積工数合計が親タスクの見積工数を超えている場合の警告ツールチップ文言を返す。</summary>
     /// <param name="node">対象タスクノード（<see cref="TaskNode.HasWorkDaysOverflow"/> が <see langword="true"/> であること）。</param>
@@ -541,11 +527,7 @@ public partial class GanttChart : IAsyncDisposable
     /// <param name="node">対象タスクノード。</param>
     private string? GetBarStyle(TaskNode node)
     {
-        var startStr = node.DisplayStartDate;
-        var endStr = node.DisplayEndDate;
-        if (string.IsNullOrEmpty(startStr) || string.IsNullOrEmpty(endStr)) return null;
-        if (!DateOnly.TryParse(startStr, out var start)) return null;
-        if (!DateOnly.TryParse(endStr, out var end)) return null;
+        if (node.DisplayStartDate is not { } start || node.DisplayEndDate is not { } end) return null;
         if (start > end) return null;
 
         var left = GanttChartLayoutHelper.GetPixelOffset(_scale, _chartStart, start);

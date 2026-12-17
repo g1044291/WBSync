@@ -36,7 +36,7 @@ public partial class DbDemo
         await ProjectRepo.CreateAsync(new Project
         {
             Name = _pjName.Trim(),
-            StartDate = _pjDate.Value.ToString("yyyy-MM-dd")
+            StartDate = _pjDate.Value
         });
         _pjName = string.Empty;
         _projects = await ProjectRepo.GetAllAsync();
@@ -165,8 +165,8 @@ public partial class DbDemo
             ProjectId = _taskPjId,
             Name = _taskName.Trim(),
             WorkDays = _taskWorkDays,
-            StartDate = _taskStart?.ToString("yyyy-MM-dd"),
-            EndDate = _taskEnd?.ToString("yyyy-MM-dd"),
+            StartDate = _taskStart,
+            EndDate = _taskEnd,
             Status = _taskStatus,
             SortOrder = nextSort
         });
@@ -254,7 +254,7 @@ public partial class DbDemo
         {
             await GlobalHolidayRepo.CreateAsync(new GlobalHoliday
             {
-                Date = _ghDate.Value.ToString("yyyy-MM-dd"),
+                Date = _ghDate.Value,
                 Name = string.IsNullOrWhiteSpace(_ghName) ? null : _ghName.Trim()
             });
             _ghName = string.Empty;
@@ -301,7 +301,7 @@ public partial class DbDemo
             await AssigneeHolidayRepo.CreateAsync(new AssigneeHoliday
             {
                 AssigneeId = _ahAssigneeId,
-                Date = _ahDate.Value.ToString("yyyy-MM-dd"),
+                Date = _ahDate.Value,
                 Memo = string.IsNullOrWhiteSpace(_ahMemo) ? null : _ahMemo.Trim()
             });
             _ahMemo = string.Empty;

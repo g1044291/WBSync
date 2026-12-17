@@ -18,10 +18,10 @@ public class GlobalAssigneeHoliday
     [Column("global_assignee_id")]
     public int GlobalAssigneeId { get; set; }
 
-    /// <summary>休日の日付（yyyy-MM-dd 形式）。同一グローバル担当者内で一意。</summary>
+    /// <summary>休日の日付。同一グローバル担当者内で一意。</summary>
     [Column("date")]
     [Required]
-    public string Date { get; set; } = string.Empty;
+    public DateOnly Date { get; set; }
 
     /// <summary>メモ（例：有給休暇）。省略可。</summary>
     [Column("memo")]

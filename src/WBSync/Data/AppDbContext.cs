@@ -37,7 +37,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     /// <summary>タスクとタグの中間テーブル。</summary>
     public DbSet<TaskTag> TaskTags => Set<TaskTag>();
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// 型ごとの既定の値変換を設定する。
+    /// DB の保存形式は従来どおり日付 <c>yyyy-MM-dd</c>、日時 <c>yyyy-MM-dd HH:mm:ss</c> の TEXT に固定する。
+    /// </summary>
+    /// <param name="configurationBuilder">モデル構成の規約ビルダー。</param>
+    /// <remarks>
+    /// 日付は文字列比較で大小・範囲検索ができるよう、ゼロ埋めの <c>yyyy-MM-dd</c> 形式で保存する。
+    /// 日時は既定の変換だと秒未満が付加されるため、秒単位に揃えて保存する。
+    /// </remarks>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        configurationBuilder.Properties<DateOnly>().HaveConversion<DbDateOnlyConverter>();
+        configurationBuilder.Properties<DateTime>().HaveConversion<DbDateTimeConverter>();
+    }
+
+    /// <summary>OnModelCreating でエンティティごとのマッピングを構成する。</summary>
+    /// <param name="modelBuilder">モデルビルダー。</param>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

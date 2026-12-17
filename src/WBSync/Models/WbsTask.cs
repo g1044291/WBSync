@@ -41,13 +41,13 @@ public class WbsTask
     [Column("planned_work_days")]
     public double? PlannedWorkDays { get; set; }
 
-    /// <summary>開始日（yyyy-MM-dd 形式）。親タスクは DB に保存せず <see langword="null"/>。</summary>
+    /// <summary>開始日。親タスクは DB に保存せず <see langword="null"/>。</summary>
     [Column("start_date")]
-    public string? StartDate { get; set; }
+    public DateOnly? StartDate { get; set; }
 
-    /// <summary>終了日（yyyy-MM-dd 形式）。親タスクは DB に保存せず <see langword="null"/>。</summary>
+    /// <summary>終了日。親タスクは DB に保存せず <see langword="null"/>。</summary>
     [Column("end_date")]
-    public string? EndDate { get; set; }
+    public DateOnly? EndDate { get; set; }
 
     /// <summary>ステータス。DB には日本語文字列（未着手 / 進行中 / 完了 / 保留）で保存する。</summary>
     [Column("status")]
@@ -66,13 +66,13 @@ public class WbsTask
     [Column("sort_order")]
     public int SortOrder { get; set; }
 
-    /// <summary>作成日時（yyyy-MM-dd HH:mm:ss 形式）。</summary>
+    /// <summary>作成日時。</summary>
     [Column("created_at")]
-    public string CreatedAt { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
 
-    /// <summary>更新日時（yyyy-MM-dd HH:mm:ss 形式）。</summary>
+    /// <summary>更新日時。</summary>
     [Column("updated_at")]
-    public string UpdatedAt { get; set; } = string.Empty;
+    public DateTime UpdatedAt { get; set; }
 
     /// <summary>所属プロジェクト。</summary>
     public Project Project { get; set; } = null!;

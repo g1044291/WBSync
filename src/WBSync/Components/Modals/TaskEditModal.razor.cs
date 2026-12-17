@@ -45,7 +45,7 @@ public partial class TaskEditModal
     private bool _canCalcEndDate => _startDate.HasValue && ParsePlannedWorkDays().HasValue;
 
     /// <summary>「先行タスクから開始日を設定」ボタンの活性条件。先行タスクが選択され、その終了日が設定済みの場合のみ活性化する。</summary>
-    private bool _canSetStartDateFromPredecessor => !string.IsNullOrEmpty(_predecessor?.EndDate);
+    private bool _canSetStartDateFromPredecessor => _predecessor?.EndDate is not null;
 
     // フォーム状態
     private string _name = string.Empty;
@@ -119,8 +119,8 @@ public partial class TaskEditModal
             _assignee = Assignees.FirstOrDefault(a => a.Id == Task.AssigneeId);
             _workDaysStr = Task.WorkDays?.ToString() ?? string.Empty;
             _plannedWorkDaysStr = Task.PlannedWorkDays.HasValue ? FormatPlannedWorkDays(Task.PlannedWorkDays.Value) : string.Empty;
-            _startDate = DateOnly.TryParse(Task.StartDate, out var s) ? s : null;
-            _endDate = DateOnly.TryParse(Task.EndDate, out var e) ? e : null;
+            _startDate = Task.StartDate;
+            _endDate = Task.EndDate;
             _predecessor = _predecessorCandidates.FirstOrDefault(t => t.Id == Task.PredecessorId);
             _status = Task.Status;
             _progress = Task.Progress;
@@ -321,10 +321,10 @@ public partial class TaskEditModal
         _predecessor = predecessor;
         _isDirty = true;
 
-        if (string.IsNullOrEmpty(predecessor?.EndDate)) return;
+        if (predecessor?.EndDate is not { } predecessorEndDate) return;
 
         var (startDate, endDate) = await ScheduleService.CalcDatesFromPredecessorAsync(
-            predecessor.EndDate, ParsePlannedWorkDays(), _assignee?.Id);
+            predecessorEndDate, ParsePlannedWorkDays(), _assignee?.Id);
 
         _startDate = startDate;
         _endDate = endDate;
@@ -349,9 +349,9 @@ public partial class TaskEditModal
     /// </summary>
     private async Task HandleSetStartDateFromPredecessorClick()
     {
-        if (string.IsNullOrEmpty(_predecessor?.EndDate)) return;
+        if (_predecessor?.EndDate is not { } predecessorEndDate) return;
 
-        var (startDate, _) = await ScheduleService.CalcDatesFromPredecessorAsync(_predecessor.EndDate, null, _assignee?.Id);
+        var (startDate, _) = await ScheduleService.CalcDatesFromPredecessorAsync(predecessorEndDate, null, _assignee?.Id);
         _startDate = startDate;
         _isDirty = true;
     }
@@ -482,7 +482,7 @@ public partial class TaskEditModal
         {
             WbsTask saved;
             var newParentId = _parent?.Id;
-            string? oldEndDate = Task?.EndDate;
+            DateOnly? oldEndDate = Task?.EndDate;
 
             if (Task is null)
             {
@@ -498,8 +498,8 @@ public partial class TaskEditModal
                     Name = _name.Trim(),
                     WorkDays = workDays,
                     PlannedWorkDays = plannedWorkDays,
-                    StartDate = _startDate?.ToString("yyyy-MM-dd"),
-                    EndDate = _endDate?.ToString("yyyy-MM-dd"),
+                    StartDate = _startDate,
+                    EndDate = _endDate,
                     Status = _status,
                     Progress = _progress,
                     Notes = string.IsNullOrWhiteSpace(_notes) ? null : _notes.Trim(),
@@ -531,8 +531,8 @@ public partial class TaskEditModal
                 Task.WorkDays = workDays;
                 Task.PlannedWorkDays = plannedWorkDays;
                 // 親タスクの日付はDBに保存しない
-                Task.StartDate = _isParent ? null : _startDate?.ToString("yyyy-MM-dd");
-                Task.EndDate = _isParent ? null : _endDate?.ToString("yyyy-MM-dd");
+                Task.StartDate = _isParent ? null : _startDate;
+                Task.EndDate = _isParent ? null : _endDate;
                 Task.PredecessorId = _predecessor?.Id;
                 Task.Status = _status;
                 Task.Progress = _progress;

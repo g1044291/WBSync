@@ -3,9 +3,9 @@ using System.Globalization;
 namespace WBSync.Helpers;
 
 /// <summary>休日CSVのパース結果。</summary>
-/// <param name="Dates">パースに成功した日付（yyyy-MM-dd 形式）のリスト。</param>
+/// <param name="Dates">パースに成功した日付のリスト。</param>
 /// <param name="InvalidLineCount">日付として解釈できなかった行数。</param>
-public record HolidayCsvParseResult(List<string> Dates, int InvalidLineCount);
+public record HolidayCsvParseResult(List<DateOnly> Dates, int InvalidLineCount);
 
 /// <summary>全体休日のCSVインポート用パーサー。1列目の日付のみを読み取る。</summary>
 public static class HolidayCsvHelper
@@ -17,7 +17,7 @@ public static class HolidayCsvHelper
     /// <returns>パース結果。</returns>
     public static HolidayCsvParseResult Parse(string csvText)
     {
-        var dates = new List<string>();
+        var dates = new List<DateOnly>();
         var invalidLineCount = 0;
 
         var lines = csvText.Replace("\r\n", "\n").Split('\n');
@@ -29,7 +29,7 @@ public static class HolidayCsvHelper
 
             var dateText = line.Split(',')[0].Trim();
             if (DateOnly.TryParseExact(dateText, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-                dates.Add(date.ToString("yyyy-MM-dd"));
+                dates.Add(date);
             else
                 invalidLineCount++;
         }

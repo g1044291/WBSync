@@ -40,9 +40,7 @@ public partial class AssigneeWorkloadCalendar
         var workLogs = await WorkLogRepo.GetByProjectAsync(ProjectId);
 
         var globalHolidays = (await GlobalHolidayRepo.GetAllAsync())
-            .Select(h => DateOnly.TryParse(h.Date, out var d) ? d : (DateOnly?)null)
-            .Where(d => d.HasValue)
-            .Select(d => d!.Value)
+            .Select(h => h.Date)
             .ToHashSet();
 
         var (start, end) = BuildDayRange(project.StartDate, tasks, workLogs);
@@ -93,28 +91,23 @@ public partial class AssigneeWorkloadCalendar
     /// プロジェクト開始日〜（タスク終了日の最大値＋30日）を基準とし、実績ログの記録日がその範囲外にある場合は範囲を広げる
     /// （入力漏れの把握という画面の目的上、記録済みの実績を必ず表示範囲に含めるため）。
     /// </summary>
-    /// <param name="projectStartDate">プロジェクト開始日（yyyy-MM-dd 形式）。</param>
+    /// <param name="projectStartDate">プロジェクト開始日。</param>
     /// <param name="tasks">プロジェクト内の全タスク。</param>
     /// <param name="workLogs">プロジェクト内の全実績ログ。</param>
     /// <returns>表示対象の開始日と終了日（いずれも表示範囲に含む）。</returns>
-    private static (DateOnly Start, DateOnly End) BuildDayRange(string projectStartDate, List<WbsTask> tasks, List<WorkLog> workLogs)
+    private static (DateOnly Start, DateOnly End) BuildDayRange(DateOnly projectStartDate, List<WbsTask> tasks, List<WorkLog> workLogs)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        var start = DateOnly.TryParse(projectStartDate, out var s) ? s : today;
+        var start = projectStartDate;
 
         var endDates = tasks
             .Select(t => t.EndDate)
-            .Where(d => !string.IsNullOrEmpty(d))
-            .Select(d => DateOnly.TryParse(d, out var date) ? date : (DateOnly?)null)
             .Where(d => d.HasValue)
             .Select(d => d!.Value)
             .ToList();
         var end = (endDates.Count > 0 ? endDates.Max() : start).AddDays(30);
 
         var logDates = workLogs
-            .Select(w => DateOnly.TryParse(w.Date, out var d) ? d : (DateOnly?)null)
-            .Where(d => d.HasValue)
-            .Select(d => d!.Value)
+            .Select(w => w.Date)
             .ToList();
         if (logDates.Count > 0)
         {
@@ -136,9 +129,7 @@ public partial class AssigneeWorkloadCalendar
         foreach (var log in workLogs)
         {
             if (log.AssigneeId is not { } assigneeId) continue;
-            if (!DateOnly.TryParse(log.Date, out var date)) continue;
-
-            var key = (assigneeId, date);
+            var key = (assigneeId, log.Date);
             result[key] = result.GetValueOrDefault(key) + log.Minutes;
         }
         return result;

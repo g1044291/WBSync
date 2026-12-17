@@ -14,16 +14,13 @@ internal static class AssigneeSummaryHelper
     /// <param name="periodStart">集計期間の開始日（この日を含む）。<see langword="null"/> の場合は下限なし。</param>
     /// <param name="periodEnd">集計期間の終了日（この日を含む）。<see langword="null"/> の場合は上限なし。</param>
     /// <returns>期間内に記録された実績ログのみを含む一覧（絞り込み不要時は入力をそのまま返す）。</returns>
-    /// <remarks><see cref="WorkLog.Date"/> は <c>yyyy-MM-dd</c> 形式のため、辞書順比較が日付順比較と一致する。</remarks>
     internal static List<WorkLog> FilterByPeriod(List<WorkLog> allWorkLogs, DateOnly? periodStart, DateOnly? periodEnd)
     {
         if (periodStart is null && periodEnd is null) return allWorkLogs;
 
-        var startStr = periodStart?.ToString("yyyy-MM-dd");
-        var endStr = periodEnd?.ToString("yyyy-MM-dd");
         return allWorkLogs
-            .Where(w => (startStr is null || string.CompareOrdinal(w.Date, startStr) >= 0)
-                     && (endStr is null || string.CompareOrdinal(w.Date, endStr) <= 0))
+            .Where(w => (periodStart is null || w.Date >= periodStart)
+                     && (periodEnd is null || w.Date <= periodEnd))
             .ToList();
     }
 
@@ -74,8 +71,8 @@ internal static class AssigneeSummaryHelper
             {
                 var actual = actualByAssigneeId.GetValueOrDefault(a.Id);
                 var ownedLeafTasks = ownedLeafTasksByAssigneeId.GetValueOrDefault(a.Id) ?? [];
-                var start = ownedLeafTasks.Select(t => t.StartDate).Where(d => !string.IsNullOrEmpty(d)).Min();
-                var end = ownedLeafTasks.Select(t => t.EndDate).Where(d => !string.IsNullOrEmpty(d)).Max();
+                var start = ownedLeafTasks.Select(t => t.StartDate).Where(d => d.HasValue).Min();
+                var end = ownedLeafTasks.Select(t => t.EndDate).Where(d => d.HasValue).Max();
 
                 if (!includePlanned)
                     return new AssigneeSummary(a.Id, a.Name, start, end, null, null, actual, null, null);
@@ -99,8 +96,8 @@ internal static class AssigneeSummaryHelper
     internal static AssigneeSummaryTotal BuildTotal(List<AssigneeSummary> summaries, bool includePlanned = true)
     {
         var actual = summaries.Sum(s => s.ActualPersonDays);
-        var start = summaries.Select(s => s.StartDate).Where(d => !string.IsNullOrEmpty(d)).Min();
-        var end = summaries.Select(s => s.EndDate).Where(d => !string.IsNullOrEmpty(d)).Max();
+        var start = summaries.Select(s => s.StartDate).Where(d => d.HasValue).Min();
+        var end = summaries.Select(s => s.EndDate).Where(d => d.HasValue).Max();
         if (!includePlanned) return new AssigneeSummaryTotal(start, end, null, null, actual, null, null);
         var estimate = summaries.Sum(s => s.EstimateWorkDays ?? 0);
         var planned = summaries.Sum(s => s.PlannedWorkDays ?? 0);

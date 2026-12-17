@@ -55,6 +55,15 @@ erDiagram
 
 ## アプリケーション実装メモ
 
+### 日付・日時カラムとエンティティの型
+
+日付カラム（`start_date` / `end_date` / `date`）はエンティティ上 `DateOnly`（NULL許容カラムは `DateOnly?`）、日時カラム（`created_at` / `updated_at` / `completed_at`）は `DateTime`（`completed_at` は `DateTime?`）で扱う。
+DB の保存形式は上記「概要」の TEXT 形式のまま変えず、`AppDbContext.ConfigureConventions` で型ごとの値変換（`DbDateOnlyConverter` / `DbDateTimeConverter`）を一括設定して相互変換する。
+
+* 日付はゼロ埋めの `YYYY-MM-DD` で保存するため、SQL 側の文字列比較・並び替えが日付順と一致する
+* 日時は秒単位（`YYYY-MM-DD HH:MM:SS`）に揃えて保存する（秒未満は切り捨て）
+* 画面表示・CSV入出力など外部との文字列変換は、その境界（表示用フォーマット・CSVパース）でのみ行う
+
 ### updated_at の更新
 
 SQLiteには `ON UPDATE` トリガーがないため、`updated_at` はアプリケーション側（クエリ実行時）で明示的に更新する。

@@ -141,7 +141,7 @@ public partial class GlobalAssigneeDetail
             await HolidayRepo.CreateAsync(new GlobalAssigneeHoliday
             {
                 GlobalAssigneeId = GlobalAssigneeId,
-                Date = _newHolidayDate.Value.ToString("yyyy-MM-dd"),
+                Date = _newHolidayDate.Value,
                 Memo = string.IsNullOrWhiteSpace(_newHolidayMemo) ? null : _newHolidayMemo.Trim()
             });
             _addHolidayOpen = false;
@@ -177,11 +177,10 @@ public partial class GlobalAssigneeDetail
 
     #endregion
 
-    /// <summary>日付文字列を表示用にフォーマットする。</summary>
-    /// <param name="date">yyyy-MM-dd 形式の日付文字列。</param>
-    /// <returns>yyyy/MM/dd 形式の文字列。パースできない場合は元の文字列。</returns>
-    private static string FormatDate(string date)
-        => DateOnly.TryParse(date, out var d) ? d.ToString("yyyy/MM/dd") : date;
+    /// <summary>日付を表示用にフォーマットする。</summary>
+    /// <param name="date">日付。</param>
+    /// <returns>yyyy/MM/dd 形式の文字列。</returns>
+    private static string FormatDate(DateOnly date) => date.ToString("yyyy/MM/dd");
 
     /// <summary>プロジェクト一覧画面に戻り、担当者設定モーダルを開き直す。</summary>
     private void GoBack() => Nav.NavigateTo("/?assigneeSettings=true");
