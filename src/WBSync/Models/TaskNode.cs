@@ -1,7 +1,7 @@
 namespace WBSync.Models;
 
 /// <summary>ガントチャートのツリー表示用ノード。</summary>
-internal class TaskNode
+public class TaskNode
 {
     /// <summary>対応する WBS タスク。</summary>
     public WbsTask Task { get; init; } = null!;

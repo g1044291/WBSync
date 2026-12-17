@@ -100,6 +100,64 @@ internal static class GanttChartLayoutHelper
         return px;
     }
 
+    /// <summary>指定スケールにおける1列分のピクセル幅を返す（CSS の列幅と一致させる）。</summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <returns>1列分の幅（px）。</returns>
+    internal static double GetColumnWidth(ChartScale scale) => scale switch
+    {
+        ChartScale.Day => 32.0,
+        ChartScale.Week => 80.0,
+        ChartScale.Month => 90.0,
+        _ => 32.0
+    };
+
+    /// <summary>指定列が今日を含むかどうかを返す。</summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="col">対象チャート列。</param>
+    /// <param name="today">今日の日付。</param>
+    /// <returns>今日を含む列なら <see langword="true"/>。</returns>
+    internal static bool IsTodayColumn(ChartScale scale, ChartColumn col, DateOnly today) => scale switch
+    {
+        ChartScale.Day => col.Date == today,
+        ChartScale.Week => col.Date <= today && today < col.Date.AddDays(7),
+        ChartScale.Month => col.Date.Year == today.Year && col.Date.Month == today.Month,
+        _ => false
+    };
+
+    /// <summary>チャート列（ヘッダー・セル共通）に適用する背景色の CSS クラス名を返す。</summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="col">対象チャート列。</param>
+    /// <param name="today">今日の日付。</param>
+    /// <param name="personalHolidays">行の担当者の個人休日。個人休日を色分けしない場合は <see langword="null"/>。日スケールでのみ使う。</param>
+    /// <returns>今日を含む列は "col-today"、週末・祝日は "col-weekend"、個人休日は "col-personal-holiday"、それ以外は空文字。</returns>
+    internal static string GetColumnCssClass(
+        ChartScale scale, ChartColumn col, DateOnly today, IReadOnlySet<DateOnly>? personalHolidays = null)
+    {
+        if (IsTodayColumn(scale, col, today)) return "col-today";
+        if (col.IsWeekend || col.IsHoliday) return "col-weekend";
+        if (scale == ChartScale.Day && personalHolidays is not null && personalHolidays.Contains(col.Date))
+            return "col-personal-holiday";
+        return string.Empty;
+    }
+
+    /// <summary>タスクバーの CSS インラインスタイル（left・width）を返す。</summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="chartStart">チャート表示開始日。</param>
+    /// <param name="start">バーの開始日。未設定の場合は <see langword="null"/>。</param>
+    /// <param name="end">バーの終了日。未設定の場合は <see langword="null"/>。</param>
+    /// <returns>インラインスタイル。日付が未設定・逆転していて描画できない場合は <see langword="null"/>。</returns>
+    internal static string? GetBarStyle(ChartScale scale, DateOnly chartStart, DateOnly? start, DateOnly? end)
+    {
+        if (start is not { } s || end is not { } e) return null;
+        if (s > e) return null;
+
+        var left = GetPixelOffset(scale, chartStart, s);
+        var width = GetPixelOffset(scale, chartStart, e.AddDays(1)) - left;
+        if (width <= 0) return null;
+
+        return FormattableString.Invariant($"left:{left:F1}px;width:{width:F1}px");
+    }
+
     /// <summary>指定日を含む週の月曜日を返す。</summary>
     /// <param name="date">起点の日付。</param>
     internal static DateOnly GetWeekStart(DateOnly date)

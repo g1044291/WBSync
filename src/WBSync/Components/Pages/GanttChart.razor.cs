@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.JSInterop;
 using WBSync.Helpers;
 using WBSync.Enums;
 using WBSync.Models;
@@ -9,7 +7,7 @@ using WBSync.Services;
 namespace WBSync.Components.Pages;
 
 /// <summary>ガントチャート画面のコードビハインド。</summary>
-public partial class GanttChart : IAsyncDisposable
+public partial class GanttChart
 {
     /// <summary>表示するプロジェクトID。</summary>
     [Parameter] public int ProjectId { get; set; }
@@ -35,9 +33,6 @@ public partial class GanttChart : IAsyncDisposable
     /// <summary>タグフィルターで選択中のタグ。<see langword="null"/> の場合は絞り込まない（すべて）。</summary>
     private Tag? _filterTag;
     private StatusMessage? _pageStatus;
-    private int _hoveredRowIndex = -1;
-    private bool _isDragging;
-    private DotNetObjectReference<GanttChart>? _dotNetRef;
     private bool _menuOpen;
 
     #region モーダル状態
@@ -101,33 +96,6 @@ public partial class GanttChart : IAsyncDisposable
 
         CalculateChartPeriod();
         _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
-    }
-
-    /// <inheritdoc/>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            await JS.InvokeVoidAsync("initSplitter", "gantt-splitter", "task-pane", 320, 800);
-            await JS.InvokeVoidAsync("initScrollSync", "task-pane-rows", "chart-pane");
-            await JS.InvokeVoidAsync("initColNameResize", "col-name-resize", "task-pane", 120);
-            _dotNetRef = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("initSortable", "task-pane-rows", _dotNetRef);
-
-            if (_chartColumns.Count > 0)
-            {
-                var todayOffset = GanttChartLayoutHelper.GetPixelOffset(_scale, _chartStart, _today) + GetColumnWidth() / 2;
-                await JS.InvokeVoidAsync("centerHorizontalScroll", "chart-pane", todayOffset);
-            }
-        }
-    }
-
-    /// <summary>JS Interop 用の .NET オブジェクト参照を破棄する。</summary>
-    /// <returns>完了済みの <see cref="ValueTask"/>。</returns>
-    public ValueTask DisposeAsync()
-    {
-        _dotNetRef?.Dispose();
-        return ValueTask.CompletedTask;
     }
 
     #endregion
@@ -196,88 +164,44 @@ public partial class GanttChart : IAsyncDisposable
     private void SetFilterTag(Tag? tag)
     {
         _filterTag = tag;
-        _hoveredRowIndex = -1;
     }
 
     #endregion
 
-    #region 表示ヘルパー
+    #region 表示行
 
-    /// <summary>ヘッダーセルに適用する CSS クラス名を返す。</summary>
-    /// <param name="col">対象チャート列。</param>
-    private string GetHeaderCellClass(ChartColumn col)
+    /// <summary>
+    /// ガントチャートに表示する行の一覧を構築する。展開状態とタグフィルターを反映し、
+    /// 表示するタスクがない場合はメッセージ行を1行返す。
+    /// </summary>
+    /// <returns>表示行の一覧。</returns>
+    private List<GanttRowItem> BuildRows()
     {
-        if (IsToday(col)) return "col-today";
-        if (col.IsWeekend || col.IsHoliday) return "col-weekend";
-        return string.Empty;
+        var tagKeepSet = _filterTag is null
+            ? null
+            : TagFilterHelper.BuildKeepSet(_allTasks, _taskRoots, TagFilterHelper.BuildMatchedTaskIds(_allTasks, _taskTags, _filterTag.Name));
+        var rows = TaskTreeHelper.GetVisibleNodes(_taskRoots, tagKeepSet)
+            .Select(GanttRowItem (node) => new GanttTaskRowItem(node))
+            .ToList();
+
+        if (_taskRoots.Count == 0)
+            rows.Add(new GanttGroupRowItem("empty", GanttGroupRowKind.Message, "タスクが登録されていません"));
+        else if (rows.Count == 0)
+            rows.Add(new GanttGroupRowItem("empty", GanttGroupRowKind.Message, "該当するタスクがありません"));
+        return rows;
     }
-
-    /// <summary>チャートセルに適用する CSS クラス名を返す。</summary>
-    /// <param name="node">対象タスクノード。</param>
-    /// <param name="col">対象チャート列。</param>
-    /// <returns>CSS クラス名。該当なしの場合は空文字。</returns>
-    private string GetCellClass(TaskNode node, ChartColumn col)
-    {
-        if (IsToday(col)) return "col-today";
-        if (col.IsWeekend || col.IsHoliday) return "col-weekend";
-        if (_scale == ChartScale.Day
-            && !node.HasChildren
-            && node.Task.AssigneeId.HasValue
-            && _assigneeHolidays.TryGetValue(node.Task.AssigneeId.Value, out var ah)
-            && ah.Contains(col.Date))
-            return "col-personal-holiday";
-        return string.Empty;
-    }
-
-    /// <summary>指定列が今日を含むかどうかを返す。</summary>
-    /// <param name="col">対象チャート列。</param>
-    private bool IsToday(ChartColumn col) => _scale switch
-    {
-        ChartScale.Day => col.Date == _today,
-        ChartScale.Week => col.Date <= _today && _today < col.Date.AddDays(7),
-        ChartScale.Month => col.Date.Year == _today.Year && col.Date.Month == _today.Month,
-        _ => false
-    };
-
-    /// <summary>現在のスケールにおける1列分のピクセル幅を返す（CSS の列幅と一致させる）。</summary>
-    private double GetColumnWidth() => _scale switch
-    {
-        ChartScale.Day => 32.0,
-        ChartScale.Week => 80.0,
-        ChartScale.Month => 90.0,
-        _ => 32.0
-    };
-
-    /// <summary>担当者IDから担当者名を取得する。</summary>
-    /// <param name="assigneeId">担当者ID。未割り当ての場合は <see langword="null"/>。</param>
-    /// <returns>担当者名。未割り当てまたは不明の場合は "-"。</returns>
-    private string GetAssigneeName(int? assigneeId)
-        => assigneeId.HasValue && _assigneeNames.TryGetValue(assigneeId.Value, out var name) ? name : "-";
-
-    /// <summary>日付をガントチャート表示用にフォーマットする。</summary>
-    /// <param name="date">日付。未設定の場合は <see langword="null"/>。</param>
-    /// <returns>M/d 形式の文字列。未設定の場合は "-"。</returns>
-    private static string FormatDate(DateOnly? date) => date?.ToString("M/d") ?? "-";
-
-    /// <summary>子タスクの見積工数合計が親タスクの見積工数を超えている場合の警告ツールチップ文言を返す。</summary>
-    /// <param name="node">対象タスクノード（<see cref="TaskNode.HasWorkDaysOverflow"/> が <see langword="true"/> であること）。</param>
-    /// <returns>具体的な数値差を含む警告メッセージ。</returns>
-    private static string GetWorkDaysOverflowTooltip(TaskNode node)
-        => $"子タスクの見積工数合計（{node.DirectChildrenWorkDaysSum:0.##}人日）が" +
-           $"親タスクの見積工数（{node.Task.WorkDays:0.##}人日）を" +
-           $"{node.WorkDaysOverflowAmount:0.##}人日超過しています";
 
     #endregion
 
     #region D&D 並び替え
 
     /// <summary>
-    /// SortableJS からドロップ完了時に呼び出され、兄弟タスクの表示順を DB に保存する。
+    /// D&amp;D並び替えの完了時に呼び出され、兄弟タスクの表示順を DB に保存する。
     /// タグフィルターで一部の兄弟が非表示の場合、非表示の兄弟は元の位置に固定し、表示中の兄弟だけを並べ替える。
     /// </summary>
     /// <param name="taskIds">画面上に表示されている兄弟タスクIDの新しい順序。</param>
-    [JSInvokable]
-    public async Task OnSortOrderChanged(int[] taskIds)
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task OnSortOrderChanged(int[] taskIds)
     {
         var orderedIds = MergeSiblingOrder(taskIds);
         for (var i = 0; i < orderedIds.Count; i++)
@@ -285,7 +209,6 @@ public partial class GanttChart : IAsyncDisposable
 
         _allTasks = await TaskRepo.GetByProjectAsync(ProjectId);
         _taskRoots = TaskTreeHelper.BuildTree(_allTasks);
-        await InvokeAsync(StateHasChanged);
     }
 
     /// <summary>
@@ -385,9 +308,9 @@ public partial class GanttChart : IAsyncDisposable
         _isTaskModalOpen = true;
     }
 
-    /// <summary>タスク行クリック時にタスク編集モーダルを開く。</summary>
-    /// <param name="node">クリックされたタスクノード。</param>
-    private void OnTaskRowClick(TaskNode node)
+    /// <summary>タスク行（タスク一覧のセル）のダブルクリック時にタスク編集モーダルを開く。</summary>
+    /// <param name="node">ダブルクリックされたタスクノード。</param>
+    private void OnTaskRowDoubleClick(TaskNode node)
     {
         _taskModalTask = node.Task;
         _taskModalParentId = null;
@@ -399,13 +322,12 @@ public partial class GanttChart : IAsyncDisposable
     #region 右クリックメニュー
 
     /// <summary>右クリックメニューを表示する。</summary>
-    /// <param name="e">マウスイベント。</param>
-    /// <param name="node">右クリックされたタスクノード。</param>
-    private void ShowContextMenu(MouseEventArgs e, TaskNode node)
+    /// <param name="args">右クリックされたタスクノードと位置。</param>
+    private void ShowContextMenu(GanttRowContextMenuArgs args)
     {
-        _ctxX = e.ClientX;
-        _ctxY = e.ClientY;
-        _ctxNode = node;
+        _ctxX = args.ClientX;
+        _ctxY = args.ClientY;
+        _ctxNode = args.Node;
         _ctxVisible = true;
     }
 
@@ -484,41 +406,6 @@ public partial class GanttChart : IAsyncDisposable
         _warningTaskIds = await ScheduleService.GetOverlappingTaskIdsAsync(ProjectId);
         CalculateChartPeriod();
         _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
-    }
-
-    #endregion
-
-    #region 行ホバー
-
-    /// <summary>ホバー行インデックスを更新する。ドラッグ中は無視する。</summary>
-    /// <param name="index">ホバー中の行インデックス。-1 でホバーなし。</param>
-    private void SetHoveredRow(int index)
-    {
-        if (_isDragging) return;
-        _hoveredRowIndex = index;
-    }
-
-    /// <summary>SortableJS からドラッグ開始・終了を受け取り再レンダリング競合を防ぐ。</summary>
-    /// <param name="dragging">ドラッグ中なら <see langword="true"/>。</param>
-    [JSInvokable]
-    public void SetDragging(bool dragging) => _isDragging = dragging;
-
-    #endregion
-
-    #region タスクバー描画
-
-    /// <summary>タスクバーの CSS インラインスタイル（left・width）を返す。描画不可の場合は <see langword="null"/>。</summary>
-    /// <param name="node">対象タスクノード。</param>
-    private string? GetBarStyle(TaskNode node)
-    {
-        if (node.DisplayStartDate is not { } start || node.DisplayEndDate is not { } end) return null;
-        if (start > end) return null;
-
-        var left = GanttChartLayoutHelper.GetPixelOffset(_scale, _chartStart, start);
-        var width = GanttChartLayoutHelper.GetPixelOffset(_scale, _chartStart, end.AddDays(1)) - left;
-        if (width <= 0) return null;
-
-        return $"left:{left:F1}px;width:{width:F1}px";
     }
 
     #endregion

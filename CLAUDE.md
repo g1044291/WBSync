@@ -42,7 +42,7 @@ src/WBSync/
 **名前空間**: フォルダに対応した階層（`WBSync.Models`, `WBSync.Enums`, `WBSync.Data`, `WBSync.Repositories`, `WBSync.Services`）。  
 **エンティティのクラス名**: `System.Threading.Tasks.Task` との衝突を避けるため、タスクエンティティは `WbsTask` とする。  
 **ステータスのenum**: プロジェクト／タスクのステータスは `ProjectStatus` / `WbsTaskStatus`（`System.Threading.Tasks.TaskStatus` との衝突回避）で扱い、DB には EF Core の値変換で日本語文字列（未着手 / 進行中 / 完了 / 保留）を保存する。コード中にステータスの日本語リテラルを直書きせず、表示名は `ToDisplayName()` で取得する。  
-**Models内のViewModel**: DBに対応しない画面専用モデル（例: `TaskNode`, `StatusMessage`）は `internal` にし、EF Coreエンティティ（`public`）と区別する。
+**Models内のViewModel**: DBに対応しない画面専用モデル（例: `StatusMessage`）は `internal` にし、EF Coreエンティティ（`public`）と区別する。ただし Razor コンポーネントは常に `public` クラスとして生成されるため、コンポーネントの `[Parameter]` に渡す型（例: `TaskNode`, `ChartColumn`, `GanttRowItem`, `ChartScale`）は `public` にする。
 
 ## アーキテクチャの要点
 
