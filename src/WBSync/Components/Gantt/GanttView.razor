@@ -1,0 +1,58 @@
+<div class="gantt-view" @ref="_rootElement">
+    <div class="gantt-scroll" @ref="_scrollElement">
+        <div class="gantt-grid scale-@(Scale.ToString().ToLower())">
+            <div class="gantt-header-row">
+                <div class="gantt-task-cells gantt-corner">
+                    <div class="col col-name">タスク名</div>
+                    <div class="col col-assignee">担当者</div>
+                    <div class="col col-workdays">工数</div>
+                    <div class="col col-start">開始日</div>
+                    <div class="col col-end">終了日</div>
+                    <div class="col col-status">ステータス</div>
+                    <div class="col col-progress">進捗</div>
+                </div>
+                <div class="gantt-timeline">
+                    @foreach (var col in Columns)
+                    {
+                        <div class="gantt-col-header @GetColumnClass(col)">@col.Label</div>
+                    }
+                </div>
+            </div>
+            <div class="gantt-rows" @ref="_rowsElement">
+                @foreach (var row in Rows)
+                {
+                    if (row is GanttTaskRowItem item)
+                    {
+                        <GanttTaskRow @key="row.Key"
+                                      Node="item.Node"
+                                      Columns="Columns"
+                                      Scale="Scale"
+                                      ChartStart="ChartStart"
+                                      Today="Today"
+                                      AssigneeName="@GetAssigneeName(item.Node)"
+                                      TagNames="GetTagNames(item.Node)"
+                                      HasOverlapWarning="HasOverlapWarning(item.Node)"
+                                      ShowWorkDaysOverflowWarning="ShowWarnings"
+                                      PersonalHolidays="GetPersonalHolidays(item.Node)"
+                                      Editable="Editable"
+                                      OnDoubleClick="OnRowDoubleClick"
+                                      OnContextMenu="OnRowContextMenu"
+                                      OnToggleExpand="OnToggleExpand" />
+                    }
+                    else if (row is GanttGroupRowItem group)
+                    {
+                        <GanttGroupRow @key="row.Key"
+                                       Item="group"
+                                       Columns="Columns"
+                                       Scale="Scale"
+                                       Today="Today" />
+                    }
+                }
+            </div>
+        </div>
+    </div>
+    <div class="gantt-hscroll is-hidden" @ref="_hscrollElement">
+        <div class="gantt-hscroll-inner"></div>
+    </div>
+    <div class="gantt-splitter" @ref="_splitterElement"></div>
+</div>

@@ -1,0 +1,76 @@
+<div class="gantt-row gantt-task-row @(Editable ? "is-editable" : "")"
+     data-task-id="@Node.Task.Id"
+     data-parent-id="@(Node.Task.ParentId?.ToString() ?? "")">
+    <div class="gantt-task-cells"
+         @ondblclick="HandleDoubleClick"
+         @oncontextmenu="HandleContextMenu"
+         @oncontextmenu:preventDefault="Editable">
+        <div class="col col-name">
+            <div class="name-indent" style="padding-left: @(8 + Node.Level * 20)px">
+                @if (Node.HasChildren)
+                {
+                    <button class="expand-btn"
+                            @onclick="HandleToggleExpand"
+                            @onclick:stopPropagation="true"
+                            @ondblclick:stopPropagation="true">
+                        @(Node.IsExpanded ? "▼" : "▶")
+                    </button>
+                }
+                else
+                {
+                    <span class="expand-spacer"></span>
+                }
+                <span class="task-name-text" title="@Node.Task.Name">@Node.Task.Name</span>
+                @if (TagNames is not null)
+                {
+                    @foreach (var tagName in TagNames)
+                    {
+                        <span class="task-tag-badge" title="@tagName">@tagName</span>
+                    }
+                }
+                @if (HasOverlapWarning)
+                {
+                    <span class="warn-icon" title="同一担当者の別タスクと稼働日が重複しています">⚠</span>
+                }
+                @if (ShowWorkDaysOverflowWarning && Node.HasWorkDaysOverflow)
+                {
+                    <span class="warn-icon" title="@GetWorkDaysOverflowTooltip()">⚠</span>
+                }
+            </div>
+        </div>
+        <div class="col col-assignee"><span class="assignee-text">@AssigneeName</span></div>
+        <div class="col col-workdays">
+            @(Node.HasChildren ? "-" : Node.Task.WorkDays?.ToString("0.##") ?? "-")
+        </div>
+        <div class="col col-start">@FormatDate(Node.DisplayStartDate)</div>
+        <div class="col col-end">@FormatDate(Node.DisplayEndDate)</div>
+        <div class="col col-status">
+            @if (!Node.HasChildren)
+            {
+                <Badge Status="@Node.Task.Status" />
+            }
+        </div>
+        <div class="col col-progress">
+            @(Node.HasChildren ? "" : $"{Node.Task.Progress}%")
+        </div>
+    </div>
+    <div class="gantt-timeline">
+        @foreach (var col in Columns)
+        {
+            <div class="gantt-col-cell @GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today, PersonalHolidays)"></div>
+        }
+        @if (GanttChartLayoutHelper.GetBarStyle(Scale, ChartStart, Node.DisplayStartDate, Node.DisplayEndDate) is { } barStyle)
+        {
+            if (Node.HasChildren)
+            {
+                <div class="task-bar task-bar-parent" style="@barStyle"></div>
+            }
+            else
+            {
+                <div class="task-bar task-bar-leaf" style="@barStyle">
+                    <div class="task-bar-progress" style="width:@(Node.Task.Progress)%"></div>
+                </div>
+            }
+        }
+    </div>
+</div>

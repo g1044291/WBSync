@@ -1,0 +1,11 @@
+<div class="gantt-row gantt-group-row @GetKindClass()">
+    <div class="gantt-task-cells">
+        <span class="group-row-text">@Item.Text</span>
+    </div>
+    <div class="gantt-timeline">
+        @foreach (var col in Columns)
+        {
+            <div class="gantt-col-cell @GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today)"></div>
+        }
+    </div>
+</div>

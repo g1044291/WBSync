@@ -1,5 +1,5 @@
-using Microsoft.JSInterop;
 using Microsoft.Maui.Storage;
+using WBSync.Components.Gantt;
 using WBSync.Helpers;
 using WBSync.Enums;
 using WBSync.Models;
@@ -36,6 +36,9 @@ public partial class CrossProjectView
     /// <summary>次回描画後にチャートを今日の位置へ中央スクロールし直す必要があるか。</summary>
     private bool _needsRecenter;
 
+    /// <summary>ガントチャート本体。プロジェクトを選択していない間は <see langword="null"/>。</summary>
+    private GanttView? _ganttView;
+
     #region Lifecycle
 
     /// <inheritdoc/>
@@ -62,32 +65,18 @@ public partial class CrossProjectView
         await ReloadAsync();
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// プロジェクトの選択を変えた後の描画で、今日の列が中央に来るよう横スクロールし直す。
+    /// 画面を開いたときのスクロールは <see cref="GanttView"/> が初回描画時に行う。
+    /// </summary>
+    /// <param name="firstRender">初回描画かどうか。</param>
+    /// <returns>非同期処理のタスク。</returns>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            await JS.InvokeVoidAsync("initSplitter", "gantt-splitter", "task-pane", 320, 800);
-            await JS.InvokeVoidAsync("initScrollSync", "task-pane-rows", "chart-pane");
-            await JS.InvokeVoidAsync("initColNameResize", "col-name-resize", "task-pane", 120);
-            _needsRecenter = true;
-        }
-
         if (!_needsRecenter) return;
         _needsRecenter = false;
-        await CenterTodayAsync();
-    }
-
-    #endregion
-
-    #region スクロール
-
-    /// <summary>チャートの横スクロール位置を、今日の列が中央に来るように調整する。チャート列がない場合は何もしない。</summary>
-    private async Task CenterTodayAsync()
-    {
-        if (_chartColumns.Count == 0) return;
-        var todayOffset = GanttChartLayoutHelper.GetPixelOffset(_scale, _chartStart, _today) + GetColumnWidth() / 2;
-        await JS.InvokeVoidAsync("centerHorizontalScroll", "chart-pane", todayOffset);
+        if (_ganttView is not null)
+            await _ganttView.CenterTodayAsync();
     }
 
     #endregion
@@ -147,15 +136,16 @@ public partial class CrossProjectView
 
     /// <summary>プロジェクト単位のタスクツリー・空タスクメッセージ行を表示順に列挙した一覧を構築する。担当者フィルターを反映する。</summary>
     /// <returns>表示行の一覧。</returns>
-    private List<DisplayRow> BuildDisplayRows()
+    private List<GanttRowItem> BuildDisplayRows()
     {
-        var rows = new List<DisplayRow>();
+        var rows = new List<GanttRowItem>();
         foreach (var group in _groups)
         {
-            rows.Add(new ProjectHeaderRow(group.Project));
+            var projectId = group.Project.Id.ToString();
+            rows.Add(new GanttGroupRowItem(projectId, GanttGroupRowKind.ProjectHeader, group.Project.Name));
             if (group.Roots.Count == 0)
             {
-                rows.Add(new EmptyMessageRow(group.Project, IsFilterEmpty: false));
+                rows.Add(new GanttGroupRowItem(projectId, GanttGroupRowKind.Message, "タスクが登録されていません"));
                 continue;
             }
 
@@ -163,12 +153,12 @@ public partial class CrossProjectView
             var hasVisibleTask = false;
             foreach (var node in GetVisibleFilteredNodes(group.Roots, keepTaskIds))
             {
-                rows.Add(new TaskRowItem(node));
+                rows.Add(new GanttTaskRowItem(node));
                 hasVisibleTask = true;
             }
 
             if (!hasVisibleTask)
-                rows.Add(new EmptyMessageRow(group.Project, IsFilterEmpty: true));
+                rows.Add(new GanttGroupRowItem(projectId, GanttGroupRowKind.Message, "該当するタスクがありません"));
         }
         return rows;
     }
@@ -253,64 +243,6 @@ public partial class CrossProjectView
 
     #endregion
 
-    #region 表示ヘルパー
-
-    /// <summary>担当者名を取得する。</summary>
-    /// <param name="assigneeId">担当者ID。<see langword="null"/> の場合は未割り当て。</param>
-    /// <returns>担当者名。見つからない場合は "-"。</returns>
-    private string GetAssigneeName(int? assigneeId)
-        => assigneeId.HasValue && _assigneeNames.TryGetValue(assigneeId.Value, out var name) ? name : "-";
-
-    /// <summary>日付を表示用にフォーマットする。</summary>
-    /// <param name="date">日付。未設定の場合は <see langword="null"/>。</param>
-    /// <returns>M/d 形式の文字列。未設定の場合は "-"。</returns>
-    private static string FormatDate(DateOnly? date) => date?.ToString("M/d") ?? "-";
-
-    /// <summary>チャート列（ヘッダー・セル共通）に適用する CSS クラス名を返す。</summary>
-    /// <param name="col">対象チャート列。</param>
-    /// <returns>今日を含む列は "col-today"、週末・祝日の列は "col-weekend"、それ以外は空文字。</returns>
-    private string GetTimelineCellClass(ChartColumn col)
-    {
-        if (IsToday(col)) return "col-today";
-        if (col.IsWeekend || col.IsHoliday) return "col-weekend";
-        return string.Empty;
-    }
-
-    /// <summary>指定列が今日を含むかどうかを返す。</summary>
-    /// <param name="col">対象チャート列。</param>
-    private bool IsToday(ChartColumn col) => _scale switch
-    {
-        ChartScale.Day => col.Date == _today,
-        ChartScale.Week => col.Date <= _today && _today < col.Date.AddDays(7),
-        ChartScale.Month => col.Date.Year == _today.Year && col.Date.Month == _today.Month,
-        _ => false
-    };
-
-    /// <summary>現在のスケールにおける1列分のピクセル幅を返す（CSS の列幅と一致させる）。</summary>
-    private double GetColumnWidth() => _scale switch
-    {
-        ChartScale.Day => 32.0,
-        ChartScale.Week => 80.0,
-        ChartScale.Month => 90.0,
-        _ => 32.0
-    };
-
-    /// <summary>タスクバーの CSS インラインスタイル（left・width）を返す。描画不可の場合は <see langword="null"/>。</summary>
-    /// <param name="node">対象タスクノード。</param>
-    private string? GetBarStyle(TaskNode node)
-    {
-        if (node.DisplayStartDate is not { } start || node.DisplayEndDate is not { } end) return null;
-        if (start > end) return null;
-
-        var left = GanttChartLayoutHelper.GetPixelOffset(_scale, _chartStart, start);
-        var width = GanttChartLayoutHelper.GetPixelOffset(_scale, _chartStart, end.AddDays(1)) - left;
-        if (width <= 0) return null;
-
-        return $"left:{left:F1}px;width:{width:F1}px";
-    }
-
-    #endregion
-
     #region 選択状態の永続化
 
     /// <summary>前回保存された選択プロジェクトID一覧を読み込む。</summary>
@@ -337,20 +269,4 @@ public partial class CrossProjectView
     /// <param name="Tasks">当該プロジェクトの全タスク（祖先を辿るために使用）。</param>
     /// <param name="Roots">当該プロジェクトのタスクツリーのルートノード群。</param>
     private sealed record ProjectGroup(Project Project, List<WbsTask> Tasks, List<TaskNode> Roots);
-
-    /// <summary>タスクペイン・チャートペインで表示順を共有するための表示行。</summary>
-    private abstract record DisplayRow;
-
-    /// <summary>プロジェクトグループの見出し行。</summary>
-    /// <param name="Project">対象プロジェクト。</param>
-    private sealed record ProjectHeaderRow(Project Project) : DisplayRow;
-
-    /// <summary>表示するタスクが1件もないプロジェクトに表示するメッセージ行。</summary>
-    /// <param name="Project">対象プロジェクト。</param>
-    /// <param name="IsFilterEmpty">タスク自体は存在するが、担当者フィルターにより1件も該当しない場合は <see langword="true"/>。</param>
-    private sealed record EmptyMessageRow(Project Project, bool IsFilterEmpty) : DisplayRow;
-
-    /// <summary>タスクツリーの1ノードに対応する行。</summary>
-    /// <param name="Node">対象タスクノード。</param>
-    private sealed record TaskRowItem(TaskNode Node) : DisplayRow;
 }

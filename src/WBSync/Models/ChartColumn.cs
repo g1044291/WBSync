@@ -5,4 +5,4 @@ namespace WBSync.Models;
 /// <param name="Date">対象日付。</param>
 /// <param name="IsWeekend">土曜・日曜かどうか。</param>
 /// <param name="IsHoliday">祝日かどうか。</param>
-internal record ChartColumn(string Label, DateOnly Date, bool IsWeekend, bool IsHoliday = false);
+public record ChartColumn(string Label, DateOnly Date, bool IsWeekend, bool IsHoliday = false);
