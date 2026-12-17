@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using WBSync.Enums;
 
 namespace WBSync.Models;
 
@@ -48,10 +49,10 @@ public class WbsTask
     [Column("end_date")]
     public string? EndDate { get; set; }
 
-    /// <summary>ステータス（未着手 / 進行中 / 完了 / 保留）。</summary>
+    /// <summary>ステータス。DB には日本語文字列（未着手 / 進行中 / 完了 / 保留）で保存する。</summary>
     [Column("status")]
     [Required]
-    public string Status { get; set; } = "未着手";
+    public WbsTaskStatus Status { get; set; } = WbsTaskStatus.NotStarted;
 
     /// <summary>進捗率（0〜100）。</summary>
     [Column("progress")]

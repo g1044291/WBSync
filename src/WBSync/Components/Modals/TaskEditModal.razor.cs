@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using WBSync.Enums;
 using WBSync.Models;
 
 namespace WBSync.Components.Modals;
@@ -55,7 +56,7 @@ public partial class TaskEditModal
     private DateOnly? _startDate;
     private DateOnly? _endDate;
     private WbsTask? _predecessor;
-    private string _status = "未着手";
+    private WbsTaskStatus _status = WbsTaskStatus.NotStarted;
     private int _progress;
     private string _notes = string.Empty;
     private List<string> _selectedTags = [];
@@ -107,7 +108,7 @@ public partial class TaskEditModal
             _startDate = null;
             _endDate = null;
             _predecessor = null;
-            _status = "未着手";
+            _status = WbsTaskStatus.NotStarted;
             _progress = 0;
             _notes = string.Empty;
         }
@@ -279,7 +280,7 @@ public partial class TaskEditModal
         _workDaysStr = e.Value?.ToString() ?? string.Empty;
         _isDirty = true;
 
-        if (_status == "進行中") return;
+        if (_status == WbsTaskStatus.InProgress) return;
 
         var workDays = ParseWorkDays();
         if (workDays.HasValue)
@@ -397,7 +398,7 @@ public partial class TaskEditModal
     /// <param name="e">変更イベント。</param>
     private void OnStatusChange(ChangeEventArgs e)
     {
-        _status = e.Value?.ToString() ?? "未着手";
+        _status = Enum.TryParse<WbsTaskStatus>(e.Value?.ToString(), out var status) ? status : WbsTaskStatus.NotStarted;
         _isDirty = true;
     }
 

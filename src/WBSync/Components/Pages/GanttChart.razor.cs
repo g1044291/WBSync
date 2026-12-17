@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using WBSync.Helpers;
+using WBSync.Enums;
 using WBSync.Models;
 using WBSync.Services;
 
@@ -15,8 +16,8 @@ public partial class GanttChart : IAsyncDisposable
 
     private string _projectName = string.Empty;
     private string _projectStartDate = string.Empty;
-    /// <summary>プロジェクトのステータス（<see cref="ProjectStatus"/> のいずれか）。メニュー項目の切り替えに使う。</summary>
-    private string _projectStatus = ProjectStatus.NotStarted;
+    /// <summary>プロジェクトのステータス。メニュー項目の切り替えに使う。</summary>
+    private ProjectStatus _projectStatus = ProjectStatus.NotStarted;
     /// <summary>プロジェクトの完了／再開の確認ダイアログを表示中か。</summary>
     private bool _showStatusConfirm;
     private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);

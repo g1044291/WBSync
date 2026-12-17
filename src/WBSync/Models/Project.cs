@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using WBSync.Enums;
 
 namespace WBSync.Models;
 
@@ -21,10 +22,10 @@ public class Project
     [Required]
     public string StartDate { get; set; } = string.Empty;
 
-    /// <summary>ステータス（<see cref="ProjectStatus"/> のいずれか）。表示上の分類のみに使い、操作制限は行わない。</summary>
+    /// <summary>ステータス。DB には日本語文字列（未着手 / 進行中 / 完了）で保存する。表示上の分類のみに使い、操作制限は行わない。</summary>
     [Column("status")]
     [Required]
-    public string Status { get; set; } = ProjectStatus.NotStarted;
+    public ProjectStatus Status { get; set; } = ProjectStatus.NotStarted;
 
     /// <summary>完了日時（yyyy-MM-dd HH:mm:ss 形式）。完了以外のステータスでは <see langword="null"/>。</summary>
     [Column("completed_at")]

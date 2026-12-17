@@ -1,3 +1,5 @@
+using WBSync.Enums;
+
 namespace WBSync.Components.Pages;
 
 /// <summary>UI コンポーネント確認画面のコードビハインド。</summary>
@@ -5,12 +7,12 @@ public partial class UiDemo
 {
     private string _log = string.Empty;
     private DateOnly? _date = DateOnly.FromDateTime(DateTime.Today);
-    private string? _selectedStatus;
+    private WbsTaskStatus? _selectedStatus;
     private bool _modalOpen;
     private bool _confirmOpen;
     private string _confirmResult = string.Empty;
 
-    private readonly List<string> _statuses = ["未着手", "進行中", "完了", "保留"];
+    private readonly List<WbsTaskStatus?> _statuses = [.. WbsTaskStatusExtensions.All.Select(s => (WbsTaskStatus?)s)];
 
     /// <summary>プロジェクト一覧に戻る。</summary>
     private void GoBack() => Nav.NavigateTo("/");

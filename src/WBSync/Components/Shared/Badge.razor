@@ -1,13 +1,23 @@
-<span class="badge badge-@StatusClass">@Status</span>
+<span class="badge badge-@StatusClass">@DisplayName</span>
 
 @code {
-    [Parameter, EditorRequired] public string Status { get; set; } = string.Empty;
+    /// <summary>表示するステータス（<see cref="WbsTaskStatus"/> または <see cref="ProjectStatus"/>）。</summary>
+    [Parameter, EditorRequired] public Enum Status { get; set; } = WbsTaskStatus.NotStarted;
 
+    /// <summary>ステータスの表示名。</summary>
+    private string DisplayName => Status switch
+    {
+        WbsTaskStatus s => s.ToDisplayName(),
+        ProjectStatus s => s.ToDisplayName(),
+        _ => Status.ToString(),
+    };
+
+    /// <summary>ステータスに応じたバッジのCSSクラス接尾辞。</summary>
     private string StatusClass => Status switch
     {
-        "進行中" => "in-progress",
-        "完了"   => "done",
-        "保留"   => "on-hold",
-        _        => "not-started",
+        WbsTaskStatus.InProgress or ProjectStatus.InProgress => "in-progress",
+        WbsTaskStatus.Completed or ProjectStatus.Completed => "done",
+        WbsTaskStatus.OnHold => "on-hold",
+        _ => "not-started",
     };
 }

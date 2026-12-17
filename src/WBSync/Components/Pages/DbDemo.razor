@@ -109,7 +109,7 @@
                 <DatePicker Value="_taskStart" ValueChanged="d => _taskStart = d" />
                 <DatePicker Value="_taskEnd" ValueChanged="d => _taskEnd = d" />
                 <select class="sel" @bind="_taskStatus">
-                    @foreach (var s in _statuses) { <option value="@s">@s</option> }
+                    @foreach (var s in WbsTaskStatusExtensions.All) { <option value="@s">@s.ToDisplayName()</option> }
                 </select>
                 <Button Variant="primary" OnClick="CreateTask">追加</Button>
             </div>
@@ -134,10 +134,10 @@
                                 @if (_editTaskId == t.Id)
                                 {
                                     <select class="sel" @bind="_editTaskStatus">
-                                        @foreach (var s in _statuses) { <option value="@s">@s</option> }
+                                        @foreach (var s in WbsTaskStatusExtensions.All) { <option value="@s">@s.ToDisplayName()</option> }
                                     </select>
                                 }
-                                else { @t.Status }
+                                else { @t.Status.ToDisplayName() }
                             </td>
                             <td>
                                 @if (_editTaskId == t.Id) { <input class="inp-sm" type="number" min="0" max="100" @bind="_editTaskProgress" /> }

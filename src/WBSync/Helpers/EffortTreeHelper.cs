@@ -1,3 +1,4 @@
+using WBSync.Enums;
 using WBSync.Models;
 
 namespace WBSync.Helpers;
@@ -82,15 +83,15 @@ internal static class EffortTreeHelper
     /// </summary>
     /// <param name="plannedWorkDays">タスク自身の予定工数（人日）。未設定の場合は算出不可。</param>
     /// <param name="actualPersonDays">タスクの実績合計（人日）。</param>
-    /// <param name="status">タスクのステータス（未着手 / 進行中 / 完了 / 保留）。</param>
+    /// <param name="status">タスクのステータス。</param>
     /// <returns>前倒し/遅れ工数（人日）。予定工数が未設定の場合は <see langword="null"/>。</returns>
-    private static double? CalcDelayWorkDays(double? plannedWorkDays, double actualPersonDays, string status)
+    private static double? CalcDelayWorkDays(double? plannedWorkDays, double actualPersonDays, WbsTaskStatus status)
     {
         if (!plannedWorkDays.HasValue) return null;
 
         var diff = actualPersonDays - plannedWorkDays.Value;
         if (diff > 0) return diff;              // 実績が予定工数を超過＝遅れ
-        return status == "完了" ? diff : 0;     // 前倒しは完了タスクのみ算出
+        return status == WbsTaskStatus.Completed ? diff : 0;     // 前倒しは完了タスクのみ算出
     }
 
     /// <summary>

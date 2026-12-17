@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using WBSync.Helpers;
+using WBSync.Enums;
 using WBSync.Models;
 
 namespace WBSync.Components.Pages;

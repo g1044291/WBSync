@@ -26,6 +26,8 @@ resource: ../../src/WBSync/Models/Project.cs
 
 `status` は一覧・横断ビューでの表示上の分類にのみ使うフラグで、ステータスによる操作制限は行わない（完了後もタスク編集・実績記録は可能）。遷移ルールは [プロジェクト管理: プロジェクトのステータス](../requirements/project-management.md#プロジェクトのステータス) を参照。
 
+アプリ側では enum `ProjectStatus`（[src/WBSync/Enums/ProjectStatus.cs](../../src/WBSync/Enums/ProjectStatus.cs)、`NotStarted` / `InProgress` / `Completed`）として扱い、EF Core の値変換（`HasConversion`）で DB には上記の日本語文字列を保存する。画面の表示名も同じ日本語文字列（`ToDisplayName()`）で一元的に取得する。
+
 | 操作 | status | completed_at |
 |------|--------|--------------|
 | 新規作成 | 未着手 | NULL |
