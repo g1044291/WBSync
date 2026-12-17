@@ -31,6 +31,8 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+    /* 縦スクロールバーの幅（右側の余白）は、縦にスクロールできないときも常に確保する */
+    scrollbar-gutter: stable;
     /* 行がない余白部分も、タスク一覧側は白・境界線・タイムライン側は灰色に見せる（スクロールしても動かない） */
     background: linear-gradient(to right,
         #fff calc(var(--task-list-width) - var(--task-list-border)),
@@ -70,7 +72,10 @@
     background-color: #a8a8a8;
 }
 
-/* タイムライン部分の下の横スクロールバー（左端はタスク一覧の境界、右端は縦スクロールバーの手前） */
+/*
+ * タイムライン部分の下の横スクロールバー（左端はタスク一覧の境界、右端は縦スクロールバーの手前）。
+ * 横にスクロールできないときも高さを確保して表示する。
+ */
 .gantt-hscroll {
     flex: none;
     height: 12px;
@@ -80,10 +85,6 @@
     overflow-y: hidden;
     background: #fafafa;
     border-top: 1px solid #e5e7eb;
-}
-
-.gantt-hscroll.is-hidden {
-    display: none;
 }
 
 .gantt-hscroll-inner {

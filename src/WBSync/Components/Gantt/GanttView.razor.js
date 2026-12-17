@@ -127,7 +127,6 @@ function initHorizontalScrollbar(root, scroll, hscroll) {
         const verticalScrollbarWidth = scroll.offsetWidth - scroll.clientWidth;
         root.style.setProperty('--vscroll-width', verticalScrollbarWidth + 'px');
         inner.style.width = Math.max(0, scroll.scrollWidth - taskListWidth) + 'px';
-        hscroll.classList.toggle('is-hidden', scroll.scrollWidth <= scroll.clientWidth);
         hscroll.scrollLeft = scroll.scrollLeft;
     };
 
