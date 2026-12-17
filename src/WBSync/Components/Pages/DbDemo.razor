@@ -26,7 +26,7 @@
             <tbody>
                 @foreach (var p in _projects)
                 {
-                    <tr><td>@p.Id</td><td>@p.Name</td><td>@p.StartDate</td><td>@p.CreatedAt</td></tr>
+                    <tr><td>@p.Id</td><td>@p.Name</td><td>@p.StartDate.ToString("yyyy-MM-dd")</td><td>@p.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td></tr>
                 }
                 @if (!_projects.Any()) { <tr><td colspan="4" class="empty">データなし</td></tr> }
             </tbody>
@@ -65,7 +65,7 @@
                                 else { @a.Name }
                             </td>
                             <td>@a.SortOrder</td>
-                            <td>@a.UpdatedAt</td>
+                            <td>@a.UpdatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
                             <td class="ops">
                                 @if (_editAsgId == a.Id)
                                 {
@@ -128,8 +128,8 @@
                                 else { @t.Name }
                             </td>
                             <td>@t.WorkDays</td>
-                            <td>@t.StartDate</td>
-                            <td>@t.EndDate</td>
+                            <td>@(t.StartDate?.ToString("yyyy-MM-dd"))</td>
+                            <td>@(t.EndDate?.ToString("yyyy-MM-dd"))</td>
                             <td>
                                 @if (_editTaskId == t.Id)
                                 {
@@ -181,7 +181,7 @@
                 @foreach (var h in _globalHolidays)
                 {
                     <tr>
-                        <td>@h.Id</td><td>@h.Date</td><td>@h.Name</td>
+                        <td>@h.Id</td><td>@h.Date.ToString("yyyy-MM-dd")</td><td>@h.Name</td>
                         <td><Button Variant="danger" OnClick="() => DeleteGlobalHoliday(h.Id)">削除</Button></td>
                     </tr>
                 }
@@ -217,7 +217,7 @@
                     @foreach (var h in _assigneeHolidays)
                     {
                         <tr>
-                            <td>@h.Id</td><td>@h.Date</td><td>@h.Memo</td>
+                            <td>@h.Id</td><td>@h.Date.ToString("yyyy-MM-dd")</td><td>@h.Memo</td>
                             <td><Button Variant="danger" OnClick="() => DeleteAssigneeHoliday(h.Id)">削除</Button></td>
                         </tr>
                     }

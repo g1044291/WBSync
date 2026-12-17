@@ -8,8 +8,8 @@ namespace WBSync.Models;
 /// <param name="Level">ツリーの階層レベル（0がルート直下）。</param>
 /// <param name="HasChildren">子タスクを持つ場合は <see langword="true"/>。この場合、見積工数・予定工数・実績・残工数・前倒し/遅れの値はすべて算出せず表示しない。</param>
 /// <param name="IsOwned">現在このタスクの担当者である場合は <see langword="true"/>。<see langword="false"/> の場合、実績のみ（この担当者が記録した分のみ）を表示する。</param>
-/// <param name="StartDate">開始日（<c>yyyy-MM-dd</c> 形式）。子タスクを持つ行は子孫からの動的計算値。未設定の場合は <see langword="null"/>。</param>
-/// <param name="EndDate">終了日（<c>yyyy-MM-dd</c> 形式）。子タスクを持つ行は子孫からの動的計算値。未設定の場合は <see langword="null"/>。</param>
+/// <param name="StartDate">開始日。子タスクを持つ行は子孫からの動的計算値。未設定の場合は <see langword="null"/>。</param>
+/// <param name="EndDate">終了日。子タスクを持つ行は子孫からの動的計算値。未設定の場合は <see langword="null"/>。</param>
 /// <param name="Status">タスクのステータス。子タスクを持つ行は <see langword="null"/>。</param>
 /// <param name="EstimateWorkDays">見積工数（人日）。<see cref="IsOwned"/> が <see langword="false"/>、<see cref="HasChildren"/> が <see langword="true"/>、または集計期間指定時は <see langword="null"/>。</param>
 /// <param name="PlannedWorkDays">予定工数（人日）。<see cref="IsOwned"/> が <see langword="false"/>、<see cref="HasChildren"/> が <see langword="true"/>、または集計期間指定時は <see langword="null"/>。</param>
@@ -26,8 +26,8 @@ internal sealed record AssigneeTaskRow(
     int Level,
     bool HasChildren,
     bool IsOwned,
-    string? StartDate,
-    string? EndDate,
+    DateOnly? StartDate,
+    DateOnly? EndDate,
     WbsTaskStatus? Status,
     double? EstimateWorkDays,
     double? PlannedWorkDays,

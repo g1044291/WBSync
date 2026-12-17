@@ -56,9 +56,7 @@ public partial class CrossProjectView
 
         var holidays = await GlobalHolidayRepo.GetAllAsync();
         _globalHolidays = holidays
-            .Select(h => DateOnly.TryParse(h.Date, out var d) ? d : (DateOnly?)null)
-            .Where(d => d.HasValue)
-            .Select(d => d!.Value)
+            .Select(h => h.Date)
             .ToHashSet();
 
         await ReloadAsync();
@@ -134,16 +132,12 @@ public partial class CrossProjectView
     private void CalculateChartPeriod(List<WbsTask> tasks)
     {
         var projectStartDates = _groups
-            .Select(g => DateOnly.TryParse(g.Project.StartDate, out var d) ? d : (DateOnly?)null)
-            .Where(d => d.HasValue)
-            .Select(d => d!.Value)
+            .Select(g => g.Project.StartDate)
             .ToList();
         _chartStart = projectStartDates.Count > 0 ? projectStartDates.Min() : DateOnly.FromDateTime(DateTime.Today);
 
         var endDates = tasks
             .Select(t => t.EndDate)
-            .Where(d => !string.IsNullOrEmpty(d))
-            .Select(d => DateOnly.TryParse(d, out var date) ? date : (DateOnly?)null)
             .Where(d => d.HasValue)
             .Select(d => d!.Value)
             .ToList();
@@ -267,14 +261,10 @@ public partial class CrossProjectView
     private string GetAssigneeName(int? assigneeId)
         => assigneeId.HasValue && _assigneeNames.TryGetValue(assigneeId.Value, out var name) ? name : "-";
 
-    /// <summary>日付文字列を表示用にフォーマットする。</summary>
-    /// <param name="date">yyyy-MM-dd 形式の日付文字列。</param>
-    /// <returns>M/d 形式の文字列。空の場合は "-"。</returns>
-    private static string FormatDate(string? date)
-    {
-        if (string.IsNullOrEmpty(date)) return "-";
-        return DateOnly.TryParse(date, out var d) ? d.ToString("M/d") : date;
-    }
+    /// <summary>日付を表示用にフォーマットする。</summary>
+    /// <param name="date">日付。未設定の場合は <see langword="null"/>。</param>
+    /// <returns>M/d 形式の文字列。未設定の場合は "-"。</returns>
+    private static string FormatDate(DateOnly? date) => date?.ToString("M/d") ?? "-";
 
     /// <summary>チャート列（ヘッダー・セル共通）に適用する CSS クラス名を返す。</summary>
     /// <param name="col">対象チャート列。</param>
@@ -309,11 +299,7 @@ public partial class CrossProjectView
     /// <param name="node">対象タスクノード。</param>
     private string? GetBarStyle(TaskNode node)
     {
-        var startStr = node.DisplayStartDate;
-        var endStr = node.DisplayEndDate;
-        if (string.IsNullOrEmpty(startStr) || string.IsNullOrEmpty(endStr)) return null;
-        if (!DateOnly.TryParse(startStr, out var start)) return null;
-        if (!DateOnly.TryParse(endStr, out var end)) return null;
+        if (node.DisplayStartDate is not { } start || node.DisplayEndDate is not { } end) return null;
         if (start > end) return null;
 
         var left = GanttChartLayoutHelper.GetPixelOffset(_scale, _chartStart, start);

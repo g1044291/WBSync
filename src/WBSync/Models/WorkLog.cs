@@ -19,10 +19,10 @@ public class WorkLog
     [Column("assignee_id")]
     public int? AssigneeId { get; set; }
 
-    /// <summary>作業日（yyyy-MM-dd 形式）。</summary>
+    /// <summary>作業日。</summary>
     [Column("date")]
     [Required]
-    public string Date { get; set; } = string.Empty;
+    public DateOnly Date { get; set; }
 
     /// <summary>作業時間（分単位）。</summary>
     [Column("minutes")]

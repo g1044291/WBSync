@@ -72,9 +72,7 @@ public partial class Dashboard
     private async Task BuildChartAsync()
     {
         var globalHolidays = (await GlobalHolidayRepo.GetAllAsync())
-            .Select(h => DateOnly.TryParse(h.Date, out var d) ? d : (DateOnly?)null)
-            .Where(d => d.HasValue)
-            .Select(d => d!.Value)
+            .Select(h => h.Date)
             .ToHashSet();
         _globalHolidays = globalHolidays;
 
@@ -82,11 +80,7 @@ public partial class Dashboard
         foreach (var assignee in _allAssignees)
         {
             var ah = await AssigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assignee.Id);
-            assigneeHolidays[assignee.Id] = ah
-                .Select(date => DateOnly.TryParse(date, out var d) ? d : (DateOnly?)null)
-                .Where(d => d.HasValue)
-                .Select(d => d!.Value)
-                .ToHashSet();
+            assigneeHolidays[assignee.Id] = ah.ToHashSet();
         }
 
         _today = DateOnly.FromDateTime(DateTime.Today);
@@ -161,22 +155,18 @@ public partial class Dashboard
     }
 
     /// <summary>開始日・終了日を「M/d〜M/d」形式の期間文字列にフォーマットする。</summary>
-    /// <param name="start">開始日（yyyy-MM-dd 形式）。未設定の場合は <see langword="null"/>。</param>
-    /// <param name="end">終了日（yyyy-MM-dd 形式）。未設定の場合は <see langword="null"/>。</param>
+    /// <param name="start">開始日。未設定の場合は <see langword="null"/>。</param>
+    /// <param name="end">終了日。未設定の場合は <see langword="null"/>。</param>
     /// <returns>「M/d〜M/d」形式の文字列。両端とも未設定の場合は "-"。</returns>
-    private static string FormatPeriod(string? start, string? end)
-        => string.IsNullOrEmpty(start) && string.IsNullOrEmpty(end)
+    private static string FormatPeriod(DateOnly? start, DateOnly? end)
+        => start is null && end is null
             ? "-"
             : $"{FormatDate(start)}〜{FormatDate(end)}";
 
-    /// <summary>日付文字列を表示用にフォーマットする。</summary>
-    /// <param name="date">yyyy-MM-dd 形式の日付文字列。</param>
-    /// <returns>M/d 形式の文字列。空の場合は "-"。</returns>
-    private static string FormatDate(string? date)
-    {
-        if (string.IsNullOrEmpty(date)) return "-";
-        return DateOnly.TryParse(date, out var d) ? d.ToString("M/d") : date;
-    }
+    /// <summary>日付を表示用にフォーマットする。</summary>
+    /// <param name="date">日付。未設定の場合は <see langword="null"/>。</param>
+    /// <returns>M/d 形式の文字列。未設定の場合は "-"。</returns>
+    private static string FormatDate(DateOnly? date) => date?.ToString("M/d") ?? "-";
 
     /// <summary>工数（人日）を表示用にフォーマットする。単位「人日」を付与する。</summary>
     /// <param name="value">工数（人日）。<see langword="null"/> の場合は "-"。</param>

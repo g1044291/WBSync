@@ -16,20 +16,17 @@ public class ScheduleService(
     /// 開始日 = 先行タスク終了日の翌稼働日（当該タスクの担当者の休日で判定）。
     /// 終了日 = 工数が設定されている場合のみ算出。
     /// </summary>
-    /// <param name="predecessorEndDate">先行タスクの終了日（yyyy-MM-dd 形式）。</param>
+    /// <param name="predecessorEndDate">先行タスクの終了日。</param>
     /// <param name="workDays">当該タスクの工数（人日）。<see langword="null"/> の場合は終了日を計算しない。</param>
     /// <param name="assigneeId">当該タスクの担当者ID。<see langword="null"/> の場合は個人休日を考慮しない。</param>
     /// <returns>計算された開始日と終了日（工数なしの場合は終了日が <see langword="null"/>）。</returns>
     public async Task<(DateOnly StartDate, DateOnly? EndDate)> CalcDatesFromPredecessorAsync(
-        string predecessorEndDate,
+        DateOnly predecessorEndDate,
         double? workDays,
         int? assigneeId)
     {
-        if (!DateOnly.TryParse(predecessorEndDate, out var predEnd))
-            throw new ArgumentException($"無効な終了日: {predecessorEndDate}", nameof(predecessorEndDate));
-
         var (globalHolidays, assigneeHolidays) = await LoadHolidaysAsync(assigneeId);
-        var startDate = WorkdayHelper.GetNextWorkday(predEnd.AddDays(1), globalHolidays, assigneeHolidays, assigneeId);
+        var startDate = WorkdayHelper.GetNextWorkday(predecessorEndDate.AddDays(1), globalHolidays, assigneeHolidays, assigneeId);
         DateOnly? endDate = workDays.HasValue
             ? WorkdayHelper.CalcEndDate(startDate, workDays.Value, globalHolidays, assigneeHolidays, assigneeId)
             : null;
@@ -59,11 +56,11 @@ public class ScheduleService(
     /// </summary>
     /// <param name="projectId">対象プロジェクトID。</param>
     /// <param name="savedTask">保存されたタスク（最新の EndDate を持つこと）。</param>
-    /// <param name="oldEndDate">保存前の終了日（yyyy-MM-dd 形式）。新規作成の場合は <see langword="null"/>。</param>
-    public async Task PropagateSuccessorsAsync(int projectId, WbsTask savedTask, string? oldEndDate)
+    /// <param name="oldEndDate">保存前の終了日。新規作成の場合は <see langword="null"/>。</param>
+    public async Task PropagateSuccessorsAsync(int projectId, WbsTask savedTask, DateOnly? oldEndDate)
     {
         if (oldEndDate == savedTask.EndDate) return;
-        if (string.IsNullOrEmpty(savedTask.EndDate)) return;
+        if (!savedTask.EndDate.HasValue) return;
 
         var allTasks = await taskRepo.GetByProjectAsync(projectId);
         var (globalHolidays, assigneeHolidays) = await LoadHolidaysForProjectAsync(allTasks);
@@ -82,7 +79,7 @@ public class ScheduleService(
         HashSet<DateOnly> globalHolidays,
         IReadOnlyDictionary<int, IReadOnlySet<DateOnly>> assigneeHolidays)
     {
-        if (!DateOnly.TryParse(predecessor.EndDate, out var predEnd)) return;
+        if (predecessor.EndDate is not { } predEnd) return;
 
         var successors = allTasks.Where(t => t.PredecessorId == predecessor.Id).ToList();
 
@@ -91,7 +88,7 @@ public class ScheduleService(
             var newStart = WorkdayHelper.GetNextWorkday(predEnd.AddDays(1), globalHolidays, assigneeHolidays, successor.AssigneeId);
 
             DateOnly? newEnd;
-            if (DateOnly.TryParse(successor.StartDate, out var oldStart) && DateOnly.TryParse(successor.EndDate, out var oldEnd))
+            if (successor.StartDate is { } oldStart && successor.EndDate is { } oldEnd)
             {
                 // 期間（開始日〜終了日の日数）を維持したままずらす（工数からの再計算は行わない）
                 var duration = oldEnd.DayNumber - oldStart.DayNumber;
@@ -105,13 +102,10 @@ public class ScheduleService(
                     : (DateOnly?)null;
             }
 
-            var newStartStr = newStart.ToString("yyyy-MM-dd");
-            var newEndStr = newEnd?.ToString("yyyy-MM-dd");
+            if (successor.StartDate == newStart && successor.EndDate == newEnd) continue;
 
-            if (successor.StartDate == newStartStr && successor.EndDate == newEndStr) continue;
-
-            successor.StartDate = newStartStr;
-            successor.EndDate = newEndStr;
+            successor.StartDate = newStart;
+            successor.EndDate = newEnd;
             await taskRepo.UpdateAsync(successor);
 
             await PropagateRecursiveAsync(allTasks, successor, globalHolidays, assigneeHolidays);
@@ -134,7 +128,7 @@ public class ScheduleService(
         foreach (var task in allTasks)
         {
             if (!task.AssigneeId.HasValue) continue;
-            if (!DateOnly.TryParse(task.StartDate, out var startDate)) continue;
+            if (task.StartDate is not { } startDate) continue;
             var taskWorkDays = task.PlannedWorkDays ?? task.WorkDays;
             if (!taskWorkDays.HasValue) continue;
 
@@ -180,7 +174,7 @@ public class ScheduleService(
         if (assigneeId.HasValue)
         {
             var ah = await assigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assigneeId.Value);
-            assigneeDict[assigneeId.Value] = ParseDates(ah);
+            assigneeDict[assigneeId.Value] = ah.ToHashSet();
         }
 
         return (globalSet, assigneeDict);
@@ -202,27 +196,17 @@ public class ScheduleService(
         foreach (var assigneeId in assigneeIds)
         {
             var ah = await assigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assigneeId);
-            assigneeDict[assigneeId] = ParseDates(ah);
+            assigneeDict[assigneeId] = ah.ToHashSet();
         }
 
         return (globalSet, assigneeDict);
     }
 
-    /// <summary>全体休日を DB から読み込んで <see cref="DateOnly"/> のセットに変換する。</summary>
+    /// <summary>全体休日を DB から読み込んで日付のセットにする。</summary>
     /// <returns>全体休日の日付セット。</returns>
     private async Task<HashSet<DateOnly>> LoadGlobalHolidaysAsync()
     {
         var holidays = await globalHolidayRepo.GetAllAsync();
-        return ParseDates(holidays.Select(h => h.Date));
+        return holidays.Select(h => h.Date).ToHashSet();
     }
-
-    /// <summary>yyyy-MM-dd 形式の日付文字列列挙を <see cref="DateOnly"/> の <see cref="HashSet{T}"/> に変換する。</summary>
-    /// <param name="dates">yyyy-MM-dd 形式の日付文字列の列挙。パース不能な値は無視する。</param>
-    /// <returns>変換後の日付セット。</returns>
-    private static HashSet<DateOnly> ParseDates(IEnumerable<string> dates)
-        => dates
-            .Select(d => DateOnly.TryParse(d, out var date) ? date : (DateOnly?)null)
-            .Where(d => d.HasValue)
-            .Select(d => d!.Value)
-            .ToHashSet();
 }

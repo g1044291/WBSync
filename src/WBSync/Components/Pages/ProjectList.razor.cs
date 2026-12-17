@@ -48,7 +48,7 @@ public partial class ProjectList
         _activeProjects = _projects.Where(p => p.Status != ProjectStatus.Completed).ToList();
         _completedProjects = _projects
             .Where(p => p.Status == ProjectStatus.Completed)
-            .OrderByDescending(p => p.CompletedAt, StringComparer.Ordinal)
+            .OrderByDescending(p => p.CompletedAt)
             .ThenBy(p => p.Id)
             .ToList();
     }
@@ -62,10 +62,10 @@ public partial class ProjectList
     private void ToggleCompleted() => _completedExpanded = !_completedExpanded;
 
     /// <summary>完了日時を表示用にフォーマットする。</summary>
-    /// <param name="completedAt">yyyy-MM-dd HH:mm:ss 形式の完了日時。</param>
-    /// <returns>「yyyy/MM/dd 完了」形式の文字列。未設定・解析不可の場合は空文字。</returns>
-    private static string FormatCompletedAt(string? completedAt)
-        => DateTime.TryParse(completedAt, out var d) ? $"{d:yyyy/MM/dd} 完了" : string.Empty;
+    /// <param name="completedAt">完了日時。未設定の場合は <see langword="null"/>。</param>
+    /// <returns>「yyyy/MM/dd 完了」形式の文字列。未設定の場合は空文字。</returns>
+    private static string FormatCompletedAt(DateTime? completedAt)
+        => completedAt is { } d ? $"{d:yyyy/MM/dd} 完了" : string.Empty;
 
     #endregion
 

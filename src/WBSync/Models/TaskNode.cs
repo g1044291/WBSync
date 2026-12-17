@@ -19,12 +19,12 @@ internal class TaskNode
     public bool HasChildren => Children.Count > 0;
 
     /// <summary>表示用の開始日。親タスクの場合は子の最小値を動的に返す。</summary>
-    public string? DisplayStartDate => HasChildren
+    public DateOnly? DisplayStartDate => HasChildren
         ? Children.Select(c => c.DisplayStartDate).Where(d => d is not null).Min()
         : Task.StartDate;
 
     /// <summary>表示用の終了日。親タスクの場合は子の最大値を動的に返す。</summary>
-    public string? DisplayEndDate => HasChildren
+    public DateOnly? DisplayEndDate => HasChildren
         ? Children.Select(c => c.DisplayEndDate).Where(d => d is not null).Max()
         : Task.EndDate;
 

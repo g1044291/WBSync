@@ -119,20 +119,14 @@ public partial class EffortManagement
     {
         var holidays = await GlobalHolidayRepo.GetAllAsync();
         _globalHolidays = holidays
-            .Select(h => DateOnly.TryParse(h.Date, out var d) ? d : (DateOnly?)null)
-            .Where(d => d.HasValue)
-            .Select(d => d!.Value)
+            .Select(h => h.Date)
             .ToHashSet();
 
         _assigneeHolidays = [];
         foreach (var assignee in _allAssignees)
         {
             var ah = await AssigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assignee.Id);
-            _assigneeHolidays[assignee.Id] = ah
-                .Select(date => DateOnly.TryParse(date, out var d) ? d : (DateOnly?)null)
-                .Where(d => d.HasValue)
-                .Select(d => d!.Value)
-                .ToHashSet();
+            _assigneeHolidays[assignee.Id] = ah.ToHashSet();
         }
     }
 
@@ -169,19 +163,10 @@ public partial class EffortManagement
     private static string FormatMinutesWithHours(int minutes)
         => $"{minutes}分（{(minutes / 60.0).ToString("0.0")}h）";
 
-    /// <summary>日付文字列を表示用にフォーマットする。</summary>
-    /// <param name="date">yyyy-MM-dd 形式の日付文字列。</param>
-    /// <returns>M/d 形式の文字列。空の場合は "-"。</returns>
-    private static string FormatDate(string? date)
-    {
-        if (string.IsNullOrEmpty(date)) return "-";
-        return DateOnly.TryParse(date, out var d) ? d.ToString("M/d") : date;
-    }
-
-    /// <summary>yyyy-MM-dd 形式の日付文字列を <see cref="DateOnly"/> にパースする。</summary>
-    /// <param name="date">日付文字列。</param>
-    /// <returns>パース成功時は日付、失敗時は <see langword="null"/>。</returns>
-    private static DateOnly? ParseDate(string? date) => DateOnly.TryParse(date, out var d) ? d : null;
+    /// <summary>日付を表示用にフォーマットする。</summary>
+    /// <param name="date">日付。未設定の場合は <see langword="null"/>。</param>
+    /// <returns>M/d 形式の文字列。未設定の場合は "-"。</returns>
+    private static string FormatDate(DateOnly? date) => date?.ToString("M/d") ?? "-";
 
     /// <summary>前倒し/遅れ工数を表示用にフォーマットする。単位「人日」を付与する。</summary>
     /// <param name="delayWorkDays">前倒し/遅れ工数（人日、実績－予定工数）。算出不可の場合は <see langword="null"/>。</param>
@@ -288,16 +273,14 @@ public partial class EffortManagement
     {
         var lastLogDate = _allWorkLogs
             .Where(w => w.TaskId == task.Id)
-            .Select(w => ParseDate(w.Date))
-            .Where(d => d.HasValue)
-            .Select(d => d!.Value)
+            .Select(w => w.Date)
             .OrderByDescending(d => d)
             .FirstOrDefault();
 
         if (lastLogDate != default)
             return WorkdayHelper.GetNextWorkday(lastLogDate.AddDays(1), _globalHolidays, _assigneeHolidays, task.AssigneeId);
 
-        return ParseDate(task.StartDate);
+        return task.StartDate;
     }
 
     /// <summary>実績ログ追加フォームの分入力欄でEnterキーが押されたとき、「追加」ボタンと同じ処理を実行する。</summary>
@@ -331,7 +314,7 @@ public partial class EffortManagement
             {
                 TaskId = task.Id,
                 AssigneeId = form.Assignee?.Id,
-                Date = form.Date.Value.ToString("yyyy-MM-dd"),
+                Date = form.Date.Value,
                 Minutes = minutes,
                 Comment = string.IsNullOrWhiteSpace(form.Comment) ? null : form.Comment
             });
@@ -356,7 +339,7 @@ public partial class EffortManagement
     private void StartEditingLog(WorkLog log)
     {
         _editingLogId = log.Id;
-        _editLogDate = ParseDate(log.Date);
+        _editLogDate = log.Date;
         _editLogAssignee = _allAssignees.FirstOrDefault(a => a.Id == log.AssigneeId);
         _editLogMinutesStr = log.Minutes.ToString();
         _editLogComment = log.Comment ?? string.Empty;
@@ -386,7 +369,7 @@ public partial class EffortManagement
         _disableEditLog = true;
         try
         {
-            log.Date = _editLogDate.Value.ToString("yyyy-MM-dd");
+            log.Date = _editLogDate.Value;
             log.AssigneeId = _editLogAssignee?.Id;
             log.Minutes = minutes;
             log.Comment = string.IsNullOrWhiteSpace(_editLogComment) ? null : _editLogComment;

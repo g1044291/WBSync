@@ -71,7 +71,7 @@ public partial class HolidaySettingsModal
         {
             await HolidayRepo.CreateAsync(new GlobalHoliday
             {
-                Date = _newDate.Value.ToString("yyyy-MM-dd"),
+                Date = _newDate.Value,
                 Name = string.IsNullOrWhiteSpace(_newName) ? null : _newName.Trim()
             });
             _isAdding = false;
@@ -168,9 +168,8 @@ public partial class HolidaySettingsModal
         }
     }
 
-    /// <summary>日付文字列を表示用にフォーマットする。</summary>
-    /// <param name="date">yyyy-MM-dd 形式の日付文字列。</param>
+    /// <summary>日付を表示用にフォーマットする。</summary>
+    /// <param name="date">日付。</param>
     /// <returns>yyyy/MM/dd 形式の文字列。</returns>
-    private static string FormatDate(string date)
-        => DateOnly.TryParse(date, out var d) ? d.ToString("yyyy/MM/dd") : date;
+    private static string FormatDate(DateOnly date) => date.ToString("yyyy/MM/dd");
 }

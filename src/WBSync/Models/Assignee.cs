@@ -32,13 +32,13 @@ public class Assignee
     [Column("sort_order")]
     public int SortOrder { get; set; }
 
-    /// <summary>作成日時（yyyy-MM-dd HH:mm:ss 形式）。</summary>
+    /// <summary>作成日時。</summary>
     [Column("created_at")]
-    public string CreatedAt { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
 
-    /// <summary>更新日時（yyyy-MM-dd HH:mm:ss 形式）。</summary>
+    /// <summary>更新日時。</summary>
     [Column("updated_at")]
-    public string UpdatedAt { get; set; } = string.Empty;
+    public DateTime UpdatedAt { get; set; }
 
     /// <summary>所属プロジェクト。</summary>
     public Project Project { get; set; } = null!;

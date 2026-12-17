@@ -20,9 +20,9 @@ public class Tag
     [Required]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>作成日時（yyyy-MM-dd HH:mm:ss 形式）。</summary>
+    /// <summary>作成日時。</summary>
     [Column("created_at")]
-    public string CreatedAt { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
 
     /// <summary>所属プロジェクト。</summary>
     public Project Project { get; set; } = null!;

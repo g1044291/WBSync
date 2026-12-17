@@ -53,7 +53,7 @@ public partial class ProjectCreateModal
             var project = await ProjectRepo.CreateAsync(new Project
             {
                 Name = _name.Trim(),
-                StartDate = _startDate.Value.ToString("yyyy-MM-dd")
+                StartDate = _startDate.Value
             });
             Reset();
             await OnCreated.InvokeAsync(project);
