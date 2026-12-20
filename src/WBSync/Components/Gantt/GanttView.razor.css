@@ -151,7 +151,9 @@
 /*
  * タスク名列はタスク一覧の幅から他の列の幅（担当者 + 44 + 76 + 76 + 80 + 52）を引いた残りを使う。最小幅 120px。
  * 担当者列は最も長い担当者名が収まる幅（最小 72px、JS が --assignee-col-width を更新）。
- * スプリッターの最小幅は、他の列の幅 + 120 + 境界線 2（担当者列が 72px なら 522px）。
+ * スプリッターの最小幅は、タスク名列の最小幅 120 + 境界線 2 = 122px。
+ * 表示中の列がタスク一覧の幅に収まらない場合、JS がルート要素の data-hide-step に非表示の段階数を設定し、
+ * 進捗率 → 工数 → ステータス → 開始日・終了日（同時）→ 担当者 の順に非表示にする（下の「列の非表示」）。
  */
 .gantt-view ::deep .col {
     box-sizing: border-box;
@@ -179,6 +181,29 @@
 .gantt-view ::deep .col-end       { width: 76px; flex: none; justify-content: center; }
 .gantt-view ::deep .col-status    { width: 80px; flex: none; justify-content: center; }
 .gantt-view ::deep .col-progress  { width: 52px; flex: none; justify-content: center; }
+
+/*
+ * 列の非表示：data-hide-step（JS が設定する非表示の段階数）に応じて、ヘッダー行と各タスク行の同じ列を隠す。
+ * 段階と隠す列は JS の HIDE_STEPS と一致させる：
+ *   1 進捗率 / 2 ＋工数 / 3 ＋ステータス / 4 ＋開始日・終了日 / 5 ＋担当者
+ */
+.gantt-view:is([data-hide-step="1"], [data-hide-step="2"], [data-hide-step="3"],
+               [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-progress,
+.gantt-view:is([data-hide-step="2"], [data-hide-step="3"],
+               [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-workdays,
+.gantt-view:is([data-hide-step="3"], [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-status,
+.gantt-view:is([data-hide-step="4"], [data-hide-step="5"]) ::deep :is(.col-start, .col-end),
+.gantt-view[data-hide-step="5"] ::deep .col-assignee {
+    display: none;
+}
+
+/* 表示中の最後の列は、タスク一覧の境界線と重ならないよう右の区切り線を消す */
+.gantt-view:is([data-hide-step="1"], [data-hide-step="2"]) ::deep .col-status,
+.gantt-view[data-hide-step="3"] ::deep .col-end,
+.gantt-view[data-hide-step="4"] ::deep .col-assignee,
+.gantt-view[data-hide-step="5"] ::deep .col-name {
+    border-right: none;
+}
 
 /* ===== Header row（上に固定） ===== */
 

@@ -14,8 +14,8 @@ namespace WBSync.Components.Gantt;
 public partial class GanttView : IAsyncDisposable
 {
     /// <summary>
-    /// タスク一覧の幅の最大値（px）。最小値は担当者列の幅で変わるため JS 側で算出する
-    /// （タスク名列以外の列幅の合計＋タスク名列の最小幅＋境界線）。
+    /// タスク一覧の幅の最大値（px）。最小値はタスク名列の最小幅＋境界線で、JS 側で算出する
+    /// （幅に収まらない列は JS が右側から順に非表示にする）。
     /// </summary>
     private const int TaskListMaxWidth = 1200;
 
