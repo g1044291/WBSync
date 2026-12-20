@@ -11,11 +11,21 @@
                     <div class="col col-status">ステータス</div>
                     <div class="col col-progress">進捗</div>
                 </div>
-                <div class="gantt-timeline">
-                    @foreach (var col in Columns)
-                    {
-                        <div class="gantt-col-header @GetColumnClass(col)">@col.Label</div>
-                    }
+                <div class="gantt-timeline gantt-header-timeline">
+                    <div class="gantt-header-groups">
+                        @foreach (var group in HeaderGroups)
+                        {
+                            <div class="gantt-group-header" style="width: calc(var(--gantt-col-width) * @group.ColumnCount)">
+                                <span class="gantt-group-header-text">@group.Label</span>
+                            </div>
+                        }
+                    </div>
+                    <div class="gantt-header-cols">
+                        @foreach (var col in Columns)
+                        {
+                            <div class="gantt-col-header @GetColumnClass(col)">@GanttChartLayoutHelper.GetColumnHeaderLabel(Scale, col)</div>
+                        }
+                    </div>
                 </div>
             </div>
             <div class="gantt-rows" @ref="_rowsElement">

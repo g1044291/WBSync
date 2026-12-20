@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using WBSync.Enums;
+using WBSync.Helpers;
 using WBSync.Models;
 
 namespace WBSync.Components.Gantt;
@@ -69,6 +70,13 @@ public partial class GanttTaskRow
     #endregion
 
     #region 表示ヘルパー
+
+    /// <summary>タイムラインの背景セルに適用する CSS クラス名を返す。</summary>
+    /// <param name="col">対象チャート列。</param>
+    /// <returns>背景色のクラス名に、月（月スケールは年）の境目なら "col-group-start" を加えたもの。</returns>
+    private string GetColumnClass(ChartColumn col)
+        => GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today, PersonalHolidays)
+           + (GanttChartLayoutHelper.IsHeaderGroupStart(Scale, col) ? " col-group-start" : "");
 
     /// <summary>日付をガントチャート表示用にフォーマットする。</summary>
     /// <param name="date">日付。未設定の場合は <see langword="null"/>。</param>

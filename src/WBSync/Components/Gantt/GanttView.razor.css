@@ -9,9 +9,46 @@
  */
 
 .gantt-view {
+    /*
+     * 配色。ガント内の色はすべてここの変数を参照する（slate 系を基調）。
+     * アプリ全体のデザイントークン（wwwroot/app.css）を導入する際は、ここをトークンの参照に置き換える。
+     */
+    --gantt-bg: #fff;                         /* タスク一覧・行の背景 */
+    --gantt-header-bg: #f8fafc;               /* ヘッダー行の背景 */
+    --gantt-group-header-bg: #f1f5f9;         /* 時間軸ヘッダー上段（年月）の背景 */
+    --gantt-timeline-bg: #f8fafc;             /* 行がない部分のタイムラインの背景 */
+    --gantt-border: #e2e8f0;                  /* 境界線（タスク一覧の列・ヘッダー・スクロールバー） */
+    --gantt-grid-line: #f1f5f9;               /* タイムラインの列の区切り線・行の区切り線 */
+    --gantt-grid-line-group: #cbd5e1;         /* 月（月スケールは年）の境目の区切り線 */
+    --gantt-text: #0f172a;                    /* 本文の文字 */
+    --gantt-text-muted: #64748b;              /* 見出し・補助の文字 */
+    --gantt-row-hover-bg: #eff6ff;            /* 行ホバー */
+    --gantt-row-dragging-bg: #dbeafe;         /* 並び替えでドラッグ中の行 */
+    --gantt-row-dragging-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+    --gantt-project-header-bg: #f1f5f9;       /* 横断ビューのプロジェクト見出し行 */
+    --gantt-message-text: #94a3b8;            /* 「該当するタスクがありません」等のメッセージ */
+    --gantt-today-bg: #fef9c3;                /* 今日の列 */
+    --gantt-weekend-bg: #fef2f2;              /* 土日・祝日の列 */
+    --gantt-personal-holiday-bg: #fff7ed;     /* 個人休日の列 */
+    --gantt-bar-bg: #60a5fa;                  /* 末端タスクのバー（未完了部分） */
+    --gantt-bar-progress-bg: #1d4ed8;         /* 末端タスクのバー（進捗済み部分） */
+    --gantt-bar-text: #fff;                   /* バー内の文字 */
+    --gantt-bar-text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45);
+    --gantt-bar-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    --gantt-bar-outside-text: #334155;        /* バーの右外に出したタスク名 */
+    --gantt-parent-bar-bg: #334155;           /* 親タスクのバー */
+    --gantt-accent: #3b82f6;                  /* スプリッターのホバー等 */
+    --gantt-tag-text: #1e40af;
+    --gantt-tag-bg: #dbeafe;
+    --gantt-tag-border: #bfdbfe;
+    --gantt-warn: #f59e0b;
+    --gantt-scrollbar-thumb: #cbd5e1;
+    --gantt-scrollbar-thumb-hover: #94a3b8;
+
     --task-list-width: 594px;       /* タスク一覧の幅（境界線を含む）。スプリッターで JS が更新する */
     --task-list-border: 2px;
-    --gantt-header-height: 36px;
+    --gantt-header-height: 48px;    /* 時間軸ヘッダー2段分（上段 22px＋下段 26px） */
+    --gantt-group-header-height: 22px;
     --gantt-row-height: 36px;
     --gantt-group-row-height: 32px;
     --gantt-col-width: 32px;
@@ -22,7 +59,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: #fff;
+    background: var(--gantt-bg);
 }
 
 /* ===== Scroll area ===== */
@@ -35,10 +72,10 @@
     scrollbar-gutter: stable;
     /* 行がない余白部分も、タスク一覧側は白・境界線・タイムライン側は灰色に見せる（スクロールしても動かない） */
     background: linear-gradient(to right,
-        #fff calc(var(--task-list-width) - var(--task-list-border)),
-        #e5e7eb calc(var(--task-list-width) - var(--task-list-border)),
-        #e5e7eb var(--task-list-width),
-        #fafafa var(--task-list-width));
+        var(--gantt-bg) calc(var(--task-list-width) - var(--task-list-border)),
+        var(--gantt-border) calc(var(--task-list-width) - var(--task-list-border)),
+        var(--gantt-border) var(--task-list-width),
+        var(--gantt-timeline-bg) var(--task-list-width));
 }
 
 /*
@@ -61,7 +98,7 @@
 
 .gantt-scroll::-webkit-scrollbar-thumb,
 .gantt-hscroll::-webkit-scrollbar-thumb {
-    background: #c1c1c1;
+    background: var(--gantt-scrollbar-thumb);
     border: 3px solid transparent;
     border-radius: 6px;
     background-clip: padding-box;
@@ -69,7 +106,7 @@
 
 .gantt-scroll::-webkit-scrollbar-thumb:hover,
 .gantt-hscroll::-webkit-scrollbar-thumb:hover {
-    background-color: #a8a8a8;
+    background-color: var(--gantt-scrollbar-thumb-hover);
 }
 
 /*
@@ -83,8 +120,8 @@
     margin-right: var(--vscroll-width);
     overflow-x: auto;
     overflow-y: hidden;
-    background: #fafafa;
-    border-top: 1px solid #e5e7eb;
+    background: var(--gantt-timeline-bg);
+    border-top: 1px solid var(--gantt-border);
 }
 
 .gantt-hscroll-inner {
@@ -111,8 +148,8 @@
     box-sizing: border-box;
     width: var(--task-list-width);
     height: 100%;
-    background: #fff;
-    border-right: var(--task-list-border) solid #e5e7eb;
+    background: var(--gantt-bg);
+    border-right: var(--task-list-border) solid var(--gantt-border);
 }
 
 /*
@@ -125,11 +162,11 @@
     padding: 0 8px;
     font-size: 12px;
     font-weight: 600;
-    color: #6b7280;
+    color: var(--gantt-text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    border-right: 1px solid #e5e7eb;
+    border-right: 1px solid var(--gantt-border);
     height: 100%;
     display: flex;
     align-items: center;
@@ -157,13 +194,62 @@
     width: max-content;
     min-width: 100%;
     height: var(--gantt-header-height);
-    background: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
+    background: var(--gantt-header-bg);
+    border-bottom: 1px solid var(--gantt-border);
 }
 
 /* 左上の角：上（ヘッダー行）と左（.gantt-task-cells）の両方に固定する */
 .gantt-view ::deep .gantt-corner {
-    background: #f9fafb;
+    background: var(--gantt-header-bg);
+}
+
+/* 時間軸ヘッダー：上段（年月 or 年）と下段（日・週・月）の2段 */
+.gantt-view ::deep .gantt-header-timeline {
+    flex-direction: column;
+}
+
+.gantt-view ::deep .gantt-header-groups,
+.gantt-view ::deep .gantt-header-cols {
+    display: flex;
+}
+
+.gantt-view ::deep .gantt-header-groups {
+    flex: none;
+    height: var(--gantt-group-header-height);
+    background: var(--gantt-group-header-bg);
+    border-bottom: 1px solid var(--gantt-border);
+}
+
+.gantt-view ::deep .gantt-header-cols {
+    flex: 1;
+    min-height: 0;
+}
+
+/*
+ * 上段のセル。横スクロールでセルの左端がタスク一覧の下に隠れても、ラベルが見える位置に残るよう
+ * ラベルを sticky にする。overflow: hidden はスクロールコンテナを作り sticky が効かなくなるため clip を使う。
+ */
+.gantt-view ::deep .gantt-group-header {
+    display: flex;
+    align-items: center;
+    flex: none;
+    box-sizing: border-box;
+    border-right: 1px solid var(--gantt-grid-line-group);
+    overflow: clip;
+}
+
+.gantt-view ::deep .gantt-group-header:last-child {
+    border-right: none;
+}
+
+.gantt-view ::deep .gantt-group-header-text {
+    position: sticky;
+    left: var(--task-list-width);
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gantt-text);
+    white-space: nowrap;
 }
 
 .gantt-view ::deep .gantt-col-header {
@@ -175,8 +261,8 @@
     width: var(--gantt-col-width);
     font-size: 11px;
     font-weight: 600;
-    color: #6b7280;
-    border-right: 1px solid #e5e7eb;
+    color: var(--gantt-text-muted);
+    border-right: 1px solid var(--gantt-border);
     white-space: nowrap;
     overflow: hidden;
 }
@@ -188,13 +274,13 @@
     width: max-content;
     min-width: 100%;
     height: var(--gantt-row-height);
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--gantt-grid-line);
 }
 
 /* 行ホバー：タスク一覧とタイムラインの両方をハイライトする。ドラッグ中は付けない */
 .gantt-view ::deep .gantt-scroll:not(.is-dragging) .gantt-task-row:hover,
 .gantt-view ::deep .gantt-scroll:not(.is-dragging) .gantt-task-row:hover .gantt-task-cells {
-    background-color: #eff6ff;
+    background-color: var(--gantt-row-hover-bg);
 }
 
 .gantt-view ::deep .gantt-timeline {
@@ -209,7 +295,7 @@
     box-sizing: border-box;
     width: var(--gantt-col-width);
     height: 100%;
-    border-right: 1px solid #f0f0f0;
+    border-right: 1px solid var(--gantt-grid-line);
 }
 
 .gantt-view ::deep .gantt-col-header:last-child,
@@ -219,17 +305,23 @@
 
 /* Today highlight */
 .gantt-view ::deep .col-today {
-    background-color: #fef9c3;
+    background-color: var(--gantt-today-bg);
 }
 
 /* Weekend / global holiday highlight */
 .gantt-view ::deep .col-weekend {
-    background-color: #fef2f2;
+    background-color: var(--gantt-weekend-bg);
 }
 
 /* Personal holiday highlight (leaf row only, day scale) */
 .gantt-view ::deep .col-personal-holiday {
-    background-color: #fff7ed;
+    background-color: var(--gantt-personal-holiday-bg);
+}
+
+/* 月（月スケールは年）の境目：列の左端の区切り線を濃くする（幅を変えないよう inset の影で描く） */
+.gantt-view ::deep .gantt-col-header.col-group-start,
+.gantt-view ::deep .gantt-col-cell.col-group-start {
+    box-shadow: inset 1px 0 0 var(--gantt-grid-line-group);
 }
 
 /* ===== Task rows ===== */
@@ -246,15 +338,15 @@
 /* SortableJS fallback モードでドラッグ中に付くクラス */
 .gantt-view ::deep .task-row-dragging {
     opacity: 0.8;
-    background: #dbeafe;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    background: var(--gantt-row-dragging-bg);
+    box-shadow: var(--gantt-row-dragging-shadow);
     cursor: grabbing;
 }
 
 .gantt-view ::deep .gantt-task-row .col {
     font-size: 13px;
     font-weight: 400;
-    color: #111827;
+    color: var(--gantt-text);
 }
 
 .gantt-view ::deep .gantt-task-row .col-name {
@@ -277,7 +369,7 @@
     border: none;
     cursor: pointer;
     font-size: 10px;
-    color: #6b7280;
+    color: var(--gantt-text-muted);
     padding: 0;
     width: 16px;
     flex-shrink: 0;
@@ -285,7 +377,7 @@
 }
 
 .gantt-view ::deep .expand-btn:hover {
-    color: #111827;
+    color: var(--gantt-text);
 }
 
 .gantt-view ::deep .expand-spacer {
@@ -309,16 +401,16 @@
     padding: 0 6px;
     font-size: 11px;
     line-height: 16px;
-    color: #1e40af;
-    background: #dbeafe;
-    border: 1px solid #bfdbfe;
+    color: var(--gantt-tag-text);
+    background: var(--gantt-tag-bg);
+    border: 1px solid var(--gantt-tag-border);
     border-radius: 8px;
     cursor: default;
 }
 
 .gantt-view ::deep .warn-icon {
     font-size: 12px;
-    color: #f59e0b;
+    color: var(--gantt-warn);
     flex-shrink: 0;
     cursor: default;
 }
@@ -339,22 +431,22 @@
 
 .gantt-view ::deep .gantt-group-row.is-project-header {
     height: var(--gantt-group-row-height);
-    background: #f3f4f6;
-    border-bottom-color: #e5e7eb;
+    background: var(--gantt-project-header-bg);
+    border-bottom-color: var(--gantt-border);
 }
 
 .gantt-view ::deep .gantt-group-row.is-project-header .gantt-task-cells {
-    background: #f3f4f6;
+    background: var(--gantt-project-header-bg);
     font-weight: 600;
-    color: #111827;
+    color: var(--gantt-text);
 }
 
 .gantt-view ::deep .gantt-group-row.is-project-header .gantt-col-cell {
-    border-right-color: #e5e7eb;
+    border-right-color: var(--gantt-border);
 }
 
 .gantt-view ::deep .gantt-group-row.is-message .gantt-task-cells {
-    color: #9ca3af;
+    color: var(--gantt-message-text);
 }
 
 /* ===== Task bars ===== */
@@ -363,22 +455,69 @@
     position: absolute;
     z-index: 1;
     pointer-events: none;
-    overflow: hidden;
 }
 
-/* 末端タスク：薄青背景＋進捗塗りつぶし */
+/*
+ * 末端タスク：太めの角丸バー。未完了部分を薄い色、進捗済み部分を濃い色で塗り、
+ * 中にタスク名（左）と進捗率（右）を表示する。
+ * 収まらない場合は JS が is-label-outside を付け、タスク名をバーの右外に出して進捗率を隠す。
+ * ラベルの余白（8px）は JS の BAR_LABEL_PADDING と一致させる。
+ */
 .gantt-view ::deep .task-bar-leaf {
-    top: 9px;
-    height: 18px;
-    border-radius: 4px;
-    background: #bfdbfe;
-    border: 1px solid #60a5fa;
-    box-sizing: border-box;
+    top: 6px;
+    height: 24px;
+    border-radius: 6px;
+    box-shadow: var(--gantt-bar-shadow);
+}
+
+/* 塗りつぶし部分。角丸からはみ出さないよう、ラベルとは別の要素で切り抜く */
+.gantt-view ::deep .task-bar-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    background: var(--gantt-bar-bg);
 }
 
 .gantt-view ::deep .task-bar-progress {
     height: 100%;
-    background: #3b82f6;
+    background: var(--gantt-bar-progress-bg);
+}
+
+.gantt-view ::deep .task-bar-label,
+.gantt-view ::deep .task-bar-percent {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--gantt-bar-text);
+    text-shadow: var(--gantt-bar-text-shadow);
+}
+
+.gantt-view ::deep .task-bar-label {
+    left: 8px;
+    font-weight: 600;
+}
+
+.gantt-view ::deep .task-bar-percent {
+    right: 8px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.gantt-view ::deep .task-bar-leaf.is-label-outside .task-bar-label {
+    left: calc(100% + 6px);
+    color: var(--gantt-bar-outside-text);
+    text-shadow: none;
+}
+
+/* 幅を測り直せるよう display: none ではなく visibility で隠す */
+.gantt-view ::deep .task-bar-leaf.is-label-outside .task-bar-percent {
+    visibility: hidden;
 }
 
 /* 親タスク：細くてダーク */
@@ -386,7 +525,7 @@
     top: 14px;
     height: 8px;
     border-radius: 1px;
-    background: #374151;
+    background: var(--gantt-parent-bar-bg);
 }
 
 /* ===== Splitter（スクロール領域の外に重ねて、タスク一覧の境界に置く） ===== */
@@ -405,5 +544,5 @@
 
 .gantt-splitter:hover,
 .gantt-splitter.is-resizing {
-    background: rgba(59, 130, 246, 0.6);
+    background: color-mix(in srgb, var(--gantt-accent) 60%, transparent);
 }
