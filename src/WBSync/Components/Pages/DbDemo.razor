@@ -14,7 +14,7 @@
 
     <!-- ===== 1. Project ===== -->
     <section>
-        <h3>1 — Project　GetAll / Create</h3>
+        <h3>1 — Project　GetAll / Create / UpdateName</h3>
         <div class="row">
             <input class="inp" placeholder="プロジェクト名" @bind="_pjName" />
             <DatePicker Value="_pjDate" ValueChanged="d => _pjDate = d" />
@@ -22,13 +22,33 @@
         </div>
         @if (_pjStatus is { } pjStatus) { <p class="error">@pjStatus.Message</p> }
         <table class="tbl">
-            <thead><tr><th>ID</th><th>名前</th><th>開始日</th><th>作成日時</th></tr></thead>
+            <thead><tr><th>ID</th><th>名前</th><th>開始日</th><th>作成日時</th><th>更新日時</th><th>操作</th></tr></thead>
             <tbody>
                 @foreach (var p in _projects)
                 {
-                    <tr><td>@p.Id</td><td>@p.Name</td><td>@p.StartDate.ToString("yyyy-MM-dd")</td><td>@p.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td></tr>
+                    <tr>
+                        <td>@p.Id</td>
+                        <td>
+                            @if (_editPjId == p.Id) { <input class="inp" @bind="_editPjName" @bind:event="oninput" /> }
+                            else { @p.Name }
+                        </td>
+                        <td>@p.StartDate.ToString("yyyy-MM-dd")</td>
+                        <td>@p.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@p.UpdatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="ops">
+                            @if (_editPjId == p.Id)
+                            {
+                                <Button Variant="primary" OnClick="() => SaveProjectName(p)" Disabled="_disableSaveProjectName">保存</Button>
+                                <Button Variant="secondary" OnClick="CancelEditProject">取消</Button>
+                            }
+                            else
+                            {
+                                <Button Variant="secondary" OnClick="() => StartEditProject(p)">名前変更</Button>
+                            }
+                        </td>
+                    </tr>
                 }
-                @if (!_projects.Any()) { <tr><td colspan="4" class="empty">データなし</td></tr> }
+                @if (!_projects.Any()) { <tr><td colspan="6" class="empty">データなし</td></tr> }
             </tbody>
         </table>
     </section>

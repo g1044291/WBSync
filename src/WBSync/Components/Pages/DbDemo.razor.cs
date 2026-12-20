@@ -42,6 +42,55 @@ public partial class DbDemo
         _projects = await ProjectRepo.GetAllAsync();
     }
 
+    private int? _editPjId;
+    private string _editPjName = string.Empty;
+    private bool _disableSaveProjectName;
+
+    /// <summary>プロジェクト名の編集モードを開始する。</summary>
+    /// <param name="p">編集対象のプロジェクト。</param>
+    private void StartEditProject(Project p)
+    {
+        _pjStatus = null;
+        _editPjId = p.Id;
+        _editPjName = p.Name;
+    }
+
+    /// <summary>プロジェクト名の編集をキャンセルする。</summary>
+    private void CancelEditProject()
+    {
+        _pjStatus = null;
+        _editPjId = null;
+    }
+
+    /// <summary>プロジェクト名の変更を保存する。</summary>
+    /// <param name="p">保存対象のプロジェクト。</param>
+    /// <remarks>入力チェックはプロジェクト作成モーダルと同じ（空欄不可・前後の空白を除去して保存）。</remarks>
+    private async Task SaveProjectName(Project p)
+    {
+        _pjStatus = null;
+        if (string.IsNullOrWhiteSpace(_editPjName))
+        {
+            _pjStatus = StatusMessage.Error("プロジェクト名を入力してください");
+            return;
+        }
+
+        _disableSaveProjectName = true;
+        try
+        {
+            await ProjectRepo.UpdateNameAsync(p.Id, _editPjName.Trim());
+            _editPjId = null;
+            _projects = await ProjectRepo.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            _pjStatus = StatusMessage.Error($"エラーが発生しました: {ex.InnerException?.Message ?? ex.Message}");
+        }
+        finally
+        {
+            _disableSaveProjectName = false;
+        }
+    }
+
     // ========== 2. Assignee ==========
     private int _asgPjId;
     private List<Assignee> _assignees = [];
