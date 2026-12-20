@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using WBSync.Enums;
+using WBSync.Helpers;
 using WBSync.Models;
 
 namespace WBSync.Components.Gantt;
@@ -18,6 +19,17 @@ public partial class GanttGroupRow
 
     /// <summary>今日の日付。</summary>
     [Parameter] public DateOnly Today { get; set; }
+
+    /// <summary>タイムラインで要素として描く列（色分け・月の境目）。</summary>
+    private List<TimelineColumnMark> _columnMarks = [];
+
+    #region Lifecycle
+
+    /// <summary>パラメーターに合わせて、タイムラインで要素として描く列を求める。</summary>
+    protected override void OnParametersSet()
+        => _columnMarks = GanttChartLayoutHelper.BuildTimelineColumnMarks(Scale, Columns, Today);
+
+    #endregion
 
     #region 表示ヘルパー
 

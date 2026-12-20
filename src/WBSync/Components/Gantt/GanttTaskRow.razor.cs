@@ -6,7 +6,7 @@ using WBSync.Models;
 
 namespace WBSync.Components.Gantt;
 
-/// <summary>ガントチャートのタスク1行分（タスク一覧のセル、タイムラインの背景セル、タスクバー）。</summary>
+/// <summary>ガントチャートのタスク1行分（タスク一覧のセル、タイムラインの色分け・区切り線、タスクバー）。</summary>
 public partial class GanttTaskRow
 {
     /// <summary>表示するタスクノード。</summary>
@@ -51,6 +51,17 @@ public partial class GanttTaskRow
     /// <summary>展開／折りたたみボタンが押されたときに呼ばれる。</summary>
     [Parameter] public EventCallback<TaskNode> OnToggleExpand { get; set; }
 
+    /// <summary>タイムラインで要素として描く列（色分け・月の境目）。</summary>
+    private List<TimelineColumnMark> _columnMarks = [];
+
+    #region Lifecycle
+
+    /// <summary>パラメーターに合わせて、タイムラインで要素として描く列を求める。</summary>
+    protected override void OnParametersSet()
+        => _columnMarks = GanttChartLayoutHelper.BuildTimelineColumnMarks(Scale, Columns, Today, PersonalHolidays);
+
+    #endregion
+
     #region イベント
 
     /// <summary>タスク一覧のセルのダブルクリックを通知する。編集不可の場合は何もしない。</summary>
@@ -70,13 +81,6 @@ public partial class GanttTaskRow
     #endregion
 
     #region 表示ヘルパー
-
-    /// <summary>タイムラインの背景セルに適用する CSS クラス名を返す。</summary>
-    /// <param name="col">対象チャート列。</param>
-    /// <returns>背景色のクラス名に、月（月スケールは年）の境目なら "col-group-start" を加えたもの。</returns>
-    private string GetColumnClass(ChartColumn col)
-        => GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today, PersonalHolidays)
-           + (GanttChartLayoutHelper.IsHeaderGroupStart(Scale, col) ? " col-group-start" : "");
 
     /// <summary>日付をガントチャート表示用にフォーマットする。</summary>
     /// <param name="date">日付。未設定の場合は <see langword="null"/>。</param>

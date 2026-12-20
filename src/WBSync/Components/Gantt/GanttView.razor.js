@@ -9,6 +9,9 @@ const ASSIGNEE_COL_MIN_WIDTH = 72;
 /** タスクバー内のラベルの左右の余白とタスク名・進捗率の間隔（px）。CSS の .task-bar-label / .task-bar-percent と一致させる。 */
 const BAR_LABEL_PADDING = 8;
 
+/** 最後の scroll イベントから、スクロールが止まったとみなすまでの時間（ms）。 */
+const SCROLL_END_DELAY = 150;
+
 /** ルート要素ごとの後始末処理。 */
 const cleanups = new WeakMap();
 
@@ -27,6 +30,7 @@ export function init(root, scroll, rows, splitter, hscroll, dotNetRef, editable,
     const disposers = [];
     disposers.push(initSplitter(root, splitter, maxWidth));
     disposers.push(initHorizontalScrollbar(root, scroll, hscroll));
+    disposers.push(initScrollingState(scroll));
     if (editable) disposers.push(initSortable(scroll, rows, dotNetRef));
     cleanups.set(root, () => disposers.forEach(d => d()));
     refresh(root);
@@ -138,25 +142,47 @@ function initSplitter(root, splitter, maxWidth) {
 /**
  * スクロール領域の横スクロールバーは CSS で隠し、代わりにタイムライン部分の下にだけ横スクロールバーを置く。
  * 置いたスクロールバーとスクロール領域の横位置を相互に反映する。
+ *
+ * scroll イベントは scrollLeft を書き込んだ直後ではなく次のフレームで届く。そのため、反映先で起きた
+ * scroll イベント（自分の書き込みによるもの）をそのまま反映し返すと、滑らかなスクロールの途中で
+ * 反映元が1フレーム前の位置へ引き戻され、スクロールがもっさりする。
+ * これを防ぐため、書き込んだ値を覚えておき、その値と同じ位置での scroll イベントは反映し返さない。
  * @returns {() => void} 後始末処理
  */
 function initHorizontalScrollbar(root, scroll, hscroll) {
     const inner = hscroll.firstElementChild;
+    /** 要素ごとの、JS が最後に書き込んだ scrollLeft（書き込みによる scroll イベントの判定用）。 */
+    const written = new Map();
+
+    /** target の横位置を value にする。書き込んだ場合は、その結果の位置を記録する。 */
+    const setScrollLeft = (target, value) => {
+        if (target.scrollLeft === value) return;
+        target.scrollLeft = value;
+        // 端で丸められることがあるため、実際に設定された位置を記録する
+        written.set(target, target.scrollLeft);
+    };
+
+    /** source の scroll イベントのとき、自分の書き込みによるものでなければ target へ反映する。 */
+    const sync = (source, target) => {
+        const position = source.scrollLeft;
+        if (written.has(source)) {
+            const expected = written.get(source);
+            written.delete(source);
+            if (position === expected) return;
+        }
+        setScrollLeft(target, position);
+    };
 
     const update = () => {
         const taskListWidth = getTaskListWidth(root);
         const verticalScrollbarWidth = scroll.offsetWidth - scroll.clientWidth;
         root.style.setProperty('--vscroll-width', verticalScrollbarWidth + 'px');
         inner.style.width = Math.max(0, scroll.scrollWidth - taskListWidth) + 'px';
-        hscroll.scrollLeft = scroll.scrollLeft;
+        setScrollLeft(hscroll, scroll.scrollLeft);
     };
 
-    const onScroll = () => {
-        if (hscroll.scrollLeft !== scroll.scrollLeft) hscroll.scrollLeft = scroll.scrollLeft;
-    };
-    const onBarScroll = () => {
-        if (scroll.scrollLeft !== hscroll.scrollLeft) scroll.scrollLeft = hscroll.scrollLeft;
-    };
+    const onScroll = () => sync(scroll, hscroll);
+    const onBarScroll = () => sync(hscroll, scroll);
 
     scroll.addEventListener('scroll', onScroll, { passive: true });
     hscroll.addEventListener('scroll', onBarScroll, { passive: true });
@@ -172,6 +198,30 @@ function initHorizontalScrollbar(root, scroll, hscroll) {
         hscroll.removeEventListener('scroll', onBarScroll);
         root.removeEventListener('gantt-refresh', update);
         observer.disconnect();
+    };
+}
+
+/**
+ * スクロール中はスクロール領域に is-scrolling クラスを付け、止まってから SCROLL_END_DELAY ms 後に外す。
+ * スクロールでマウスの下の行が変わるたびに行ホバーの再描画が起きないよう、CSS でスクロール中のホバーを止めるために使う。
+ * @returns {() => void} 後始末処理
+ */
+function initScrollingState(scroll) {
+    let timer = 0;
+
+    const onScroll = () => {
+        if (timer === 0) scroll.classList.add('is-scrolling');
+        else clearTimeout(timer);
+        timer = setTimeout(() => {
+            timer = 0;
+            scroll.classList.remove('is-scrolling');
+        }, SCROLL_END_DELAY);
+    };
+
+    scroll.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+        scroll.removeEventListener('scroll', onScroll);
+        clearTimeout(timer);
     };
 }
 

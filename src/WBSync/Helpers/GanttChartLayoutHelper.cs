@@ -137,8 +137,8 @@ internal static class GanttChartLayoutHelper
     /// <param name="date">対象日付。</param>
     internal static double GetPixelOffset(ChartScale scale, DateOnly chartStart, DateOnly date) => scale switch
     {
-        ChartScale.Day => (date.DayNumber - chartStart.DayNumber) * 32.0,
-        ChartScale.Week => (date.DayNumber - GetWeekStart(chartStart).DayNumber) * (80.0 / 7.0),
+        ChartScale.Day => (date.DayNumber - chartStart.DayNumber) * GetColumnWidth(ChartScale.Day),
+        ChartScale.Week => (date.DayNumber - GetWeekStart(chartStart).DayNumber) * (GetColumnWidth(ChartScale.Week) / 7.0),
         ChartScale.Month => GetMonthPixelOffset(chartStart, date),
         _ => 0
     };
@@ -148,19 +148,15 @@ internal static class GanttChartLayoutHelper
     /// <param name="date">対象日付。</param>
     private static double GetMonthPixelOffset(DateOnly chartStart, DateOnly date)
     {
-        var origin = new DateOnly(chartStart.Year, chartStart.Month, 1);
-        var cur = origin;
-        var px = 0.0;
-        while (new DateOnly(date.Year, date.Month, 1) > cur)
-        {
-            px += 90.0;
-            cur = cur.AddMonths(1);
-        }
-        px += (date.Day - 1) * (90.0 / DateTime.DaysInMonth(date.Year, date.Month));
-        return px;
+        var monthWidth = GetColumnWidth(ChartScale.Month);
+        var months = (date.Year - chartStart.Year) * 12 + (date.Month - chartStart.Month);
+        return months * monthWidth + (date.Day - 1) * (monthWidth / DateTime.DaysInMonth(date.Year, date.Month));
     }
 
-    /// <summary>指定スケールにおける1列分のピクセル幅を返す（CSS の列幅と一致させる）。</summary>
+    /// <summary>
+    /// 指定スケールにおける1列分のピクセル幅を返す。列幅の定義はここだけにあり、
+    /// CSS の列幅（--gantt-col-width）も GanttView がこの値から設定する。
+    /// </summary>
     /// <param name="scale">チャートのスケール。</param>
     /// <returns>1列分の幅（px）。</returns>
     internal static double GetColumnWidth(ChartScale scale) => scale switch
@@ -198,6 +194,31 @@ internal static class GanttChartLayoutHelper
         if (scale == ChartScale.Day && personalHolidays is not null && personalHolidays.Contains(col.Date))
             return "col-personal-holiday";
         return string.Empty;
+    }
+
+    /// <summary>
+    /// 行のタイムラインで要素として描く列（背景色の付く列・月の境目の列）の一覧を返す。
+    /// それ以外の列は区切り線を背景で描くため含めない。
+    /// </summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="columns">タイムラインの列一覧（表示順）。</param>
+    /// <param name="today">今日の日付。</param>
+    /// <param name="personalHolidays">行の担当者の個人休日。個人休日を色分けしない場合は <see langword="null"/>。日スケールでのみ使う。</param>
+    /// <returns>要素として描く列の一覧（表示順）。</returns>
+    internal static List<TimelineColumnMark> BuildTimelineColumnMarks(
+        ChartScale scale, IReadOnlyList<ChartColumn> columns, DateOnly today, IReadOnlySet<DateOnly>? personalHolidays = null)
+    {
+        var marks = new List<TimelineColumnMark>();
+        for (var i = 0; i < columns.Count; i++)
+        {
+            var col = columns[i];
+            var cssClass = GetColumnCssClass(scale, col, today, personalHolidays);
+            if (IsHeaderGroupStart(scale, col))
+                cssClass = cssClass.Length == 0 ? "col-group-start" : cssClass + " col-group-start";
+            if (cssClass.Length > 0)
+                marks.Add(new TimelineColumnMark(i, cssClass));
+        }
+        return marks;
     }
 
     /// <summary>タスクバーの CSS インラインスタイル（left・width）を返す。</summary>

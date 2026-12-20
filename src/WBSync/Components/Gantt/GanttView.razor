@@ -1,6 +1,6 @@
 <div class="gantt-view" @ref="_rootElement">
     <div class="gantt-scroll" @ref="_scrollElement">
-        <div class="gantt-grid scale-@(Scale.ToString().ToLower())">
+        <div class="gantt-grid" style="@GetColumnWidthStyle()">
             <div class="gantt-header-row">
                 <div class="gantt-task-cells gantt-corner">
                     <div class="col col-name">タスク名</div>

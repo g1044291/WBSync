@@ -54,10 +54,10 @@
             @(Node.HasChildren ? "" : $"{Node.Task.Progress}%")
         </div>
     </div>
-    <div class="gantt-timeline">
-        @foreach (var col in Columns)
+    <div class="gantt-timeline gantt-row-timeline" style="width: calc(var(--gantt-col-width) * @Columns.Count)">
+        @foreach (var mark in _columnMarks)
         {
-            <div class="gantt-col-cell @GetColumnClass(col)"></div>
+            <div class="gantt-col-mark @mark.CssClass" style="left: calc(var(--gantt-col-width) * @mark.Index)"></div>
         }
         @if (GanttChartLayoutHelper.GetBarStyle(Scale, ChartStart, Node.DisplayStartDate, Node.DisplayEndDate) is { } barStyle)
         {

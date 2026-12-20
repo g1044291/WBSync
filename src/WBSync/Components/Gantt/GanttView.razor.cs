@@ -165,6 +165,11 @@ public partial class GanttView : IAsyncDisposable
 
     #region 表示ヘルパー
 
+    /// <summary>タイムラインの1列分の幅を CSS 変数 --gantt-col-width として設定するインラインスタイルを返す。</summary>
+    /// <returns>"--gantt-col-width: 32px" 形式のインラインスタイル。</returns>
+    private string GetColumnWidthStyle()
+        => FormattableString.Invariant($"--gantt-col-width: {GanttChartLayoutHelper.GetColumnWidth(Scale)}px");
+
     /// <summary>ヘッダーのタイムライン列に適用する CSS クラス名を返す。</summary>
     /// <param name="col">対象チャート列。</param>
     /// <returns>CSS クラス名。該当なしの場合は空文字。</returns>

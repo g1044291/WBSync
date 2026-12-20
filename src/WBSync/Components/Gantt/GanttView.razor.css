@@ -51,7 +51,6 @@
     --gantt-group-header-height: 22px;
     --gantt-row-height: 36px;
     --gantt-group-row-height: 32px;
-    --gantt-col-width: 32px;
     --assignee-col-width: 72px;     /* 担当者列の幅。最も長い担当者名が収まるよう JS が更新する */
     --vscroll-width: 0px;           /* スクロール領域の縦スクロールバーの幅。JS が更新する */
     position: relative;
@@ -128,13 +127,10 @@
     height: 1px;
 }
 
+/* タイムラインの1列分の幅（--gantt-col-width）は、スケールに応じて GanttView がインラインスタイルで設定する */
 .gantt-view ::deep .gantt-grid {
     min-width: max-content;
 }
-
-.gantt-view ::deep .gantt-grid.scale-day   { --gantt-col-width: 32px; }
-.gantt-view ::deep .gantt-grid.scale-week  { --gantt-col-width: 80px; }
-.gantt-view ::deep .gantt-grid.scale-month { --gantt-col-width: 90px; }
 
 /* ===== Task list cells（左に固定） ===== */
 
@@ -277,9 +273,12 @@
     border-bottom: 1px solid var(--gantt-grid-line);
 }
 
-/* 行ホバー：タスク一覧とタイムラインの両方をハイライトする。ドラッグ中は付けない */
-.gantt-view ::deep .gantt-scroll:not(.is-dragging) .gantt-task-row:hover,
-.gantt-view ::deep .gantt-scroll:not(.is-dragging) .gantt-task-row:hover .gantt-task-cells {
+/*
+ * 行ホバー：タスク一覧とタイムラインの両方をハイライトする。
+ * ドラッグ中と、スクロール中（JS が is-scrolling を付ける。マウスの下の行が変わるたびの再描画を避けるため）は付けない
+ */
+.gantt-view ::deep .gantt-scroll:not(.is-dragging):not(.is-scrolling) .gantt-task-row:hover,
+.gantt-view ::deep .gantt-scroll:not(.is-dragging):not(.is-scrolling) .gantt-task-row:hover .gantt-task-cells {
     background-color: var(--gantt-row-hover-bg);
 }
 
@@ -290,16 +289,31 @@
     height: 100%;
 }
 
-.gantt-view ::deep .gantt-col-cell {
-    flex: none;
-    box-sizing: border-box;
-    width: var(--gantt-col-width);
-    height: 100%;
-    border-right: 1px solid var(--gantt-grid-line);
+/*
+ * 行のタイムライン。列ごとの要素は作らず、列の区切り線（各列の右端 1px）を背景のグラデーションで描く
+ * （DOM を減らしてスクロールを軽くするため）。最後の列の右端には線を引かないよう、背景の幅を 1px 狭める。
+ * 色分けする列と月の境目の列だけ .gantt-col-mark を重ねる。幅は列数から GanttTaskRow / GanttGroupRow が指定する。
+ */
+.gantt-view ::deep .gantt-row-timeline {
+    --gantt-row-grid-line: var(--gantt-grid-line);
+    background-image: repeating-linear-gradient(to right,
+        transparent 0,
+        transparent calc(var(--gantt-col-width) - 1px),
+        var(--gantt-row-grid-line) calc(var(--gantt-col-width) - 1px),
+        var(--gantt-row-grid-line) var(--gantt-col-width));
+    background-size: calc(100% - 1px) 100%;
+    background-repeat: no-repeat;
 }
 
-.gantt-view ::deep .gantt-col-header:last-child,
-.gantt-view ::deep .gantt-col-cell:last-child {
+/* 色分け・月の境目を描く列。右端 1px は背景の区切り線を見せるため空ける */
+.gantt-view ::deep .gantt-col-mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(var(--gantt-col-width) - 1px);
+}
+
+.gantt-view ::deep .gantt-col-header:last-child {
     border-right: none;
 }
 
@@ -320,7 +334,7 @@
 
 /* 月（月スケールは年）の境目：列の左端の区切り線を濃くする（幅を変えないよう inset の影で描く） */
 .gantt-view ::deep .gantt-col-header.col-group-start,
-.gantt-view ::deep .gantt-col-cell.col-group-start {
+.gantt-view ::deep .gantt-col-mark.col-group-start {
     box-shadow: inset 1px 0 0 var(--gantt-grid-line-group);
 }
 
@@ -441,8 +455,8 @@
     color: var(--gantt-text);
 }
 
-.gantt-view ::deep .gantt-group-row.is-project-header .gantt-col-cell {
-    border-right-color: var(--gantt-border);
+.gantt-view ::deep .gantt-group-row.is-project-header .gantt-row-timeline {
+    --gantt-row-grid-line: var(--gantt-border);
 }
 
 .gantt-view ::deep .gantt-group-row.is-message .gantt-task-cells {
