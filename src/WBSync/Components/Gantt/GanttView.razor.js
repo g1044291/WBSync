@@ -6,6 +6,12 @@ const NAME_COL_MIN_WIDTH = 120;
 /** 担当者列の最小幅（px）。 */
 const ASSIGNEE_COL_MIN_WIDTH = 72;
 
+/**
+ * タスク一覧が狭いときに非表示にする列（非表示にする順）。広げ直したときは逆順に再表示する。
+ * 非表示にした列数を GanttView のルート要素の data-hidden-cols に設定し、CSS で列を隠す。
+ */
+const HIDE_ORDER = ['col-progress', 'col-status', 'col-end', 'col-start', 'col-workdays', 'col-assignee'];
+
 /** タスクバー内のラベルの左右の余白とタスク名・進捗率の間隔（px）。CSS の .task-bar-label / .task-bar-percent と一致させる。 */
 const BAR_LABEL_PADDING = 8;
 
@@ -48,18 +54,74 @@ export function refresh(root) {
 }
 
 /**
- * 担当者列の幅を、表示中の担当者名のうち最も長いものが収まる幅にする（最小 72px）。
- * 担当者列が広がってタスク名列が最小幅を下回る場合は、タスク一覧の幅を広げる。
+ * 担当者列の幅を、表示中の担当者名のうち最も長いものが収まる幅にし（最小 72px）、
+ * タスク一覧の幅に収まらない列を非表示にする。
  */
 function fitAssigneeColumn(root) {
+    if (!isColumnHidden(root, 'col-assignee')) measureAssigneeColumn(root);
+    fitColumns(root);
+}
+
+/**
+ * タスク一覧の幅に収まらない列を非表示にする。
+ * 担当者列は非表示の間は幅を測れないため、再表示したときに測り直し、その幅で収まる列数を求め直す。
+ */
+function fitColumns(root) {
+    if (updateHiddenColumns(root) && !isColumnHidden(root, 'col-assignee')) {
+        measureAssigneeColumn(root);
+        updateHiddenColumns(root);
+    }
+}
+
+/**
+ * 担当者列の幅（--assignee-col-width）を、最も長い担当者名が収まる幅にする（最小 72px）。
+ * 担当者列が非表示のときは名前の幅を測れないため呼ばない。
+ */
+function measureAssigneeColumn(root) {
     let maxText = 0;
     root.querySelectorAll('.assignee-text').forEach(el => { maxText = Math.max(maxText, el.offsetWidth); });
     // 左右の padding 8px ×2 と右の境界線 1px
     const width = Math.max(ASSIGNEE_COL_MIN_WIDTH, Math.ceil(maxText) + 17);
     root.style.setProperty('--assignee-col-width', width + 'px');
+}
 
-    const min = getMinTaskListWidth(root);
-    if (getTaskListWidth(root) < min) root.style.setProperty('--task-list-width', min + 'px');
+/** 指定の列が、タスク一覧の幅が足りないため非表示になっているか。 */
+function isColumnHidden(root, columnClass) {
+    return HIDE_ORDER.indexOf(columnClass) < getHiddenColumnCount(root);
+}
+
+/** 非表示にしている列数。 */
+function getHiddenColumnCount(root) {
+    return parseInt(root.dataset.hiddenCols ?? '0', 10) || 0;
+}
+
+/**
+ * タスク一覧の幅に、表示中の全列＋タスク名列の最小幅が収まるよう、HIDE_ORDER の順に列を非表示にする
+ * （幅が足りていれば逆順に再表示する）。ヘッダー行と各タスク行の列は CSS で同時に隠す。
+ * @returns {boolean} 非表示にする列数が変わったか
+ */
+function updateHiddenColumns(root) {
+    const corner = root.querySelector('.gantt-corner');
+    if (!corner) return false;
+    const border = parseFloat(getComputedStyle(corner).borderRightWidth) || 0;
+    const available = getTaskListWidth(root) - border - NAME_COL_MIN_WIDTH;
+
+    // 非表示の列も幅を知る必要があるため、offsetWidth ではなく計算済みスタイルの幅（border-box）を使う
+    const widths = HIDE_ORDER.map(cls => {
+        const el = corner.querySelector('.' + cls);
+        return el ? parseFloat(getComputedStyle(el).width) || 0 : 0;
+    });
+    let total = widths.reduce((sum, w) => sum + w, 0);
+    let hidden = 0;
+    // 小数の丸め誤差で境界の列が点滅しないよう 0.5px の余裕を持たせる
+    while (hidden < widths.length && total > available + 0.5) {
+        total -= widths[hidden];
+        hidden++;
+    }
+
+    if (hidden === getHiddenColumnCount(root)) return false;
+    root.dataset.hiddenCols = String(hidden);
+    return true;
 }
 
 /**
@@ -84,18 +146,18 @@ function getTaskListWidth(root) {
     return parseFloat(getComputedStyle(root).getPropertyValue('--task-list-width')) || 0;
 }
 
-/** タスク一覧の最小幅（px）。タスク名列以外の列幅の合計＋タスク名列の最小幅＋境界線。 */
+/**
+ * タスク一覧の最小幅（px）。タスク名列の最小幅＋境界線（タスク名列以外の列はすべて非表示にできるため含めない）。
+ */
 function getMinTaskListWidth(root) {
     const corner = root.querySelector('.gantt-corner');
     if (!corner) return 0;
-    let fixed = 0;
-    corner.querySelectorAll('.col:not(.col-name)').forEach(el => { fixed += el.offsetWidth; });
     const border = parseFloat(getComputedStyle(corner).borderRightWidth) || 0;
-    return Math.ceil(fixed + NAME_COL_MIN_WIDTH + border);
+    return Math.ceil(NAME_COL_MIN_WIDTH + border);
 }
 
 /**
- * スプリッターのドラッグでタスク一覧の幅（--task-list-width）を変える。
+ * スプリッターのドラッグでタスク一覧の幅（--task-list-width）を変え、幅に収まらない列を非表示にする。
  * @returns {() => void} 後始末処理
  */
 function initSplitter(root, splitter, maxWidth) {
@@ -119,6 +181,7 @@ function initSplitter(root, splitter, maxWidth) {
         const upper = Math.max(min, Math.min(maxWidth, root.clientWidth - 100));
         const newWidth = Math.min(upper, Math.max(min, startWidth + (e.clientX - startX)));
         root.style.setProperty('--task-list-width', newWidth + 'px');
+        fitColumns(root);
     };
 
     const onUp = (e) => {
