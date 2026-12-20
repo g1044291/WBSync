@@ -14,7 +14,7 @@
 
     <!-- ===== 1. Project ===== -->
     <section>
-        <h3>1 — Project　GetAll / Create / UpdateName</h3>
+        <h3>1 — Project　GetAll / Create / UpdateName / Delete</h3>
         <div class="row">
             <input class="inp" placeholder="プロジェクト名" @bind="_pjName" />
             <DatePicker Value="_pjDate" ValueChanged="d => _pjDate = d" />
@@ -44,6 +44,7 @@
                             else
                             {
                                 <Button Variant="secondary" OnClick="() => StartEditProject(p)">名前変更</Button>
+                                <Button Variant="danger" OnClick="() => OpenDeleteProject(p)">削除</Button>
                             }
                         </td>
                     </tr>
@@ -51,6 +52,13 @@
                 @if (!_projects.Any()) { <tr><td colspan="6" class="empty">データなし</td></tr> }
             </tbody>
         </table>
+        <ConfirmDialog IsOpen="_deletePj is not null"
+                       Title="プロジェクトを削除しますか？"
+                       Message="@($"「{_deletePj?.Name}」を削除しますか？配下のタスク・担当者・実績もすべて削除されます。この操作は元に戻せません。")"
+                       ConfirmText="削除"
+                       CancelText="キャンセル"
+                       OnConfirm="DeleteProject"
+                       OnCancel="() => _deletePj = null" />
     </section>
 
     <!-- ===== 2. Assignee ===== -->

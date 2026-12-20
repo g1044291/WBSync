@@ -91,6 +91,54 @@ public partial class DbDemo
         }
     }
 
+    private Project? _deletePj;
+
+    /// <summary>プロジェクトの削除確認ダイアログを開く。</summary>
+    /// <param name="p">削除対象のプロジェクト。</param>
+    private void OpenDeleteProject(Project p)
+    {
+        _pjStatus = null;
+        _deletePj = p;
+    }
+
+    /// <summary>削除確認ダイアログで確定したプロジェクトを削除し、他セクションの選択状態も更新する。</summary>
+    private async Task DeleteProject()
+    {
+        if (_deletePj is not { } target) return;
+        _deletePj = null;
+
+        try
+        {
+            await ProjectRepo.DeleteAsync(target.Id);
+        }
+        catch (Exception ex)
+        {
+            _pjStatus = StatusMessage.Error($"エラーが発生しました: {ex.InnerException?.Message ?? ex.Message}");
+            return;
+        }
+
+        if (_editPjId == target.Id) _editPjId = null;
+        _projects = await ProjectRepo.GetAllAsync();
+
+        // 削除したプロジェクトを選択していたセクションは選択を解除する（配下データは連鎖削除済み）
+        if (_asgPjId == target.Id)
+        {
+            _asgPjId = 0;
+            await LoadAssignees();
+        }
+        if (_taskPjId == target.Id)
+        {
+            _taskPjId = 0;
+            await LoadTasks();
+        }
+        if (_allAssignees.Any(a => a.Id == _ahAssigneeId && a.ProjectId == target.Id))
+        {
+            _ahAssigneeId = 0;
+            await LoadAssigneeHolidays();
+        }
+        await RefreshAllAssignees();
+    }
+
     // ========== 2. Assignee ==========
     private int _asgPjId;
     private List<Assignee> _assignees = [];
