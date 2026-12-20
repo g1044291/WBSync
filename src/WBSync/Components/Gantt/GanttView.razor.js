@@ -7,10 +7,17 @@ const NAME_COL_MIN_WIDTH = 120;
 const ASSIGNEE_COL_MIN_WIDTH = 72;
 
 /**
- * タスク一覧が狭いときに非表示にする列（非表示にする順）。広げ直したときは逆順に再表示する。
- * 非表示にした列数を GanttView のルート要素の data-hidden-cols に設定し、CSS で列を隠す。
+ * タスク一覧が狭いときに非表示にする列（非表示にする順）。1段階ごとに、その段階の列をまとめて非表示にする
+ * （開始日と終了日は同時）。広げ直したときは逆順に再表示する。
+ * 非表示にした段階数を GanttView のルート要素の data-hide-step に設定し、CSS で列を隠す。
  */
-const HIDE_ORDER = ['col-progress', 'col-status', 'col-end', 'col-start', 'col-workdays', 'col-assignee'];
+const HIDE_STEPS = [
+    ['col-progress'],
+    ['col-workdays'],
+    ['col-status'],
+    ['col-start', 'col-end'],
+    ['col-assignee'],
+];
 
 /** タスクバー内のラベルの左右の余白とタスク名・進捗率の間隔（px）。CSS の .task-bar-label / .task-bar-percent と一致させる。 */
 const BAR_LABEL_PADDING = 8;
@@ -87,18 +94,18 @@ function measureAssigneeColumn(root) {
 
 /** 指定の列が、タスク一覧の幅が足りないため非表示になっているか。 */
 function isColumnHidden(root, columnClass) {
-    return HIDE_ORDER.indexOf(columnClass) < getHiddenColumnCount(root);
+    return HIDE_STEPS.findIndex(step => step.includes(columnClass)) < getHideStep(root);
 }
 
-/** 非表示にしている列数。 */
-function getHiddenColumnCount(root) {
-    return parseInt(root.dataset.hiddenCols ?? '0', 10) || 0;
+/** 非表示にしている段階数（HIDE_STEPS の先頭から何段階分の列を隠しているか）。 */
+function getHideStep(root) {
+    return parseInt(root.dataset.hideStep ?? '0', 10) || 0;
 }
 
 /**
- * タスク一覧の幅に、表示中の全列＋タスク名列の最小幅が収まるよう、HIDE_ORDER の順に列を非表示にする
+ * タスク一覧の幅に、表示中の全列＋タスク名列の最小幅が収まるよう、HIDE_STEPS の順に列を非表示にする
  * （幅が足りていれば逆順に再表示する）。ヘッダー行と各タスク行の列は CSS で同時に隠す。
- * @returns {boolean} 非表示にする列数が変わったか
+ * @returns {boolean} 非表示にする段階数が変わったか
  */
 function updateHiddenColumns(root) {
     const corner = root.querySelector('.gantt-corner');
@@ -107,20 +114,21 @@ function updateHiddenColumns(root) {
     const available = getTaskListWidth(root) - border - NAME_COL_MIN_WIDTH;
 
     // 非表示の列も幅を知る必要があるため、offsetWidth ではなく計算済みスタイルの幅（border-box）を使う
-    const widths = HIDE_ORDER.map(cls => {
+    const columnWidth = (cls) => {
         const el = corner.querySelector('.' + cls);
         return el ? parseFloat(getComputedStyle(el).width) || 0 : 0;
-    });
+    };
+    const widths = HIDE_STEPS.map(step => step.reduce((sum, cls) => sum + columnWidth(cls), 0));
     let total = widths.reduce((sum, w) => sum + w, 0);
-    let hidden = 0;
+    let step = 0;
     // 小数の丸め誤差で境界の列が点滅しないよう 0.5px の余裕を持たせる
-    while (hidden < widths.length && total > available + 0.5) {
-        total -= widths[hidden];
-        hidden++;
+    while (step < widths.length && total > available + 0.5) {
+        total -= widths[step];
+        step++;
     }
 
-    if (hidden === getHiddenColumnCount(root)) return false;
-    root.dataset.hiddenCols = String(hidden);
+    if (step === getHideStep(root)) return false;
+    root.dataset.hideStep = String(step);
     return true;
 }
 

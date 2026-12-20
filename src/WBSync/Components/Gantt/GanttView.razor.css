@@ -152,8 +152,8 @@
  * タスク名列はタスク一覧の幅から他の列の幅（担当者 + 44 + 76 + 76 + 80 + 52）を引いた残りを使う。最小幅 120px。
  * 担当者列は最も長い担当者名が収まる幅（最小 72px、JS が --assignee-col-width を更新）。
  * スプリッターの最小幅は、タスク名列の最小幅 120 + 境界線 2 = 122px。
- * 表示中の列がタスク一覧の幅に収まらない場合、JS がルート要素の data-hidden-cols に非表示にする列数を設定し、
- * 右側の列から（進捗率 → ステータス → 終了日 → 開始日 → 工数 → 担当者）非表示にする（下の「列の非表示」）。
+ * 表示中の列がタスク一覧の幅に収まらない場合、JS がルート要素の data-hide-step に非表示の段階数を設定し、
+ * 進捗率 → 工数 → ステータス → 開始日・終了日（同時）→ 担当者 の順に非表示にする（下の「列の非表示」）。
  */
 .gantt-view ::deep .col {
     box-sizing: border-box;
@@ -183,27 +183,25 @@
 .gantt-view ::deep .col-progress  { width: 52px; flex: none; justify-content: center; }
 
 /*
- * 列の非表示：data-hidden-cols（JS が設定する非表示の列数）に応じて、ヘッダー行と各タスク行の同じ列を隠す。
- * 非表示にする順序は JS の HIDE_ORDER と一致させる。
+ * 列の非表示：data-hide-step（JS が設定する非表示の段階数）に応じて、ヘッダー行と各タスク行の同じ列を隠す。
+ * 段階と隠す列は JS の HIDE_STEPS と一致させる：
+ *   1 進捗率 / 2 ＋工数 / 3 ＋ステータス / 4 ＋開始日・終了日 / 5 ＋担当者
  */
-.gantt-view:is([data-hidden-cols="1"], [data-hidden-cols="2"], [data-hidden-cols="3"],
-               [data-hidden-cols="4"], [data-hidden-cols="5"], [data-hidden-cols="6"]) ::deep .col-progress,
-.gantt-view:is([data-hidden-cols="2"], [data-hidden-cols="3"],
-               [data-hidden-cols="4"], [data-hidden-cols="5"], [data-hidden-cols="6"]) ::deep .col-status,
-.gantt-view:is([data-hidden-cols="3"], [data-hidden-cols="4"], [data-hidden-cols="5"], [data-hidden-cols="6"]) ::deep .col-end,
-.gantt-view:is([data-hidden-cols="4"], [data-hidden-cols="5"], [data-hidden-cols="6"]) ::deep .col-start,
-.gantt-view:is([data-hidden-cols="5"], [data-hidden-cols="6"]) ::deep .col-workdays,
-.gantt-view[data-hidden-cols="6"] ::deep .col-assignee {
+.gantt-view:is([data-hide-step="1"], [data-hide-step="2"], [data-hide-step="3"],
+               [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-progress,
+.gantt-view:is([data-hide-step="2"], [data-hide-step="3"],
+               [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-workdays,
+.gantt-view:is([data-hide-step="3"], [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-status,
+.gantt-view:is([data-hide-step="4"], [data-hide-step="5"]) ::deep :is(.col-start, .col-end),
+.gantt-view[data-hide-step="5"] ::deep .col-assignee {
     display: none;
 }
 
 /* 表示中の最後の列は、タスク一覧の境界線と重ならないよう右の区切り線を消す */
-.gantt-view[data-hidden-cols="1"] ::deep .col-status,
-.gantt-view[data-hidden-cols="2"] ::deep .col-end,
-.gantt-view[data-hidden-cols="3"] ::deep .col-start,
-.gantt-view[data-hidden-cols="4"] ::deep .col-workdays,
-.gantt-view[data-hidden-cols="5"] ::deep .col-assignee,
-.gantt-view[data-hidden-cols="6"] ::deep .col-name {
+.gantt-view:is([data-hide-step="1"], [data-hide-step="2"]) ::deep .col-status,
+.gantt-view[data-hide-step="3"] ::deep .col-end,
+.gantt-view[data-hide-step="4"] ::deep .col-assignee,
+.gantt-view[data-hide-step="5"] ::deep .col-name {
     border-right: none;
 }
 
