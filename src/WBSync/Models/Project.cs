@@ -47,4 +47,7 @@ public class Project
 
     /// <summary>このプロジェクトに属するタグのコレクション。</summary>
     public ICollection<Tag> Tags { get; set; } = [];
+
+    /// <summary>このプロジェクトに属するマイルストーンのコレクション。</summary>
+    public ICollection<Milestone> Milestones { get; set; } = [];
 }

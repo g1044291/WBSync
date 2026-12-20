@@ -74,8 +74,19 @@ public partial class GanttView : IAsyncDisposable
     /// </summary>
     [Parameter] public EventCallback<int[]> OnSortOrderChanged { get; set; }
 
+    /// <summary>
+    /// タイムラインに表示するマイルストーン。<see langword="null"/> または空の場合は、
+    /// 時間軸ヘッダーのマイルストーン段を表示しない。
+    /// </summary>
+    [Parameter] public IReadOnlyList<Milestone>? Milestones { get; set; }
+
     /// <summary>時間軸ヘッダー上段のセル一覧。<see cref="Columns"/> と <see cref="Scale"/> から構築する。</summary>
     private List<ChartHeaderGroup> HeaderGroups { get; set; } = [];
+
+    /// <summary>
+    /// 描画するマイルストーンの一覧（日付順）。<see cref="Milestones"/> のうちタイムラインの範囲内のものから構築する。
+    /// </summary>
+    private List<MilestoneMark> MilestoneMarks { get; set; } = [];
 
     private ElementReference _rootElement;
     private ElementReference _scrollElement;
@@ -87,10 +98,11 @@ public partial class GanttView : IAsyncDisposable
 
     #region Lifecycle
 
-    /// <summary>パラメーターの変更に合わせて時間軸ヘッダー上段のセル一覧を作り直す。</summary>
+    /// <summary>パラメーターの変更に合わせて時間軸ヘッダー上段のセル一覧とマイルストーンの表示位置を作り直す。</summary>
     protected override void OnParametersSet()
     {
         HeaderGroups = GanttChartLayoutHelper.BuildHeaderGroups(Scale, Columns);
+        MilestoneMarks = BuildMilestoneMarks();
     }
 
     /// <summary>
@@ -160,6 +172,33 @@ public partial class GanttView : IAsyncDisposable
     /// <returns>非同期処理のタスク。</returns>
     [JSInvokable]
     public Task NotifySortOrderChanged(int[] taskIds) => OnSortOrderChanged.InvokeAsync(taskIds);
+
+    #endregion
+
+    #region マイルストーン
+
+    /// <summary>
+    /// <see cref="Milestones"/> から描画するマイルストーンの一覧を構築する。
+    /// 位置はマイルストーンの日付の中央とし、タイムラインの範囲外（左端より前・右端より後）のものは含めない。
+    /// </summary>
+    /// <returns>描画するマイルストーンの一覧（日付順）。マイルストーンがない場合は空。</returns>
+    private List<MilestoneMark> BuildMilestoneMarks()
+    {
+        if (Milestones is not { Count: > 0 } || Columns.Count == 0) return [];
+
+        var timelineWidth = Columns.Count * GanttChartLayoutHelper.GetColumnWidth(Scale);
+        var marks = new List<MilestoneMark>();
+        foreach (var milestone in Milestones.OrderBy(m => m.Date))
+        {
+            var left = GanttChartLayoutHelper.GetDateCenterOffset(Scale, ChartStart, milestone.Date);
+            if (left < 0 || left > timelineWidth) continue;
+            marks.Add(new MilestoneMark(
+                milestone,
+                FormattableString.Invariant($"left:{left:F1}px"),
+                $"{milestone.Date:yyyy/MM/dd} {milestone.Name}"));
+        }
+        return marks;
+    }
 
     #endregion
 

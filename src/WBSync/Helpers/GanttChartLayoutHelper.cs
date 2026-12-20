@@ -239,6 +239,17 @@ internal static class GanttChartLayoutHelper
         return FormattableString.Invariant($"left:{left:F1}px;width:{width:F1}px");
     }
 
+    /// <summary>
+    /// 指定日の1日分の幅の中央の、チャート左端からのピクセルオフセットを返す。
+    /// マイルストーンの縦線・◆マークの位置に使う（どのスケールでもその日の中央に置く）。
+    /// </summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="chartStart">チャート表示開始日。</param>
+    /// <param name="date">対象日付。</param>
+    /// <returns>その日の中央のピクセルオフセット。</returns>
+    internal static double GetDateCenterOffset(ChartScale scale, DateOnly chartStart, DateOnly date)
+        => (GetPixelOffset(scale, chartStart, date) + GetPixelOffset(scale, chartStart, date.AddDays(1))) / 2;
+
     /// <summary>指定日を含む週の月曜日を返す。</summary>
     /// <param name="date">起点の日付。</param>
     internal static DateOnly GetWeekStart(DateOnly date)

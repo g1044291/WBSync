@@ -1,0 +1,118 @@
+.note {
+    font-size: 13px;
+    color: #6b7280;
+    margin: 0 0 16px;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.edit-form {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* 一覧の行内で編集するときは、一覧の枠に合わせて角丸・外側の余白をなくす */
+.edit-form-inline {
+    border-width: 0 0 1px;
+    border-radius: 0;
+    margin-bottom: 0;
+}
+
+.edit-form-fields {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.edit-form-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.name-input {
+    padding: 6px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: 14px;
+    flex: 1;
+    min-width: 140px;
+}
+
+.name-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+
+.error-message {
+    font-size: 13px;
+    color: #ef4444;
+    margin: 0 0 8px;
+}
+
+.milestone-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.milestone-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.milestone-row:last-child {
+    border-bottom: none;
+}
+
+/* ガントチャートのマイルストーンの色（GanttView.razor.css の --gantt-milestone）と揃える */
+.milestone-mark {
+    font-size: 12px;
+    color: #e11d48;
+}
+
+.milestone-date {
+    font-size: 13px;
+    color: #374151;
+    min-width: 88px;
+    font-variant-numeric: tabular-nums;
+}
+
+.milestone-name {
+    font-size: 14px;
+    color: #111827;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.empty-message {
+    font-size: 14px;
+    color: #9ca3af;
+    text-align: center;
+    padding: 20px;
+    margin: 0;
+}

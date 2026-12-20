@@ -178,6 +178,49 @@ namespace WBSync.Migrations
                     b.ToTable("global_holidays");
                 });
 
+            modelBuilder.Entity("WBSync.Models.Milestone", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("DATETIME('now', 'localtime')");
+
+                    b.Property<string>("Date")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("UpdatedAt")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("DATETIME('now', 'localtime')");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("idx_milestones_project_id");
+
+                    b.ToTable("milestones");
+                });
+
             modelBuilder.Entity("WBSync.Models.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -457,6 +500,17 @@ namespace WBSync.Migrations
                     b.Navigation("GlobalAssignee");
                 });
 
+            modelBuilder.Entity("WBSync.Models.Milestone", b =>
+                {
+                    b.HasOne("WBSync.Models.Project", "Project")
+                        .WithMany("Milestones")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("WBSync.Models.Tag", b =>
                 {
                     b.HasOne("WBSync.Models.Project", "Project")
@@ -556,6 +610,8 @@ namespace WBSync.Migrations
             modelBuilder.Entity("WBSync.Models.Project", b =>
                 {
                     b.Navigation("Assignees");
+
+                    b.Navigation("Milestones");
 
                     b.Navigation("Tags");
 

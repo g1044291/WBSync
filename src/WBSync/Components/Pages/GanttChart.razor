@@ -6,6 +6,7 @@
 @inject IAssigneeHolidayRepository AssigneeHolidayRepo
 @inject IScheduleService ScheduleService
 @inject ITagRepository TagRepo
+@inject IMilestoneRepository MilestoneRepo
 @inject NavigationManager Nav
 
 <div class="gantt-page">
@@ -41,6 +42,7 @@
             <button class="menu-item" @onclick="HandleMenuDashboard">ダッシュボード</button>
             <button class="menu-item" @onclick="HandleMenuEffort">工数管理</button>
             <button class="menu-item" @onclick="HandleMenuAssignees">担当者設定</button>
+            <button class="menu-item" @onclick="HandleMenuMilestones">マイルストーン</button>
             @if (_projectStatus == ProjectStatus.Completed)
             {
                 <button class="menu-item" @onclick="HandleMenuChangeStatus">プロジェクトを再開する</button>
@@ -71,6 +73,7 @@
                    ShowWarnings="true"
                    WarningTaskIds="_warningTaskIds"
                    AssigneeHolidays="_assigneeHolidays"
+                   Milestones="_milestones"
                    Editable="true"
                    OnRowDoubleClick="OnTaskRowDoubleClick"
                    OnRowContextMenu="ShowContextMenu"
@@ -121,3 +124,8 @@
                OnClose="HandleTaskModalClose"
                OnSaved="HandleTaskSaved"
                OnDeleted="HandleTaskDeleted" />
+
+<MilestoneSettingsModal IsOpen="_isMilestoneModalOpen"
+                        ProjectId="ProjectId"
+                        OnClose="() => _isMilestoneModalOpen = false"
+                        OnChanged="HandleMilestonesChanged" />

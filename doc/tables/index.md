@@ -33,6 +33,7 @@ resource: ../../src/WBSync/Data/AppDbContext.cs
 | [work_logs](work_logs.md) | タスクへの日々の作業実績 |
 | [tags](tags.md) | タスクに付与するタグ（プロジェクト単位） |
 | [task_tags](task_tags.md) | タスクとタグの中間テーブル |
+| [milestones](milestones.md) | プロジェクトのマイルストーン（期間を持たない節目の日付） |
 
 ## ER図
 
@@ -51,6 +52,7 @@ erDiagram
     projects ||--o{ tags : "has"
     tasks    ||--o{ task_tags : "tagged with"
     tags     ||--o{ task_tags : "attached to"
+    projects ||--o{ milestones : "has"
 ```
 
 ## アプリケーション実装メモ

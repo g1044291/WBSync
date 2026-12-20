@@ -1,0 +1,78 @@
+@inject IMilestoneRepository MilestoneRepo
+
+<Modal IsOpen="IsOpen" Title="マイルストーン" OnClose="HandleClose">
+    <ChildContent>
+        <p class="note">リリース日・レビュー日などの節目の日付を登録すると、ガントチャートに◆マークで表示されます。タスクのスケジュールには影響しません。</p>
+
+        <div class="section-header">
+            <span class="section-title">マイルストーン一覧</span>
+            @if (_editingId is null)
+            {
+                <Button Variant="primary" OnClick="StartAdding">＋ 追加</Button>
+            }
+        </div>
+
+        @if (_editingId == NewId)
+        {
+            <div class="edit-form">
+                <div class="edit-form-fields">
+                    <DatePicker Value="_editDate" ValueChanged="d => _editDate = d" />
+                    <input class="name-input" type="text" placeholder="マイルストーン名（例：リリース）" @bind="_editName" />
+                </div>
+                <div class="edit-form-actions">
+                    <Button Variant="secondary" OnClick="CancelEditing">取消</Button>
+                    <Button Variant="primary" OnClick="SaveEditing" Disabled="_disableSave">保存</Button>
+                </div>
+            </div>
+        }
+
+        @if (_status is { } status)
+        {
+            <p class="error-message">@status.Message</p>
+        }
+
+        <div class="milestone-list">
+            @foreach (var m in _milestones)
+            {
+                @if (_editingId == m.Id)
+                {
+                    <div class="edit-form edit-form-inline">
+                        <div class="edit-form-fields">
+                            <DatePicker Value="_editDate" ValueChanged="d => _editDate = d" />
+                            <input class="name-input" type="text" placeholder="マイルストーン名" @bind="_editName" />
+                        </div>
+                        <div class="edit-form-actions">
+                            <Button Variant="secondary" OnClick="CancelEditing">取消</Button>
+                            <Button Variant="primary" OnClick="SaveEditing" Disabled="_disableSave">保存</Button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="milestone-row">
+                        <span class="milestone-mark">◆</span>
+                        <span class="milestone-date">@FormatDate(m.Date)</span>
+                        <span class="milestone-name">@m.Name</span>
+                        @if (_editingId is null)
+                        {
+                            <Button Variant="secondary" OnClick="() => StartEditing(m)">編集</Button>
+                            <Button Variant="danger" OnClick="() => ShowDeleteConfirm(m)">削除</Button>
+                        }
+                    </div>
+                }
+            }
+            @if (_milestones.Count == 0)
+            {
+                <p class="empty-message">登録されたマイルストーンはありません</p>
+            }
+        </div>
+    </ChildContent>
+</Modal>
+
+<ConfirmDialog IsOpen="_deleteTarget is not null"
+               Title="マイルストーンを削除しますか？"
+               Message="@($"「{_deleteTarget?.Name}」を削除します。この操作は元に戻せません。")"
+               ConfirmText="削除"
+               CancelText="キャンセル"
+               OnConfirm="HandleDeleteConfirm"
+               OnCancel="() => _deleteTarget = null" />

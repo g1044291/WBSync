@@ -34,9 +34,13 @@ public partial class GanttChart
     private Tag? _filterTag;
     private StatusMessage? _pageStatus;
     private bool _menuOpen;
+    /// <summary>プロジェクトのマイルストーン（日付順）。タイムラインに◆マークと縦線で表示する。</summary>
+    private List<Milestone> _milestones = [];
 
     #region モーダル状態
 
+    /// <summary>マイルストーン管理モーダルを表示中か。</summary>
+    private bool _isMilestoneModalOpen;
     private bool _isTaskModalOpen;
     private WbsTask? _taskModalTask;
     private int? _taskModalParentId;
@@ -93,6 +97,7 @@ public partial class GanttChart
 
         await LoadAssigneeHolidaysAsync();
         _warningTaskIds = await ScheduleService.GetOverlappingTaskIdsAsync(ProjectId);
+        _milestones = await MilestoneRepo.GetByProjectAsync(ProjectId);
 
         CalculateChartPeriod();
         _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
@@ -114,15 +119,22 @@ public partial class GanttChart
 
     #region Chart period
 
-    /// <summary>チャートの表示期間をタスクの開始日・終了日から算出する。</summary>
+    /// <summary>
+    /// チャートの表示期間をプロジェクト開始日・タスクの終了日・マイルストーンの日付から算出する。
+    /// 開始はプロジェクト開始日（それより前のマイルストーンがあればその日）、
+    /// 終了は最後のタスク終了日とマイルストーンの日付のうち遅いほうの30日後とする。
+    /// </summary>
     private void CalculateChartPeriod()
     {
         _chartStart = _projectStartDate;
+        if (_milestones.Count > 0 && _milestones.Min(m => m.Date) < _chartStart)
+            _chartStart = _milestones.Min(m => m.Date);
 
         var endDates = TaskTreeHelper.GetAllLeafNodes(_taskRoots)
             .Select(n => n.Task.EndDate)
             .Where(d => d.HasValue)
             .Select(d => d!.Value)
+            .Concat(_milestones.Select(m => m.Date))
             .ToList();
 
         var lastEndDate = endDates.Count > 0 ? endDates.Max() : _chartStart;
@@ -263,6 +275,25 @@ public partial class GanttChart
     {
         _menuOpen = false;
         GoToAssignees();
+    }
+
+    /// <summary>メニューからマイルストーン管理モーダルを開く。</summary>
+    private void HandleMenuMilestones()
+    {
+        _menuOpen = false;
+        _isMilestoneModalOpen = true;
+    }
+
+    /// <summary>
+    /// マイルストーンが追加・編集・削除されたとき、表示中のマイルストーンを差し替え、チャートの表示期間と列を作り直す。
+    /// タスクのスケジュールは再計算しない。
+    /// </summary>
+    /// <param name="milestones">最新のマイルストーン一覧（日付順）。</param>
+    private void HandleMilestonesChanged(List<Milestone> milestones)
+    {
+        _milestones = milestones;
+        CalculateChartPeriod();
+        _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
     }
 
     /// <summary>メニューからプロジェクトの完了／再開の確認ダイアログを表示する。</summary>
