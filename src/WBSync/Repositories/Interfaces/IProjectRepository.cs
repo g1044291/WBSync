@@ -21,6 +21,11 @@ public interface IProjectRepository
     /// <returns>更新後のプロジェクト。</returns>
     Task<Project> UpdateNameAsync(int projectId, string name);
 
+    /// <summary>プロジェクトを削除する。</summary>
+    /// <param name="projectId">プロジェクトID。</param>
+    /// <remarks>配下の担当者・タスク・タグ・実績などは DB の ON DELETE CASCADE により連鎖削除される。</remarks>
+    Task DeleteAsync(int projectId);
+
     /// <summary>プロジェクトのステータスを変更する。</summary>
     /// <param name="projectId">プロジェクトID。</param>
     /// <param name="status">変更後のステータス。</param>
