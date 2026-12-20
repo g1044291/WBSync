@@ -74,6 +74,9 @@ public partial class GanttView : IAsyncDisposable
     /// </summary>
     [Parameter] public EventCallback<int[]> OnSortOrderChanged { get; set; }
 
+    /// <summary>時間軸ヘッダー上段のセル一覧。<see cref="Columns"/> と <see cref="Scale"/> から構築する。</summary>
+    private List<ChartHeaderGroup> HeaderGroups { get; set; } = [];
+
     private ElementReference _rootElement;
     private ElementReference _scrollElement;
     private ElementReference _rowsElement;
@@ -83,6 +86,12 @@ public partial class GanttView : IAsyncDisposable
     private DotNetObjectReference<GanttView>? _dotNetRef;
 
     #region Lifecycle
+
+    /// <summary>パラメーターの変更に合わせて時間軸ヘッダー上段のセル一覧を作り直す。</summary>
+    protected override void OnParametersSet()
+    {
+        HeaderGroups = GanttChartLayoutHelper.BuildHeaderGroups(Scale, Columns);
+    }
 
     /// <summary>
     /// 初回描画後に JS モジュールを読み込み、スプリッター・横スクロールバー・並び替えを初期化して今日の列へスクロールする。
@@ -159,7 +168,9 @@ public partial class GanttView : IAsyncDisposable
     /// <summary>ヘッダーのタイムライン列に適用する CSS クラス名を返す。</summary>
     /// <param name="col">対象チャート列。</param>
     /// <returns>CSS クラス名。該当なしの場合は空文字。</returns>
-    private string GetColumnClass(ChartColumn col) => GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today);
+    private string GetColumnClass(ChartColumn col)
+        => GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today)
+           + (GanttChartLayoutHelper.IsHeaderGroupStart(Scale, col) ? " col-group-start" : "");
 
     /// <summary>タスク行に表示する担当者名を返す。</summary>
     /// <param name="node">対象タスクノード。</param>

@@ -57,7 +57,7 @@
     <div class="gantt-timeline">
         @foreach (var col in Columns)
         {
-            <div class="gantt-col-cell @GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today, PersonalHolidays)"></div>
+            <div class="gantt-col-cell @GetColumnClass(col)"></div>
         }
         @if (GanttChartLayoutHelper.GetBarStyle(Scale, ChartStart, Node.DisplayStartDate, Node.DisplayEndDate) is { } barStyle)
         {
@@ -68,7 +68,11 @@
             else
             {
                 <div class="task-bar task-bar-leaf" style="@barStyle">
-                    <div class="task-bar-progress" style="width:@(Node.Task.Progress)%"></div>
+                    <div class="task-bar-fill">
+                        <div class="task-bar-progress" style="width:@(Node.Task.Progress)%"></div>
+                    </div>
+                    <span class="task-bar-label">@Node.Task.Name</span>
+                    <span class="task-bar-percent">@(Node.Task.Progress)%</span>
                 </div>
             }
         }

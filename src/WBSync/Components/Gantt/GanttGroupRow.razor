@@ -5,7 +5,7 @@
     <div class="gantt-timeline">
         @foreach (var col in Columns)
         {
-            <div class="gantt-col-cell @GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today)"></div>
+            <div class="gantt-col-cell @GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today) @(GanttChartLayoutHelper.IsHeaderGroupStart(Scale, col) ? "col-group-start" : "")"></div>
         }
     </div>
 </div>

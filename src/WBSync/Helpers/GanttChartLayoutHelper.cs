@@ -71,6 +71,66 @@ internal static class GanttChartLayoutHelper
         return cols;
     }
 
+    #region 時間軸ヘッダー
+
+    /// <summary>
+    /// 時間軸ヘッダー上段のセル一覧を構築する。日・週スケールでは列の日付（週は開始日）の年月、
+    /// 月スケールでは年が同じ連続する列を1つのセルにまとめる。
+    /// </summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="columns">タイムラインの列一覧（表示順）。</param>
+    /// <returns>上段のセル一覧（表示順）。列がない場合は空。</returns>
+    internal static List<ChartHeaderGroup> BuildHeaderGroups(ChartScale scale, IReadOnlyList<ChartColumn> columns)
+    {
+        var groups = new List<ChartHeaderGroup>();
+        string? label = null;
+        var count = 0;
+        foreach (var col in columns)
+        {
+            var current = GetHeaderGroupLabel(scale, col.Date);
+            if (current != label)
+            {
+                if (label is not null) groups.Add(new ChartHeaderGroup(label, count));
+                label = current;
+                count = 0;
+            }
+            count++;
+        }
+        if (label is not null) groups.Add(new ChartHeaderGroup(label, count));
+        return groups;
+    }
+
+    /// <summary>時間軸ヘッダー上段のラベルを返す。</summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="date">列の日付（週スケールは週の開始日、月スケールは月初）。</param>
+    /// <returns>日・週スケールは "yyyy年M月"、月スケールは "yyyy年"。</returns>
+    private static string GetHeaderGroupLabel(ChartScale scale, DateOnly date)
+        => scale == ChartScale.Month ? $"{date.Year}年" : $"{date.Year}年{date.Month}月";
+
+    /// <summary>
+    /// 指定列が時間軸ヘッダー上段のセルの先頭列（日・週スケールは月の最初の列、月スケールは1月）かどうかを返す。
+    /// タイムラインのグリッド線を濃くする位置の判定に使う。
+    /// </summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="col">対象チャート列。</param>
+    /// <returns>上段のセルの先頭列なら <see langword="true"/>。</returns>
+    internal static bool IsHeaderGroupStart(ChartScale scale, ChartColumn col) => scale switch
+    {
+        ChartScale.Day => col.Date.Day == 1,
+        ChartScale.Week => col.Date.Day <= 7,
+        ChartScale.Month => col.Date.Month == 1,
+        _ => false
+    };
+
+    /// <summary>時間軸ヘッダー下段のラベルを返す。日スケールは年月を上段に出すため日だけにする。</summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="col">対象チャート列。</param>
+    /// <returns>日スケールは日（"6"）、週・月スケールは列のラベル（"9/7〜9/13"、"9月"）。</returns>
+    internal static string GetColumnHeaderLabel(ChartScale scale, ChartColumn col)
+        => scale == ChartScale.Day ? col.Date.Day.ToString() : col.Label;
+
+    #endregion
+
     /// <summary>指定日のチャート左端からのピクセルオフセットを返す。</summary>
     /// <param name="scale">チャートのスケール。</param>
     /// <param name="chartStart">チャート表示開始日。</param>

@@ -6,6 +6,9 @@ const NAME_COL_MIN_WIDTH = 120;
 /** 担当者列の最小幅（px）。 */
 const ASSIGNEE_COL_MIN_WIDTH = 72;
 
+/** タスクバー内のラベルの左右の余白とタスク名・進捗率の間隔（px）。CSS の .task-bar-label / .task-bar-percent と一致させる。 */
+const BAR_LABEL_PADDING = 8;
+
 /** ルート要素ごとの後始末処理。 */
 const cleanups = new WeakMap();
 
@@ -36,6 +39,7 @@ export function init(root, scroll, rows, splitter, hscroll, dotNetRef, editable,
 export function refresh(root) {
     if (!root) return;
     fitAssigneeColumn(root);
+    fitBarLabels(root);
     root.dispatchEvent(new Event('gantt-refresh'));
 }
 
@@ -52,6 +56,23 @@ function fitAssigneeColumn(root) {
 
     const min = getMinTaskListWidth(root);
     if (getTaskListWidth(root) < min) root.style.setProperty('--task-list-width', min + 'px');
+}
+
+/**
+ * タスクバーの中にタスク名と進捗率が収まるかを判定し、収まらないバーには is-label-outside クラスを付ける
+ * （CSS でタスク名をバーの右外に出し、進捗率を隠す）。
+ */
+function fitBarLabels(root) {
+    const bars = root.querySelectorAll('.task-bar-leaf');
+    // 読み取り（レイアウト計算）をまとめてから書き込み、強制リフローを繰り返さない
+    const results = Array.from(bars, bar => {
+        const label = bar.querySelector('.task-bar-label');
+        const percent = bar.querySelector('.task-bar-percent');
+        if (!label || !percent) return false;
+        const needed = label.scrollWidth + percent.scrollWidth + BAR_LABEL_PADDING * 3;
+        return needed > bar.clientWidth;
+    });
+    bars.forEach((bar, i) => bar.classList.toggle('is-label-outside', results[i]));
 }
 
 /** タスク一覧の現在の幅（px）。 */
