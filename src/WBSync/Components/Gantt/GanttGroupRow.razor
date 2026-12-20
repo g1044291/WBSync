@@ -2,10 +2,10 @@
     <div class="gantt-task-cells">
         <span class="group-row-text">@Item.Text</span>
     </div>
-    <div class="gantt-timeline">
-        @foreach (var col in Columns)
+    <div class="gantt-timeline gantt-row-timeline" style="width: calc(var(--gantt-col-width) * @Columns.Count)">
+        @foreach (var mark in _columnMarks)
         {
-            <div class="gantt-col-cell @GanttChartLayoutHelper.GetColumnCssClass(Scale, col, Today) @(GanttChartLayoutHelper.IsHeaderGroupStart(Scale, col) ? "col-group-start" : "")"></div>
+            <div class="gantt-col-mark @mark.CssClass" style="left: calc(var(--gantt-col-width) * @mark.Index)"></div>
         }
     </div>
 </div>
