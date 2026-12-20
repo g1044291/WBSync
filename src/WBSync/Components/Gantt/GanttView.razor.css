@@ -6,6 +6,7 @@
  *   ヘッダー行（上に固定、左上の角を含む） 3
  *   タスク一覧のセル（左に固定）           2
  *   タスクバー                             1
+ *   マイルストーンの縦線                   1（タスクバーより前に置き、バーの下に描く）
  */
 
 .gantt-view {
@@ -42,6 +43,8 @@
     --gantt-tag-bg: #dbeafe;
     --gantt-tag-border: #bfdbfe;
     --gantt-warn: #f59e0b;
+    --gantt-milestone: #e11d48;               /* マイルストーンの◆マーク・縦線（MilestoneSettingsModal の◆と揃える） */
+    --gantt-milestone-text: #9f1239;          /* マイルストーン名 */
     --gantt-scrollbar-thumb: #cbd5e1;
     --gantt-scrollbar-thumb-hover: #94a3b8;
 
@@ -49,6 +52,7 @@
     --task-list-border: 2px;
     --gantt-header-height: 48px;    /* 時間軸ヘッダー2段分（上段 22px＋下段 26px） */
     --gantt-group-header-height: 22px;
+    --gantt-milestone-header-height: 22px; /* マイルストーンがあるときだけ時間軸ヘッダーの下に足す段 */
     --gantt-row-height: 36px;
     --gantt-group-row-height: 32px;
     --assignee-col-width: 72px;     /* 担当者列の幅。最も長い担当者名が収まるよう JS が更新する */
@@ -59,6 +63,11 @@
     display: flex;
     flex-direction: column;
     background: var(--gantt-bg);
+}
+
+/* マイルストーンがあるときは時間軸ヘッダーを3段（年月・日／週／月・マイルストーン）にする */
+.gantt-view.has-milestones {
+    --gantt-header-height: calc(48px + var(--gantt-milestone-header-height));
 }
 
 /* ===== Scroll area ===== */
@@ -129,7 +138,10 @@
 
 /* タイムラインの1列分の幅（--gantt-col-width）は、スケールに応じて GanttView がインラインスタイルで設定する */
 .gantt-view ::deep .gantt-grid {
+    position: relative;
     min-width: max-content;
+    /* マイルストーンの縦線を、行が少ないときもスクロール領域の下端まで引けるようにする */
+    min-height: 100%;
 }
 
 /* ===== Task list cells（左に固定） ===== */
@@ -565,6 +577,68 @@
     height: 8px;
     border-radius: 1px;
     background: var(--gantt-parent-bar-bg);
+}
+
+/* ===== Milestones ===== */
+
+/* 時間軸ヘッダーの最下段。◆マークと名前を日付の中央に置く。名前が右端からはみ出す分はスクロール幅を広げないよう切る */
+.gantt-view ::deep .gantt-header-milestones {
+    position: relative;
+    flex: none;
+    height: var(--gantt-milestone-header-height);
+    box-sizing: border-box;
+    border-top: 1px solid var(--gantt-border);
+    overflow: clip;
+}
+
+/* ◆マーク（幅 12px）の中央が日付の中央に来るよう左へずらす */
+.gantt-view ::deep .gantt-milestone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    transform: translateX(-6px);
+    white-space: nowrap;
+    cursor: default;
+}
+
+.gantt-view ::deep .gantt-milestone-mark {
+    width: 12px;
+    font-size: 12px;
+    line-height: 1;
+    text-align: center;
+    color: var(--gantt-milestone);
+}
+
+.gantt-view ::deep .gantt-milestone-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gantt-milestone-text);
+}
+
+/*
+ * 行を貫く縦線。タイムラインの左端（タスク一覧の幅）を基準に置き、ヘッダーの下端からグリッドの下端まで引く。
+ * タスク一覧のセル（z-index 2）とヘッダー行（z-index 3）より下、タスクバー（DOM で後ろ）より下に描く。
+ */
+.gantt-view ::deep .gantt-milestone-lines {
+    position: absolute;
+    top: var(--gantt-header-height);
+    bottom: 0;
+    left: var(--task-list-width);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.gantt-view ::deep .gantt-milestone-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 2px dashed var(--gantt-milestone);
+    transform: translateX(-1px);
+    opacity: 0.7;
 }
 
 /* ===== Splitter（スクロール領域の外に重ねて、タスク一覧の境界に置く） ===== */

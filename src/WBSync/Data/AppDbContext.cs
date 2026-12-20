@@ -37,6 +37,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     /// <summary>タスクとタグの中間テーブル。</summary>
     public DbSet<TaskTag> TaskTags => Set<TaskTag>();
 
+    /// <summary>マイルストーンテーブル。</summary>
+    public DbSet<Milestone> Milestones => Set<Milestone>();
+
     /// <summary>
     /// 型ごとの既定の値変換を設定する。
     /// DB の保存形式は従来どおり日付 <c>yyyy-MM-dd</c>、日時 <c>yyyy-MM-dd HH:mm:ss</c> の TEXT に固定する。
@@ -236,6 +239,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
             entity.HasIndex(e => e.TagId)
                   .HasDatabaseName("idx_task_tags_tag_id");
+        });
+
+        modelBuilder.Entity<Milestone>(entity =>
+        {
+            entity.HasOne(e => e.Project)
+                  .WithMany(p => p.Milestones)
+                  .HasForeignKey(e => e.ProjectId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.Property(e => e.CreatedAt)
+                  .HasDefaultValueSql("DATETIME('now', 'localtime')");
+            entity.Property(e => e.UpdatedAt)
+                  .HasDefaultValueSql("DATETIME('now', 'localtime')");
+
+            entity.HasIndex(e => e.ProjectId)
+                  .HasDatabaseName("idx_milestones_project_id");
         });
     }
 

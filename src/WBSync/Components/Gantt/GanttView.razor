@@ -1,4 +1,4 @@
-<div class="gantt-view" @ref="_rootElement">
+<div class="gantt-view @(MilestoneMarks.Count > 0 ? "has-milestones" : "")" @ref="_rootElement">
     <div class="gantt-scroll" @ref="_scrollElement">
         <div class="gantt-grid" style="@GetColumnWidthStyle()">
             <div class="gantt-header-row">
@@ -26,8 +26,29 @@
                             <div class="gantt-col-header @GetColumnClass(col)">@GanttChartLayoutHelper.GetColumnHeaderLabel(Scale, col)</div>
                         }
                     </div>
+                    @if (MilestoneMarks.Count > 0)
+                    {
+                        <div class="gantt-header-milestones">
+                            @foreach (var mark in MilestoneMarks)
+                            {
+                                <div class="gantt-milestone" style="@mark.LeftStyle" title="@mark.Tooltip">
+                                    <span class="gantt-milestone-mark">◆</span>
+                                    <span class="gantt-milestone-name">@mark.Milestone.Name</span>
+                                </div>
+                            }
+                        </div>
+                    }
                 </div>
             </div>
+            @if (MilestoneMarks.Count > 0)
+            {
+                <div class="gantt-milestone-lines">
+                    @foreach (var mark in MilestoneMarks)
+                    {
+                        <div class="gantt-milestone-line" style="@mark.LeftStyle"></div>
+                    }
+                </div>
+            }
             <div class="gantt-rows" @ref="_rowsElement">
                 @foreach (var row in Rows)
                 {
