@@ -36,6 +36,21 @@ public class ProjectRepository(AppDbContext db) : IProjectRepository
         }
     }
 
+    /// <summary>プロジェクト名を変更する。</summary>
+    /// <param name="projectId">プロジェクトID。</param>
+    /// <param name="name">変更後のプロジェクト名。入力チェック（空欄不可・前後空白の除去）は呼び出し側で行う。</param>
+    /// <returns>更新後のプロジェクト。</returns>
+    public async Task<Project> UpdateNameAsync(int projectId, string name)
+    {
+        var project = await db.Projects.FindAsync(projectId)
+            ?? throw new InvalidOperationException($"プロジェクトが見つかりません（ID: {projectId}）");
+
+        project.Name = name;
+        project.UpdatedAt = DateTimeHelper.Now();
+        await SaveOrRevertAsync(project);
+        return project;
+    }
+
     /// <summary>プロジェクトのステータスを変更する。</summary>
     /// <param name="projectId">プロジェクトID。</param>
     /// <param name="status">変更後のステータス。</param>
