@@ -31,6 +31,9 @@ const BAR_AVATAR_MIN_WIDTH = 28;
 /** 最後の scroll イベントから、スクロールが止まったとみなすまでの時間（ms）。 */
 const SCROLL_END_DELAY = 150;
 
+/** タスク名だけの表示にしている間の、ルート要素ごとの切り替え前のタスク一覧の幅（px）。通常の表示の間は持たない。 */
+const widthsBeforeNameOnly = new WeakMap();
+
 /** ルート要素ごとの後始末処理。 */
 const cleanups = new WeakMap();
 
@@ -72,6 +75,28 @@ export function refresh(root) {
 }
 
 /**
+ * タスク一覧を、タスク名だけの表示と通常の表示とで切り替える。
+ * タスク名だけにするときは、タスク名列の幅を変えず、隠した列の分だけタスク一覧を狭める。
+ * 通常の表示に戻すときは、切り替え前の幅に戻す（その間にスプリッターで変えた幅は引き継がない）。
+ * @param {HTMLElement} root GanttView のルート要素
+ * @param {boolean} nameOnly タスク名だけの表示にするか
+ */
+export function setNameOnly(root, nameOnly) {
+    if (!root || nameOnly === widthsBeforeNameOnly.has(root)) return;
+    let width;
+    if (nameOnly) {
+        const nameWidth = root.querySelector('.gantt-corner .col-name').getBoundingClientRect().width;
+        widthsBeforeNameOnly.set(root, getTaskListWidth(root));
+        width = nameWidth + getTaskListBorderWidth(root);
+    } else {
+        width = widthsBeforeNameOnly.get(root);
+        widthsBeforeNameOnly.delete(root);
+    }
+    root.style.setProperty('--task-list-width', width + 'px');
+    fitColumns(root);
+}
+
+/**
  * 担当者列の幅を、表示中の担当者名のうち最も長いものが収まる幅にし（最小 72px）、
  * タスク一覧の幅に収まらない列を非表示にする。
  */
@@ -103,7 +128,7 @@ function measureAssigneeColumn(root) {
     root.style.setProperty('--assignee-col-width', width + 'px');
 }
 
-/** 指定の列が、タスク一覧の幅が足りないため非表示になっているか。 */
+/** 指定の列が非表示になっているか。 */
 function isColumnHidden(root, columnClass) {
     return HIDE_STEPS.findIndex(step => step.includes(columnClass)) < getHideStep(root);
 }
@@ -115,14 +140,14 @@ function getHideStep(root) {
 
 /**
  * タスク一覧の幅に、表示中の全列＋タスク名列の最小幅が収まるよう、HIDE_STEPS の順に列を非表示にする
- * （幅が足りていれば逆順に再表示する）。ヘッダー行と各タスク行の列は CSS で同時に隠す。
+ * （幅が足りていれば逆順に再表示する）。タスク名だけの表示にしている間は、幅によらずすべて非表示にする。
+ * ヘッダー行と各タスク行の列は CSS で同時に隠す。
  * @returns {boolean} 非表示にする段階数が変わったか
  */
 function updateHiddenColumns(root) {
     const corner = root.querySelector('.gantt-corner');
     if (!corner) return false;
-    const border = parseFloat(getComputedStyle(corner).borderRightWidth) || 0;
-    const available = getTaskListWidth(root) - border - NAME_COL_MIN_WIDTH;
+    const available = getTaskListWidth(root) - getTaskListBorderWidth(root) - NAME_COL_MIN_WIDTH;
 
     // 非表示の列も幅を知る必要があるため、offsetWidth ではなく計算済みスタイルの幅（border-box）を使う
     const columnWidth = (cls) => {
@@ -137,6 +162,7 @@ function updateHiddenColumns(root) {
         total -= widths[step];
         step++;
     }
+    if (widthsBeforeNameOnly.has(root)) step = HIDE_STEPS.length;
 
     if (step === getHideStep(root)) return false;
     root.dataset.hideStep = String(step);
@@ -242,14 +268,17 @@ function getTaskListWidth(root) {
     return parseFloat(getComputedStyle(root).getPropertyValue('--task-list-width')) || 0;
 }
 
+/** タスク一覧の右の境界線の幅（px）。 */
+function getTaskListBorderWidth(root) {
+    const corner = root.querySelector('.gantt-corner');
+    return corner ? parseFloat(getComputedStyle(corner).borderRightWidth) || 0 : 0;
+}
+
 /**
  * タスク一覧の最小幅（px）。タスク名列の最小幅＋境界線（タスク名列以外の列はすべて非表示にできるため含めない）。
  */
 function getMinTaskListWidth(root) {
-    const corner = root.querySelector('.gantt-corner');
-    if (!corner) return 0;
-    const border = parseFloat(getComputedStyle(corner).borderRightWidth) || 0;
-    return Math.ceil(NAME_COL_MIN_WIDTH + border);
+    return Math.ceil(NAME_COL_MIN_WIDTH + getTaskListBorderWidth(root));
 }
 
 /**
