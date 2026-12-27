@@ -20,18 +20,6 @@ resource: ../../src/WBSync/Models/AssigneeHoliday.cs
 * `assignee_id` → `assignees.id` ON DELETE CASCADE（担当者削除時に個人休日も削除）
 * UNIQUE(`assignee_id`, `date`)（同一担当者の同日重複を禁止）
 
-## DDL
-
-```sql
-CREATE TABLE IF NOT EXISTS assignee_holidays (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    assignee_id INTEGER NOT NULL REFERENCES assignees(id) ON DELETE CASCADE,
-    date        TEXT    NOT NULL,
-    memo        TEXT,
-    UNIQUE (assignee_id, date)
-);
-```
-
 ## インデックス
 
 | インデックス名 | カラム | 用途 |
@@ -48,4 +36,4 @@ CREATE TABLE IF NOT EXISTS assignee_holidays (
 * 合算対象: [global_assignee_holidays](global_assignee_holidays.md)
 * 要件: [../requirements/holiday-settings.md](../requirements/holiday-settings.md), [../requirements/assignee-management.md](../requirements/assignee-management.md)
 * 画面: [担当者詳細](../screens/assignee-detail.md)
-* DDL・ER図: [index.md](index.md)
+* テーブル一覧・ER図: [index.md](index.md)

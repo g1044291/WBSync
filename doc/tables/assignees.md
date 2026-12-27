@@ -24,21 +24,6 @@ resource: ../../src/WBSync/Models/Assignee.cs
 * `project_id` → `projects.id` ON DELETE CASCADE（プロジェクト削除時に担当者も削除）
 * `global_assignee_id` → `global_assignees.id` ON DELETE SET NULL（グローバルマスタ削除時は連携解除）
 
-## DDL
-
-```sql
-CREATE TABLE IF NOT EXISTS assignees (
-    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
-    project_id         INTEGER NOT NULL REFERENCES projects(id)         ON DELETE CASCADE,
-    global_assignee_id INTEGER          REFERENCES global_assignees(id) ON DELETE SET NULL,
-    name               TEXT    NOT NULL,
-    productivity_coefficient TEXT NOT NULL DEFAULT '0.0',
-    sort_order         INTEGER NOT NULL DEFAULT 0,
-    created_at         TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime')),
-    updated_at         TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime'))
-);
-```
-
 ## インデックス
 
 | インデックス名 | カラム | 用途 |
@@ -52,4 +37,4 @@ CREATE TABLE IF NOT EXISTS assignees (
 * 参照元: [tasks](tasks.md)（`assignee_id` で参照）, [assignee_holidays](assignee_holidays.md)（`assignee_id` で参照）, [work_logs](work_logs.md)（`assignee_id` で参照）
 * 要件: [../requirements/assignee-management.md](../requirements/assignee-management.md)
 * 画面: [担当者一覧](../screens/assignee-list.md), [担当者詳細](../screens/assignee-detail.md)
-* DDL・ER図: [index.md](index.md)
+* テーブル一覧・ER図: [index.md](index.md)

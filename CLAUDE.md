@@ -113,7 +113,7 @@ Issue を作成するときは `/create-issue` スキル（`.claude/skills/creat
 | ディレクトリ | 内容 |
 |-------------|------|
 | [doc/requirements/](doc/requirements/index.md) | 機能要件・非機能要件 |
-| [doc/tables/](doc/tables/index.md) | テーブル定義・DDL・ER図 |
+| [doc/tables/](doc/tables/index.md) | テーブル定義・ER図 |
 | [doc/screens/](doc/screens/index.md) | 画面レイアウト・画面遷移・共通ルール |
 
 **タスク完了時に必ず更新**: `doc/requirements/`（仕様変更時）、`doc/screens/`（画面変更時）、`doc/tables/`（テーブル変更時）。新しいテーブル・画面・要件項目を追加する場合は、既存ファイルに倣いYAMLフロントマター（`type` / `title` / `description` / `tags`、必要に応じ実装ファイルへの`resource`）を付与し、関連ファイルへの相互リンクを追加すること。

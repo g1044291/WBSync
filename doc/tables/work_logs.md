@@ -22,19 +22,6 @@ resource: ../../src/WBSync/Models/WorkLog.cs
 * `task_id` → `tasks.id` ON DELETE CASCADE（タスク削除時に作業実績も削除）
 * `assignee_id` → `assignees.id` ON DELETE SET NULL（担当者削除後も実績履歴を保持）
 
-## DDL
-
-```sql
-CREATE TABLE IF NOT EXISTS work_logs (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    task_id     INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-    assignee_id INTEGER REFERENCES assignees(id) ON DELETE SET NULL,
-    date        TEXT    NOT NULL,
-    minutes     INTEGER NOT NULL,
-    comment     TEXT
-);
-```
-
 ## インデックス
 
 | インデックス名 | カラム | 用途 |
@@ -47,4 +34,4 @@ CREATE TABLE IF NOT EXISTS work_logs (
 * 親テーブル: [tasks](tasks.md), [assignees](assignees.md)
 * 要件: [../requirements/effort-management.md](../requirements/effort-management.md)
 * 画面: [工数管理](../screens/effort-management.md), [ダッシュボード](../screens/dashboard.md), [担当者別稼働時間カレンダー](../screens/assignee-workload-calendar.md)
-* DDL・ER図: [index.md](index.md)
+* テーブル一覧・ER図: [index.md](index.md)

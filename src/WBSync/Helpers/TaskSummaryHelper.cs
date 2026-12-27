@@ -120,7 +120,7 @@ internal static class TaskSummaryHelper
         IReadOnlyCollection<WbsTask> tasks,
         IReadOnlyDictionary<int, double> actualByTaskId)
     {
-        var delay = tasks.Sum(t => AssigneeSummaryHelper.CalcTaskDelayWorkDays(t, actualByTaskId.GetValueOrDefault(t.Id)) ?? 0);
+        var delay = tasks.Sum(t => DelayHelper.CalcDelayWorkDays(t, actualByTaskId.GetValueOrDefault(t.Id)) ?? 0);
         return new TaskSummaryRow(
             name,
             tasks.Count,

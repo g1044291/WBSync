@@ -251,13 +251,13 @@ public partial class Dashboard
         => value.HasValue ? $"{PersonDayHelper.FormatWorkDays(value)}人日" : "-";
 
     /// <summary>遅れ（人日）を表示用にフォーマットする。</summary>
-    /// <param name="delayWorkDays">遅れ（予定工数合計 − 実績合計）。<see langword="null"/> の場合は "-"。</param>
-    /// <returns>プラスは「+n人日（前倒し）」、マイナスは「n人日（遅れ）」、0は「0人日」、算出不可は「-」。</returns>
+    /// <param name="delayWorkDays">前倒し/遅れ（プラス＝遅れ、マイナス＝前倒し）。<see langword="null"/> の場合は "-"。</param>
+    /// <returns>プラスは「+n人日（遅れ）」、マイナスは「-n人日（前倒し）」、0は「0人日」、算出不可は「-」。</returns>
     private static string FormatDelay(double? delayWorkDays) => delayWorkDays switch
     {
         null => "-",
-        > 0 => $"+{PersonDayHelper.FormatWorkDays(delayWorkDays)}人日（前倒し）",
-        < 0 => $"{PersonDayHelper.FormatWorkDays(delayWorkDays)}人日（遅れ）",
+        > 0 => $"+{PersonDayHelper.FormatWorkDays(delayWorkDays)}人日（遅れ）",
+        < 0 => $"{PersonDayHelper.FormatWorkDays(delayWorkDays)}人日（前倒し）",
         _ => "0人日"
     };
 

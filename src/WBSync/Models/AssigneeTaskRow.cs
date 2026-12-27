@@ -16,8 +16,8 @@ namespace WBSync.Models;
 /// <param name="ActualPersonDays">実績（人日）。<see cref="IsOwned"/> が <see langword="true"/> の場合はタスクの実績合計、<see langword="false"/> の場合はこの担当者が記録した分のみ。<see cref="HasChildren"/> が <see langword="true"/> の場合は <see langword="null"/>。</param>
 /// <param name="RemainingWorkDays">残工数（予定工数 − 実績）。予定工数が未設定、<see cref="IsOwned"/> が <see langword="false"/>、<see cref="HasChildren"/> が <see langword="true"/>、または集計期間指定時は <see langword="null"/>。</param>
 /// <param name="DelayWorkDays">
-/// 前倒し/遅れ（予定工数 − 実績）。マイナス（実績が予定を超過）は遅れとして常に算出する。
-/// プラス（前倒し）はタスクのステータスが「完了」の場合のみ算出し、それ以外は 0。
+/// 前倒し/遅れ（実績 − 予定工数）。プラス（実績が予定を超過）は遅れとして常に算出する。
+/// マイナス（前倒し）はタスクのステータスが「完了」の場合のみ算出し、それ以外は 0。
 /// 予定工数が未設定、<see cref="IsOwned"/> が <see langword="false"/>、<see cref="HasChildren"/> が <see langword="true"/>、または集計期間指定時は <see langword="null"/>。
 /// </param>
 internal sealed record AssigneeTaskRow(

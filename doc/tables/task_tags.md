@@ -20,16 +20,6 @@ resource: ../../src/WBSync/Models/TaskTag.cs
 * `tag_id` → `tags.id` ON DELETE CASCADE（タグ削除時に付与情報も削除）
 * 親タスク・リーフタスクのどちらにも付与できる
 
-## DDL
-
-```sql
-CREATE TABLE IF NOT EXISTS task_tags (
-    task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-    tag_id  INTEGER NOT NULL REFERENCES tags(id)  ON DELETE CASCADE,
-    PRIMARY KEY (task_id, tag_id)
-);
-```
-
 ## インデックス
 
 | インデックス名 | カラム | 用途 |
@@ -42,4 +32,4 @@ CREATE TABLE IF NOT EXISTS task_tags (
 * 親テーブル: [tasks](tasks.md), [tags](tags.md)
 * 要件: [../requirements/task-management.md](../requirements/task-management.md)
 * 画面: [タスク編集モーダル](../screens/task-edit-modal.md), [ガントチャート](../screens/gantt-chart.md)
-* DDL・ER図: [index.md](index.md)
+* テーブル一覧・ER図: [index.md](index.md)

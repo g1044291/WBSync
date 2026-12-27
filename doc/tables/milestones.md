@@ -22,19 +22,6 @@ resource: ../../src/WBSync/Models/Milestone.cs
 * `project_id` → `projects.id` ON DELETE CASCADE（プロジェクト削除時にマイルストーンも削除）
 * 名前・日付の重複は許可する（同じ日に複数のマイルストーンを登録できる）
 
-## DDL
-
-```sql
-CREATE TABLE IF NOT EXISTS milestones (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    name       TEXT    NOT NULL,
-    date       TEXT    NOT NULL,
-    created_at TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime')),
-    updated_at TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime'))
-);
-```
-
 ## インデックス
 
 | インデックス名 | カラム | 用途 |
@@ -52,4 +39,4 @@ CREATE TABLE IF NOT EXISTS milestones (
 * 親テーブル: [projects](projects.md)
 * 要件: [../requirements/project-management.md](../requirements/project-management.md#マイルストーン)
 * 画面: [ガントチャート](../screens/gantt-chart.md)
-* DDL・ER図: [index.md](index.md)
+* テーブル一覧・ER図: [index.md](index.md)

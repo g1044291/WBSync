@@ -1,7 +1,7 @@
 ---
 type: Table Set
 title: DB設計
-description: SQLiteテーブル定義一覧・ER図。各テーブルのDDL・インデックスは個別ページを参照。
+description: SQLiteテーブル定義一覧・ER図。各テーブルのカラム・制約・インデックスは個別ページを参照。
 tags: [db]
 resource: ../../src/WBSync/Data/AppDbContext.cs
 ---
@@ -18,6 +18,8 @@ resource: ../../src/WBSync/Data/AppDbContext.cs
 | 日時型 | TEXT（ISO 8601形式 `YYYY-MM-DD HH:MM:SS`）|
 
 > SQLiteは外部キー制約がデフォルト無効のため、接続時に必ず `PRAGMA foreign_keys = ON;` を実行すること。
+
+各テーブルのページには、カラム・制約・インデックスとその意図を書く。DDLは載せない（同じ内容の二重管理になり、カラム追加時に更新が漏れやすいため）。実際の定義は `src/WBSync/Models/`・`AppDbContext`・`src/WBSync/Migrations/` を参照。
 
 ## テーブル一覧
 
