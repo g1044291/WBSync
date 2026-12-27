@@ -1,0 +1,23 @@
+<button type="button" class="filter-check @(HasSeparator ? "has-separator" : "")" role="checkbox"
+        aria-checked="@(IsChecked switch { true => "true", false => "false", null => "mixed" })"
+        style="padding-left:@(4 + Level * 18)px" title="@Label" @onclick="() => OnToggle.InvokeAsync(IsChecked != true)">
+    <i class="bi @(IsChecked switch { true => "bi-check-square-fill", false => "bi-square", null => "bi-dash-square-fill" })" aria-hidden="true"></i>
+    <span class="filter-check-label">@Label</span>
+</button>
+
+@code {
+    /// <summary>チェックの状態。配下の一部だけが選択されている場合は <see langword="null"/>。</summary>
+    [Parameter, EditorRequired] public bool? IsChecked { get; set; }
+
+    /// <summary>表示名。</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>階層レベル（0 始まり）。字下げに使う。</summary>
+    [Parameter] public int Level { get; set; }
+
+    /// <summary>下に区切り線を引くか（「すべて選択」用）。</summary>
+    [Parameter] public bool HasSeparator { get; set; }
+
+    /// <summary>押されたときに、変更後のチェックの状態を渡して呼ばれる。一部だけ選択中の場合はすべて選択にする。</summary>
+    [Parameter] public EventCallback<bool> OnToggle { get; set; }
+}

@@ -39,32 +39,4 @@ internal static class TagFilterHelper
 
         return matched;
     }
-
-    /// <summary>
-    /// 一致するリーフタスクと、そのルートまでの祖先タスクのIDセットを返す。
-    /// 一致するリーフを子孫に持たない親タスクは含まれない。
-    /// </summary>
-    /// <param name="allTasks">プロジェクト内の全タスク（祖先を辿るために使用）。</param>
-    /// <param name="roots">ルートノード群。</param>
-    /// <param name="matchedTaskIds">一致するタスクIDのセット（<see cref="BuildMatchedTaskIds"/> の結果）。</param>
-    /// <returns>表示を維持するタスクIDのセット。</returns>
-    internal static HashSet<int> BuildKeepSet(
-        List<WbsTask> allTasks,
-        List<TaskNode> roots,
-        IReadOnlySet<int> matchedTaskIds)
-    {
-        var taskById = allTasks.ToDictionary(t => t.Id);
-        var keep = new HashSet<int>();
-
-        foreach (var leaf in TaskTreeHelper.GetAllLeafNodes(roots))
-        {
-            if (!matchedTaskIds.Contains(leaf.Task.Id)) continue;
-
-            int? id = leaf.Task.Id;
-            while (id.HasValue && keep.Add(id.Value))
-                id = taskById.TryGetValue(id.Value, out var t) ? t.ParentId : null;
-        }
-
-        return keep;
-    }
 }

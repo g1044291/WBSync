@@ -1,0 +1,67 @@
+/* フィルターを開いたまま条件が増減しても列見出しの位置が動かないよう、高さを固定し折り返さない */
+.filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 14px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.filter-bar-note {
+    flex: none;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.filter-chips {
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.filter-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    max-width: 340px;
+    box-sizing: border-box;
+    padding: 1px 10px;
+    font-size: 12px;
+    color: var(--color-filter-text);
+    background: var(--color-filter-bg);
+    border-radius: 12px;
+}
+
+.filter-chip-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.filter-chip button,
+.filter-clear-all {
+    flex: none;
+    padding: 2px;
+    font: inherit;
+    line-height: 1;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.filter-chip button {
+    font-size: 10px;
+}
+
+.filter-clear-all {
+    font-size: 12px;
+    color: var(--color-accent);
+}

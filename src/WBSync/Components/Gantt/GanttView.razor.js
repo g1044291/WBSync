@@ -50,6 +50,7 @@ export function init(root, scroll, rows, splitter, hscroll, dotNetRef, editable,
     disposers.push(initSplitter(root, splitter, maxWidth));
     disposers.push(initHorizontalScrollbar(root, scroll, hscroll));
     disposers.push(initScrollingState(scroll));
+    disposers.push(initFilterMenu(root, dotNetRef));
     if (editable) {
         disposers.push(initSortable(scroll, rows, dotNetRef));
         disposers.push(initBarDrag(scroll, rows, dotNetRef));
@@ -66,6 +67,7 @@ export function refresh(root) {
     if (!root) return;
     fitAssigneeColumn(root);
     fitBarLabels(root);
+    placeFilterMenu(root);
     root.dispatchEvent(new Event('gantt-refresh'));
 }
 
@@ -183,6 +185,56 @@ function placeDragTip(root) {
     const right = scroll.getBoundingClientRect().left + scroll.clientWidth - 8;
     tip.style.left = Math.min(0, right - barLeft - tip.offsetWidth) + 'px';
     bar.classList.toggle('is-tip-above', bar.getBoundingClientRect().bottom + 6 + tip.offsetHeight > limit);
+}
+
+/** 列のフィルターを、開いた列の見出しの下に置く。右端・下端からはみ出さないようにし、開いた直後はフォーカスを移す。 */
+function placeFilterMenu(root) {
+    const menu = root.querySelector('.gantt-filter-menu');
+    const button = root.querySelector('.gantt-filter-btn[aria-expanded="true"]');
+    if (!menu || !button) return;
+    const rootRect = root.getBoundingClientRect();
+    const buttonRect = button.getBoundingClientRect();
+    const top = buttonRect.bottom - rootRect.top + 4;
+    const left = Math.min(buttonRect.left - rootRect.left, root.clientWidth - menu.offsetWidth - 8);
+    menu.style.top = top + 'px';
+    menu.style.left = Math.max(4, left) + 'px';
+    menu.style.maxHeight = (root.clientHeight - top - 8) + 'px';
+    if (menu.hasAttribute('data-placed')) return;
+    menu.setAttribute('data-placed', '');
+    menu.focus({ preventScroll: true });
+}
+
+/**
+ * 列のフィルターの外側を押したとき・Esc キーを押したときに閉じる。
+ * 閉じる前にフォーカスを外し、入力中の日付・進捗率を確定させる（change イベントを先に届ける）。
+ * @returns {() => void} 後始末処理
+ */
+function initFilterMenu(root, dotNetRef) {
+    const close = (menu) => {
+        if (menu.contains(document.activeElement)) document.activeElement.blur();
+        dotNetRef.invokeMethodAsync('NotifyFilterMenuClosed');
+    };
+
+    const onPointerDown = (e) => {
+        const menu = root.querySelector('.gantt-filter-menu');
+        // 列見出しのボタンは、クリックの処理で閉じる・別の列に切り替える
+        if (menu && !menu.contains(e.target) && !e.target.closest('.gantt-filter-btn')) close(menu);
+    };
+
+    const onKeyDown = (e) => {
+        const menu = root.querySelector('.gantt-filter-menu');
+        if (!menu || e.key !== 'Escape') return;
+        const button = root.querySelector('.gantt-filter-btn[aria-expanded="true"]');
+        close(menu);
+        button?.focus();
+    };
+
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+        document.removeEventListener('pointerdown', onPointerDown, true);
+        document.removeEventListener('keydown', onKeyDown);
+    };
 }
 
 /** タスク一覧の現在の幅（px）。 */

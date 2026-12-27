@@ -1,0 +1,44 @@
+.filter-check {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 3px 4px;
+    font: inherit;
+    text-align: left;
+    color: var(--color-text);
+    background: none;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.filter-check:hover {
+    background: var(--color-hover);
+}
+
+.filter-check i {
+    flex: none;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--color-text-muted);
+}
+
+.filter-check:not([aria-checked="false"]) i {
+    color: var(--color-accent);
+}
+
+.filter-check.has-separator {
+    margin-bottom: 3px;
+    border-bottom: 1px solid var(--color-hairline);
+    border-radius: 5px 5px 0 0;
+}
+
+.filter-check-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

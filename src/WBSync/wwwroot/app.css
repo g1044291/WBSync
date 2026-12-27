@@ -22,6 +22,8 @@
     --color-warn: #b45309;
     --color-today-bg: #fef9c3;        /* 日付の列・行の色分け：今日 */
     --color-holiday-bg: #fef2f2;      /* 日付の列・行の色分け：土日・全体共通休日 */
+    --color-filter-text: #1e40af;     /* 絞り込み中の列見出し・条件 */
+    --color-filter-bg: #dbeafe;
     --color-strong: #1c2845;          /* 強調カード・主ボタンの背景 */
     --color-strong-item: #364160;     /* 強調カード内の項目 */
     --color-on-strong: #fff;

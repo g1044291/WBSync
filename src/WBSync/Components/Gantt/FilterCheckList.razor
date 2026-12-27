@@ -1,0 +1,35 @@
+@typeparam TValue
+
+<FilterCheckItem Label="（すべて選択）" HasSeparator="true"
+                 IsChecked="@(Selected is null ? true : Selected.Count == 0 ? false : null)"
+                 OnToggle="isChecked => SelectedChanged.InvokeAsync(isChecked ? null : new HashSet<TValue>())" />
+@foreach (var option in Options)
+{
+    <FilterCheckItem Label="@option.Label" IsChecked="IsSelected(option)" OnToggle="isChecked => ToggleAsync(option, isChecked)" />
+}
+
+@code {
+    /// <summary>選択肢の一覧（表示順）。</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<FilterOption<TValue>> Options { get; set; } = [];
+
+    /// <summary>選択中の値。<see langword="null"/> の場合はすべて選択（絞り込まない）。</summary>
+    [Parameter] public IReadOnlySet<TValue>? Selected { get; set; }
+
+    /// <summary>選択が変わったときに呼ばれる。すべて選択された場合は <see langword="null"/> を渡す。</summary>
+    [Parameter] public EventCallback<IReadOnlySet<TValue>?> SelectedChanged { get; set; }
+
+    /// <summary>選択肢が選択中かどうかを返す。</summary>
+    /// <param name="option">対象の選択肢。</param>
+    /// <returns>選択中の場合は <see langword="true"/>。</returns>
+    private bool IsSelected(FilterOption<TValue> option) => Selected?.Contains(option.Value) ?? true;
+
+    /// <summary>選択肢の選択を切り替え、<see cref="SelectedChanged"/> で通知する。</summary>
+    /// <param name="option">対象の選択肢。</param>
+    /// <param name="isChecked">変更後のチェックの状態。</param>
+    /// <returns>非同期処理のタスク。</returns>
+    private Task ToggleAsync(FilterOption<TValue> option, bool isChecked)
+    {
+        var selected = Options.Where(o => o == option ? isChecked : IsSelected(o)).Select(o => o.Value).ToHashSet();
+        return SelectedChanged.InvokeAsync(selected.Count == Options.Count ? null : selected);
+    }
+}

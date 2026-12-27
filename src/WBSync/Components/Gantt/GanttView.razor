@@ -1,14 +1,25 @@
+@{
+    // 列見出し。絞り込みに対応する画面ではフィルターを開くボタンにする
+    RenderFragment ColumnHeader(GanttFilterKind column) => FilterMenu is null
+        ? @<text>@column.ToDisplayName()</text>
+        : @<button type="button" class="gantt-filter-btn @(FilteredColumns.Contains(column) ? "is-filtered" : "")"
+                   aria-haspopup="dialog" aria-expanded="@(OpenFilterColumn == column ? "true" : "false")"
+                   aria-label="@(column.ToDisplayName())のフィルター@(FilteredColumns.Contains(column) ? "（絞り込み中）" : "")"
+                   @onclick="() => ToggleFilterMenuAsync(column)">
+            @column.ToDisplayName()<i class="bi @(FilteredColumns.Contains(column) ? "bi-funnel-fill" : "bi-caret-down-fill")" aria-hidden="true"></i>
+        </button>;
+}
 <div class="gantt-view @(MilestoneMarks.Count > 0 ? "has-milestones" : "")" @ref="_rootElement">
     <div class="gantt-scroll" @ref="_scrollElement">
         <div class="gantt-grid" style="@GetGridStyle()">
             <div class="gantt-header-row">
                 <div class="gantt-task-cells gantt-corner">
-                    <div class="col col-name">タスク名</div>
-                    <div class="col col-progress">進捗</div>
-                    <div class="col col-assignee">担当者</div>
-                    <div class="col col-start">開始日</div>
-                    <div class="col col-end">終了日</div>
-                    <div class="col col-status">ステータス</div>
+                    <div class="col col-name">@ColumnHeader(GanttFilterKind.TaskName)</div>
+                    <div class="col col-progress">@ColumnHeader(GanttFilterKind.Progress)</div>
+                    <div class="col col-assignee">@ColumnHeader(GanttFilterKind.Assignee)</div>
+                    <div class="col col-start">@ColumnHeader(GanttFilterKind.StartDate)</div>
+                    <div class="col col-end">@ColumnHeader(GanttFilterKind.EndDate)</div>
+                    <div class="col col-status">@ColumnHeader(GanttFilterKind.Status)</div>
                     <div class="col col-workdays">工数</div>
                 </div>
                 <div class="gantt-timeline gantt-header-timeline">
@@ -124,4 +135,10 @@
         <div class="gantt-hscroll-inner"></div>
     </div>
     <div class="gantt-splitter" @ref="_splitterElement"></div>
+    @if (FilterMenu is not null && OpenFilterColumn is { } openColumn)
+    {
+        <div class="gantt-filter-menu" @key="openColumn" role="dialog" tabindex="-1" aria-label="@(openColumn.ToDisplayName())のフィルター">
+            @FilterMenu(openColumn)
+        </div>
+    }
 </div>

@@ -30,12 +30,22 @@ public partial class GanttChart
     private Dictionary<int, IReadOnlySet<DateOnly>> _assigneeHolidays = [];
     /// <summary>タスクIDごとの付与タグ名（名前順）。タグのないタスクは含まない。</summary>
     private Dictionary<int, List<string>> _taskTags = [];
-    private List<Tag> _projectTags = [];
-    /// <summary>タグフィルターで選択中のタグ。<see langword="null"/> の場合は絞り込まない（すべて）。</summary>
-    private Tag? _filterTag;
     private StatusMessage? _pageStatus;
     /// <summary>プロジェクトのマイルストーン（日付順）。タイムラインに◆マークと縦線で表示する。</summary>
     private List<Milestone> _milestones = [];
+
+    #region 絞り込み
+
+    /// <summary>列見出しのフィルターで指定した絞り込み条件。</summary>
+    private GanttColumnFilter _filter = new();
+    /// <summary>フィルターを開いている列。開いていない場合は <see langword="null"/>。</summary>
+    private GanttFilterKind? _openFilterColumn;
+    /// <summary>タグの選択肢（名前順、末尾は「タグなし」）。</summary>
+    private List<FilterOption<string>> _tagOptions = [];
+    /// <summary>担当者の選択肢（名前順、末尾は「未設定」）。</summary>
+    private List<FilterOption<int?>> _assigneeOptions = [];
+
+    #endregion
 
     #region 負荷・警告の表示データ
 
@@ -239,6 +249,11 @@ public partial class GanttChart
         _barColors = _assigneeColors
             .Where(c => c.AssigneeId is not null)
             .ToDictionary(c => c.AssigneeId!.Value, c => c.Color);
+        _assigneeOptions = assignees
+            .OrderBy(a => a.Name, StringComparer.Ordinal)
+            .Select(a => new FilterOption<int?>(a.Id, a.Name))
+            .Append(new FilterOption<int?>(null, "（未設定）"))
+            .ToList();
     }
 
     /// <summary>
@@ -249,6 +264,7 @@ public partial class GanttChart
     private async Task HandleAssigneesChanged()
     {
         await LoadAssigneesAsync();
+        NormalizeFilter();
         UpdateInsights();
         _assigneeVersion++;
     }
@@ -257,39 +273,64 @@ public partial class GanttChart
 
     #region タグ
 
-    /// <summary>
-    /// プロジェクトのタグ一覧とタスクごとの付与タグを読み込む。
-    /// 選択中のタグフィルターは名前で選び直し、タグが消えていた場合は「すべて」に戻す。
-    /// </summary>
+    /// <summary>プロジェクトのタグ一覧とタスクごとの付与タグを読み込む。</summary>
+    /// <returns>非同期処理のタスク。</returns>
     private async Task LoadTagsAsync()
     {
-        _projectTags = await TagRepo.GetByProjectAsync(ProjectId);
+        _tagOptions = (await TagRepo.GetByProjectAsync(ProjectId))
+            .Select(t => new FilterOption<string>(t.Name, t.Name))
+            .Append(new FilterOption<string>(GanttColumnFilter.NoTag, "（タグなし）"))
+            .ToList();
         _taskTags = await TagRepo.GetTagNamesByTaskAsync(ProjectId);
-        _filterTag = _filterTag is null ? null : _projectTags.FirstOrDefault(t => t.Name == _filterTag.Name);
     }
 
-    /// <summary>タグフィルターを切り替える。</summary>
-    /// <param name="tag">選択されたタグ。<see langword="null"/> の場合は「すべて」。</param>
-    private void SetFilterTag(Tag? tag)
-    {
-        _filterTag = tag;
-    }
+    #endregion
+
+    #region 列のフィルター
+
+    /// <summary>タスク・タグ・担当者の変更後に、存在しなくなった選択肢を絞り込み条件から取り除く。</summary>
+    private void NormalizeFilter()
+        => _filter = GanttFilterHelper.Normalize(
+            _filter, _taskRoots, _tagOptions.ConvertAll(o => o.Value), _assigneeOptions.ConvertAll(o => o.Value));
+
+    /// <summary>絞り込み中の条件の種類と内容を返す。</summary>
+    /// <returns>絞り込み中の条件（表示順）。</returns>
+    private List<FilterOption<GanttFilterKind>> BuildFilterConditions()
+        => GanttFilterKindExtensions.All
+            .Where(_filter.IsActive)
+            .Select(kind => new FilterOption<GanttFilterKind>(
+                kind, GanttFilterHelper.Describe(_filter, kind, _taskRoots, _tagOptions, _assigneeOptions)))
+            .ToList();
+
+    /// <summary>絞り込み中の列を返す。タグの絞り込みはタスク名列に含める。</summary>
+    /// <returns>絞り込み中の列のセット。</returns>
+    private HashSet<GanttFilterKind> GetFilteredColumns()
+        => GanttFilterKindExtensions.All
+            .Where(_filter.IsActive)
+            .Select(kind => kind == GanttFilterKind.Tag ? GanttFilterKind.TaskName : kind)
+            .ToHashSet();
+
+    /// <summary>
+    /// 絞り込みの判定に使うタスクの日付を返す。バーのドラッグ中は、ドラッグ中の行が消えないよう元の日付で判定する。
+    /// </summary>
+    /// <param name="task">対象タスク。</param>
+    /// <returns>開始日と終了日。</returns>
+    private (DateOnly? Start, DateOnly? End) GetFilterDates(WbsTask task)
+        => _dragOriginalDates.TryGetValue(task.Id, out var dates) ? dates : (task.StartDate, task.EndDate);
 
     #endregion
 
     #region 表示行
 
     /// <summary>
-    /// ガントチャートに表示する行の一覧を構築する。展開状態とタグフィルターを反映し、
+    /// ガントチャートに表示する行の一覧を構築する。展開状態と列のフィルターを反映し、
     /// 表示するタスクがない場合はメッセージ行を1行返す。
     /// </summary>
     /// <returns>表示行の一覧。</returns>
     private List<GanttRowItem> BuildRows()
     {
-        var tagKeepSet = _filterTag is null
-            ? null
-            : TagFilterHelper.BuildKeepSet(_allTasks, _taskRoots, TagFilterHelper.BuildMatchedTaskIds(_allTasks, _taskTags, _filterTag.Name));
-        var rows = TaskTreeHelper.GetVisibleNodes(_taskRoots, tagKeepSet)
+        var keepSet = GanttFilterHelper.BuildKeepSet(_filter, _taskRoots, _taskTags, _assigneeNames, GetFilterDates);
+        var rows = TaskTreeHelper.GetVisibleNodes(_taskRoots, keepSet)
             .Select(GanttRowItem (node) => new GanttTaskRowItem(node))
             .ToList();
 
@@ -306,7 +347,7 @@ public partial class GanttChart
 
     /// <summary>
     /// D&amp;D並び替えの完了時に呼び出され、兄弟タスクの表示順を DB に保存する。
-    /// タグフィルターで一部の兄弟が非表示の場合、非表示の兄弟は元の位置に固定し、表示中の兄弟だけを並べ替える。
+    /// 絞り込みで一部の兄弟が非表示の場合、非表示の兄弟は元の位置に固定し、表示中の兄弟だけを並べ替える。
     /// </summary>
     /// <param name="taskIds">画面上に表示されている兄弟タスクIDの新しい順序。</param>
     /// <returns>非同期処理のタスク。</returns>
@@ -608,6 +649,7 @@ public partial class GanttChart
     {
         SetTasks(await TaskRepo.GetByProjectAsync(ProjectId));
         await LoadTagsAsync();
+        NormalizeFilter();
         RebuildChart();
     }
 
