@@ -1,0 +1,12 @@
+@inject NavigationManager Nav
+
+<Sidebar ProgressTitle="プロジェクトの進捗" Progresses="Projects">
+    <Items>
+        <button class="sidebar-item is-current" aria-current="page">横断ビュー</button>
+        <button class="sidebar-item" @onclick="OnHolidaySettings">休日設定</button>
+        <button class="sidebar-item" @onclick="OnAssigneeSettings">担当者設定</button>
+    </Items>
+    <Footer>
+        <button class="sidebar-item" @onclick='() => Nav.NavigateTo("/")'>← プロジェクト一覧</button>
+    </Footer>
+</Sidebar>

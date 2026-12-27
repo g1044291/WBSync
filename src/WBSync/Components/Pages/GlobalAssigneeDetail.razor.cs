@@ -9,6 +9,10 @@ public partial class GlobalAssigneeDetail
     /// <summary>グローバル担当者ID。</summary>
     [Parameter] public int GlobalAssigneeId { get; set; }
 
+    /// <summary>横断ビューの担当者設定モーダルから開いたかどうか（クエリ文字列 <c>fromCrossProject</c>）。戻り先の切り替えに使う。</summary>
+    [SupplyParameterFromQuery(Name = "fromCrossProject")]
+    public bool IsFromCrossProject { get; set; }
+
     private GlobalAssignee? _globalAssignee;
     private string _editName = string.Empty;
     private bool _disableSaveName;
@@ -182,6 +186,6 @@ public partial class GlobalAssigneeDetail
     /// <returns>yyyy/MM/dd 形式の文字列。</returns>
     private static string FormatDate(DateOnly date) => date.ToString("yyyy/MM/dd");
 
-    /// <summary>プロジェクト一覧画面に戻り、担当者設定モーダルを開き直す。</summary>
-    private void GoBack() => Nav.NavigateTo("/?assigneeSettings=true");
+    /// <summary>呼び出し元の画面（プロジェクト一覧または横断ビュー）に戻り、担当者設定モーダルを開き直す。</summary>
+    private void GoBack() => Nav.NavigateTo(IsFromCrossProject ? "/cross-project?assigneeSettings=true" : "/?assigneeSettings=true");
 }

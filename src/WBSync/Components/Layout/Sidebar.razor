@@ -1,0 +1,25 @@
+<nav class="sidebar" aria-label="メニュー">
+    <div class="sidebar-title">WBSync</div>
+    @Items
+
+    @if (Progresses.Count > 0)
+    {
+        <div class="sidebar-progresses">
+            <div class="sidebar-heading">@ProgressTitle</div>
+            @foreach (var item in Progresses)
+            {
+                <div class="progress-item">
+                    <div class="progress-label">
+                        <span class="progress-name" title="@item.Name">@item.Name</span>
+                        <span class="progress-percent">@item.Percent%</span>
+                    </div>
+                    <div class="progress-track"><div class="progress-fill" style="width:@item.Percent%"></div></div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="sidebar-footer">
+        @Footer
+    </div>
+</nav>

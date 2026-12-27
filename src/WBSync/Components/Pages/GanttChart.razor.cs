@@ -42,10 +42,12 @@ public partial class GanttChart
     /// <summary>担当者IDからバーの色への対応表。</summary>
     private Dictionary<int, string> _barColors = [];
     /// <summary>左メニューに表示するフェーズの進捗。</summary>
-    private List<PhaseProgress> _phases = [];
+    private List<ProgressItem> _phases = [];
     /// <summary>同一担当者の別タスクと稼働日が重複しているタスクのIDと重複日数。</summary>
     private Dictionary<int, int> _overlapDays = [];
     private List<GanttAlert> _alerts = [];
+    /// <summary>プロジェクト名の下に表示する、要対応の件数の要約。</summary>
+    private string _summaryText = string.Empty;
     private List<DailyLoad> _dailyLoads = [];
     private List<AssigneeLoad> _assigneeLoads = [];
     private string _loadPeriodLabel = string.Empty;
@@ -197,34 +199,22 @@ public partial class GanttChart
         var counts = WorkloadHelper.CountByDay(allocations);
 
         _overlapDays = WorkloadHelper.BuildOverlapDays(allocations, counts);
-        _alerts = WorkloadHelper.BuildAlerts(leafTasks, allocations, counts, _assigneeColors, _today);
+        _alerts = WorkloadHelper.BuildAlerts(leafTasks, allocations, counts, _assigneeColors, _assigneeNames, _today);
+        _summaryText = WorkloadHelper.BuildSummaryText(leafTasks, _alerts.Count, _today);
         _dailyLoads = _scale == ChartScale.Day
             ? WorkloadHelper.BuildDailyLoads(_chartColumns, counts, _assigneeColors)
             : [];
 
         var window = WorkloadHelper.BuildLoadWindow(_today, _globalHolidays);
         _assigneeLoads = WorkloadHelper.BuildAssigneeLoads(window, counts, _assigneeColors, _assigneeHolidays);
-        _loadPeriodLabel = $"{window[0]:M/d}〜{window[^1]:M/d}の{window.Count}稼働日";
+        _loadPeriodLabel = WorkloadHelper.FormatLoadPeriod(window);
 
         _phases = _taskRoots
             .Where(r => r.HasChildren)
-            .Select(r => new PhaseProgress(
+            .Select(r => new ProgressItem(
                 r.Task.Name,
                 (int)Math.Round(TaskSummaryHelper.CalcProgress(TaskSummaryHelper.GetLeafTasks(r.Children)) ?? 0)))
             .ToList();
-    }
-
-    /// <summary>プロジェクト名の下に表示する、要対応の件数の要約を返す。</summary>
-    /// <returns>期限超過のタスク数と、予定が重複する担当者数。どちらもない場合はその旨。</returns>
-    private string BuildSummaryText()
-    {
-        var overdueCount = TaskTreeHelper.GetAllLeafNodes(_taskRoots)
-            .Count(n => WorkloadHelper.GetOverdueDays(n.Task, _today) > 0);
-        var overlapCount = _alerts.Count - overdueCount;
-        var parts = new List<string>();
-        if (overdueCount > 0) parts.Add($"期限超過 {overdueCount}件");
-        if (overlapCount > 0) parts.Add($"予定の重複 {overlapCount}名");
-        return parts.Count > 0 ? string.Join("・", parts) : "期限超過・予定の重複はありません";
     }
 
     #endregion

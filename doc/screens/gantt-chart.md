@@ -30,7 +30,7 @@ resource: ../../src/WBSync/Components/Pages/GanttChart.razor
 └────────────┴────────────────────┴────────────────────────┴────────────────┘
 ```
 
-画面は、左メニュー（`Components/Layout/ProjectSidebar`）・ガントチャート本体・右パネル（`Components/Gantt/GanttSidePanel`）の3つで構成する。ウィンドウ幅が 1180px 以下のときは右パネルを隠す（要対応の件数はプロジェクト名の下に常に表示する）。
+画面は、左メニュー（`Components/Layout/ProjectSidebar`）・ガントチャート本体・右パネル（`Components/Gantt/GanttSidePanel`）の3つで構成する。枠組みは[横断ビュー](cross-project-view.md)と共通（`Components/Gantt/GanttPageLayout`、`Components/Layout/Sidebar`）。ウィンドウ幅が 1180px 以下のときは右パネルを隠す（要対応の件数はプロジェクト名の下に常に表示する）。
 
 タスク一覧（左）とタイムライン（右）は1つのスクロール領域で、1行＝タスク一覧のセル＋タイムラインのセルで構成する（[横断ビュー](cross-project-view.md)と共通のコンポーネント `Components/Gantt/GanttView`）。
 
