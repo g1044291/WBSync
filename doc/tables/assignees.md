@@ -36,5 +36,5 @@ resource: ../../src/WBSync/Models/Assignee.cs
 * 親テーブル: [projects](projects.md), [global_assignees](global_assignees.md)
 * 参照元: [tasks](tasks.md)（`assignee_id` で参照）, [assignee_holidays](assignee_holidays.md)（`assignee_id` で参照）, [work_logs](work_logs.md)（`assignee_id` で参照）
 * 要件: [../requirements/assignee-management.md](../requirements/assignee-management.md)
-* 画面: [プロジェクトの担当者設定モーダル](../screens/assignee-list.md), [担当者詳細モーダル](../screens/assignee-detail.md)
+* 画面: [プロジェクトの担当者設定モーダル](../screens/assignee-list.md), [担当者詳細モーダル](../screens/assignee-detail.md), [横断稼働時間カレンダー](../screens/cross-project-workload-calendar.md)
 * テーブル一覧・ER図: [index.md](index.md)

@@ -8,7 +8,7 @@ resource: ../../src/WBSync/Components/Pages/AssigneeWorkloadCalendar.razor
 
 # 担当者別稼働時間カレンダー
 
-[ガントチャート](gantt-chart.md#レイアウト)画面の中央のカードに表示する。左メニューの「稼働カレンダー」で切り替える。
+[ガントチャート](gantt-chart.md#レイアウト)画面の中央のカードに表示する。左メニューの「稼働カレンダー」で切り替える。複数プロジェクトの合計は[横断稼働時間カレンダー](cross-project-workload-calendar.md)で確認する（表は共通コンポーネント `Components/Shared/WorkloadCalendarGrid`）。
 
 ## 要素
 

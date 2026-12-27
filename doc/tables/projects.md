@@ -42,5 +42,5 @@ resource: ../../src/WBSync/Models/Project.cs
 * ステータス自動遷移の契機: [work_logs](work_logs.md)
 * 子テーブル: [assignees](assignees.md)（`project_id` で参照、ON DELETE CASCADE）, [tasks](tasks.md)（`project_id` で参照、ON DELETE CASCADE）, [tags](tags.md)（`project_id` で参照、ON DELETE CASCADE）, [milestones](milestones.md)（`project_id` で参照、ON DELETE CASCADE）
 * 要件: [../requirements/project-management.md](../requirements/project-management.md)
-* 画面: [プロジェクト一覧](../screens/project-list.md), [プロジェクト作成モーダル](../screens/project-create-modal.md), [横断ビュー](../screens/cross-project-view.md)
+* 画面: [プロジェクト一覧](../screens/project-list.md), [プロジェクト作成モーダル](../screens/project-create-modal.md), [横断ビュー](../screens/cross-project-view.md), [横断稼働時間カレンダー](../screens/cross-project-workload-calendar.md)
 * テーブル一覧・ER図: [index.md](index.md)

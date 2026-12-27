@@ -8,7 +8,7 @@ resource: ../../src/WBSync/Components/Modals/GlobalAssigneeDetailModal.razor
 
 # グローバル担当者詳細モーダル
 
-[担当者設定モーダル](global-assignee-settings-modal.md)の各行の「詳細」ボタンから開く。画面は遷移しないため、呼び出し元の[プロジェクト一覧](project-list.md)・[横断ビュー](cross-project-view.md)の表示状態は変わらない。モーダルを重ねないように、開いている間は担当者設定モーダルの一覧を隠し、閉じると変更後の内容で一覧を表示し直す。
+[担当者設定モーダル](global-assignee-settings-modal.md)の各行の「詳細」ボタンから開く。画面は遷移しないため、呼び出し元の[プロジェクト一覧](project-list.md)・[横断ビュー](cross-project-view.md)・[横断稼働時間カレンダー](cross-project-workload-calendar.md)の表示状態は変わらない。モーダルを重ねないように、開いている間は担当者設定モーダルの一覧を隠し、閉じると変更後の内容で一覧を表示し直す。
 
 ## 要素
 

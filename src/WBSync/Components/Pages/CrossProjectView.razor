@@ -22,7 +22,8 @@
                  ScaleChanged="SetScale"
                  OnToday="ScrollToTodayAsync">
     <Sidebar>
-        <CrossProjectSidebar Projects="_projectProgresses"
+        <CrossProjectSidebar CurrentPage="CrossProjectPage.Gantt"
+                             Projects="_projectProgresses"
                              OnHolidaySettings="() => _isHolidayModalOpen = true"
                              OnAssigneeSettings="() => _isAssigneeModalOpen = true" />
     </Sidebar>

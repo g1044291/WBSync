@@ -1,0 +1,5 @@
+.empty-message {
+    padding: 24px;
+    color: var(--color-text-muted);
+    text-align: center;
+}
