@@ -41,15 +41,16 @@ internal static class AssigneeSummaryHelper
     /// 前倒し/遅れは、現在の担当リーフタスクのうち予定工数が設定されたタスクごとの前倒し/遅れ（判定条件適用後、
     /// <see cref="BuildAssigneeTaskRows"/> の担当タスク行と同じ値）の合計とする。予定工数未設定のタスクは集計対象外。
     /// これにより、展開したタスク行の前倒し/遅れの合計と担当者行の値が一致する。
-    /// 見積工数は現在の担当リーフタスクの <see cref="WbsTask.WorkDays"/> の合計、残工数は予定工数合計 − 実績合計。
+    /// 見積工数は現在の担当リーフタスクの <see cref="WbsTask.WorkDays"/> の合計、残工数は予定工数合計 − 実績合計、
+    /// 残作業工数は現在の担当リーフタスクごとの残作業工数（<see cref="RemainingEffortHelper"/>）の合計。
     /// 期間（開始日・終了日）は現在の担当リーフタスクの開始日の最小値・終了日の最大値（<paramref name="includePlanned"/> に関わらず算出する）。
-    /// <paramref name="includePlanned"/> が <see langword="false"/> の場合（集計期間指定時）は見積工数・予定工数・残工数・前倒し/遅れを算出せず
+    /// <paramref name="includePlanned"/> が <see langword="false"/> の場合（集計期間指定時）は見積工数・予定工数・残工数・残作業工数・前倒し/遅れを算出せず
     /// <see langword="null"/> とし、期間で絞り込み済みの <paramref name="allWorkLogs"/> による実績のみを集計する。
     /// </summary>
     /// <param name="allTasks">プロジェクト内の全タスク。</param>
     /// <param name="allWorkLogs">集計対象の実績ログ（集計期間指定時は<see cref="FilterByPeriod"/>で絞り込み済みを渡す）。</param>
     /// <param name="allAssignees">プロジェクト内の全担当者。</param>
-    /// <param name="includePlanned">見積工数・予定工数・残工数・前倒し/遅れを算出する場合は <see langword="true"/>（既定）。集計期間指定時は <see langword="false"/>（期間・実績のみ算出）。</param>
+    /// <param name="includePlanned">見積工数・予定工数・残工数・残作業工数・前倒し/遅れを算出する場合は <see langword="true"/>（既定）。集計期間指定時は <see langword="false"/>（期間・実績のみ算出）。</param>
     /// <returns>担当者名の五十音順に並んだ集計結果の一覧。「未設定」行がある場合は末尾。</returns>
     internal static List<AssigneeSummary> BuildSummaries(
         List<WbsTask> allTasks,
@@ -85,12 +86,13 @@ internal static class AssigneeSummaryHelper
                 var end = ownedLeafTasks.Select(t => t.EndDate).Where(d => d.HasValue).Max();
 
                 if (!includePlanned)
-                    return new AssigneeSummary(a.Id, a.Name, start, end, null, null, actual, null, null);
+                    return new AssigneeSummary(a.Id, a.Name, start, end, null, null, actual, null, null, null);
 
                 var estimate = ownedLeafTasks.Sum(t => t.WorkDays ?? 0);
                 var planned = ownedLeafTasks.Sum(t => t.PlannedWorkDays ?? 0);
                 var delay = ownedLeafTasks.Sum(t => DelayHelper.CalcDelayWorkDays(t, actualTotalByTaskId.GetValueOrDefault(t.Id)) ?? 0);
-                return new AssigneeSummary(a.Id, a.Name, start, end, estimate, planned, actual, planned - actual, delay);
+                var remainingEffort = RemainingEffortHelper.Sum(ownedLeafTasks.Select(RemainingEffortHelper.Calc)) ?? 0;
+                return new AssigneeSummary(a.Id, a.Name, start, end, estimate, planned, actual, planned - actual, remainingEffort, delay);
             })
             .ToList();
     }
@@ -100,19 +102,20 @@ internal static class AssigneeSummaryHelper
     /// 実績合計 − 予定工数合計とは一致しない場合がある（前倒しゲートで 0 に落ちたタスク、予定工数未設定のタスクがあるため）。
     /// </summary>
     /// <param name="summaries">担当者別集計結果の一覧。</param>
-    /// <param name="includePlanned">見積工数・予定工数・残工数・前倒し/遅れを合算する場合は <see langword="true"/>（既定）。集計期間指定時は <see langword="false"/>（これらは <see langword="null"/>）。</param>
-    /// <returns>全担当者の期間・見積工数・予定工数・実績・残工数・前倒し/遅れの合計。</returns>
+    /// <param name="includePlanned">見積工数・予定工数・残工数・残作業工数・前倒し/遅れを合算する場合は <see langword="true"/>（既定）。集計期間指定時は <see langword="false"/>（これらは <see langword="null"/>）。</param>
+    /// <returns>全担当者の期間・見積工数・予定工数・実績・残工数・残作業工数・前倒し/遅れの合計。</returns>
     internal static AssigneeSummaryTotal BuildTotal(List<AssigneeSummary> summaries, bool includePlanned = true)
     {
         var actual = summaries.Sum(s => s.ActualPersonDays);
         var start = summaries.Select(s => s.StartDate).Where(d => d.HasValue).Min();
         var end = summaries.Select(s => s.EndDate).Where(d => d.HasValue).Max();
-        if (!includePlanned) return new AssigneeSummaryTotal(start, end, null, null, actual, null, null);
+        if (!includePlanned) return new AssigneeSummaryTotal(start, end, null, null, actual, null, null, null);
         var estimate = summaries.Sum(s => s.EstimateWorkDays ?? 0);
         var planned = summaries.Sum(s => s.PlannedWorkDays ?? 0);
         var remaining = summaries.Sum(s => s.RemainingWorkDays ?? 0);
+        var remainingEffort = summaries.Sum(s => s.RemainingEffortWorkDays ?? 0);
         var delay = summaries.Sum(s => s.DelayWorkDays ?? 0);
-        return new AssigneeSummaryTotal(start, end, estimate, planned, actual, remaining, delay);
+        return new AssigneeSummaryTotal(start, end, estimate, planned, actual, remaining, remainingEffort, delay);
     }
 
     /// <summary>
@@ -121,12 +124,12 @@ internal static class AssigneeSummaryHelper
     /// (2) 現在の担当者に関わらず、この担当者自身の実績ログ（<see cref="WorkLog.AssigneeId"/>）が記録されている。
     /// 対象リーフタスクの祖先タスクも、ツリー構造を保つために含める。
     /// 各行には期間（開始日〜終了日）とステータスも持たせる（子タスクを持つ行の期間は子孫からの動的計算値、ステータスは <see langword="null"/>）。
-    /// 見積工数・残工数は現在の担当タスク行（<see cref="AssigneeTaskRow.IsOwned"/>）のみ算出し、集計期間指定時は <see langword="null"/> とする。
+    /// 見積工数・残工数・残作業工数は現在の担当タスク行（<see cref="AssigneeTaskRow.IsOwned"/>）のみ算出し、集計期間指定時は <see langword="null"/> とする。
     /// </summary>
     /// <param name="allTasks">プロジェクト内の全タスク。</param>
     /// <param name="allWorkLogs">集計対象の実績ログ（集計期間指定時は<see cref="FilterByPeriod"/>で絞り込み済みを渡す）。</param>
     /// <param name="assigneeId">対象担当者ID。「未設定」行の場合は <see cref="UnassignedId"/>。</param>
-    /// <param name="includePlanned">現在の担当タスク行に見積工数・予定工数・残工数・前倒し/遅れを表示する場合は <see langword="true"/>（既定）。集計期間指定時は <see langword="false"/> とし、全行で期間・ステータス・実績のみを表示する。</param>
+    /// <param name="includePlanned">現在の担当タスク行に見積工数・予定工数・残工数・残作業工数・前倒し/遅れを表示する場合は <see langword="true"/>（既定）。集計期間指定時は <see langword="false"/> とし、全行で期間・ステータス・実績のみを表示する。</param>
     /// <returns>WBS表示順に並んだタスクツリーの行一覧。関わったタスクが1件もない場合は空リスト。</returns>
     internal static List<AssigneeTaskRow> BuildAssigneeTaskRows(
         List<WbsTask> allTasks,
@@ -175,7 +178,7 @@ internal static class AssigneeSummaryHelper
             if (node.HasChildren)
             {
                 rows.Add(new AssigneeTaskRow(node.Task.Id, node.Task.Name, node.Level, true, false,
-                    node.DisplayStartDate, node.DisplayEndDate, null, null, null, null, null, null));
+                    node.DisplayStartDate, node.DisplayEndDate, null, null, null, null, null, null, null));
                 continue;
             }
 
@@ -189,19 +192,20 @@ internal static class AssigneeSummaryHelper
                     var remaining = node.Task.PlannedWorkDays.HasValue ? planned - actual : (double?)null;
                     var delay = DelayHelper.CalcDelayWorkDays(node.Task, actual);
                     rows.Add(new AssigneeTaskRow(node.Task.Id, node.Task.Name, node.Level, false, true,
-                        node.Task.StartDate, node.Task.EndDate, node.Task.Status, estimate, planned, actual, remaining, delay));
+                        node.Task.StartDate, node.Task.EndDate, node.Task.Status, estimate, planned, actual, remaining,
+                        RemainingEffortHelper.Calc(node.Task), delay));
                 }
                 else
                 {
                     rows.Add(new AssigneeTaskRow(node.Task.Id, node.Task.Name, node.Level, false, true,
-                        node.Task.StartDate, node.Task.EndDate, node.Task.Status, null, null, actual, null, null));
+                        node.Task.StartDate, node.Task.EndDate, node.Task.Status, null, null, actual, null, null, null));
                 }
             }
             else
             {
                 var actual = actualByAssigneeByTaskId.GetValueOrDefault(node.Task.Id);
                 rows.Add(new AssigneeTaskRow(node.Task.Id, node.Task.Name, node.Level, false, false,
-                    node.Task.StartDate, node.Task.EndDate, node.Task.Status, null, null, actual, null, null));
+                    node.Task.StartDate, node.Task.EndDate, node.Task.Status, null, null, actual, null, null, null));
             }
         }
 

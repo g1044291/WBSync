@@ -53,9 +53,11 @@
                 <div class="input-with-unit">
                     <input class="form-input" type="number" min="0" max="100" step="1" placeholder="0"
                            value="@_progress"
+                           @oninput="HandleProgressInput"
                            @onchange="HandleProgressChanged" />
                     <span class="input-unit">%</span>
                 </div>
+                <p class="remaining-effort">残作業工数：@FormatRemainingEffort()</p>
             </div>
         </div>
 

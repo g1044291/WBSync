@@ -159,7 +159,7 @@
 .dashboard-table {
     flex: 1 0 auto;
     /* 担当者名の最小幅と固定列の合計。カードがこれより狭いときは .dashboard-page を横スクロールする */
-    min-width: 822px;
+    min-width: 910px;
 }
 
 /* 担当者行・ヘッダー行・合計行と、展開したタスクツリー行は同じ列クラス（.col-*）を
@@ -225,6 +225,7 @@
 .col-planned { width: 88px; text-align: right; }
 .col-actual { width: 88px; text-align: right; }
 .col-remaining { width: 88px; text-align: right; }
+.col-remaining-effort { width: 88px; text-align: right; }
 .col-delay { width: 150px; text-align: right; }
 
 .row-expand-btn {

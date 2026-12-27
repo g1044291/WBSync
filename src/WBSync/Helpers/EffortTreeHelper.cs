@@ -7,7 +7,7 @@ namespace WBSync.Helpers;
 internal static class EffortTreeHelper
 {
     /// <summary>
-    /// タスクツリー全体の見積工数・予定工数・実績・残工数・前倒し/遅れ工数を集計する。
+    /// タスクツリー全体の見積工数・予定工数・実績・残工数・残作業工数・前倒し/遅れ工数を集計する。
     /// リーフタスクは自身の値、親タスクは全子孫タスクからの動的集計値を持つ。
     /// ただし親タスク自身に見積工数・予定工数が設定されている場合は、その値を集計値より優先する。
     /// </summary>
@@ -47,7 +47,7 @@ internal static class EffortTreeHelper
             var actual = actualPersonDaysByTaskId.GetValueOrDefault(node.Task.Id);
             var remaining = node.Task.PlannedWorkDays.HasValue ? planned - actual : (double?)null;
             var delay = DelayHelper.CalcDelayWorkDays(node.Task, actual);
-            aggregate = new EffortAggregate(estimate, planned, actual, remaining, delay);
+            aggregate = new EffortAggregate(estimate, planned, actual, remaining, RemainingEffortHelper.Calc(node.Task), delay);
         }
         else
         {
@@ -68,7 +68,10 @@ internal static class EffortTreeHelper
             var estimate = node.Task.WorkDays ?? childEstimate;
             var planned = node.Task.PlannedWorkDays ?? childPlanned;
 
-            aggregate = new EffortAggregate(estimate, planned, actual, planned - actual, maxDelay);
+            // 残作業工数は親タスク自身の予定工数・進捗率を使わず、常に子孫リーフタスクの合計とする。
+            var remainingEffort = RemainingEffortHelper.Sum(node.Children.Select(c => result[c.Task.Id].RemainingEffortWorkDays));
+
+            aggregate = new EffortAggregate(estimate, planned, actual, planned - actual, remainingEffort, maxDelay);
         }
 
         result[node.Task.Id] = aggregate;

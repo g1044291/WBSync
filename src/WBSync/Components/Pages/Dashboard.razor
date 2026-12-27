@@ -95,6 +95,7 @@
             @if (!PeriodSpecified)
             {
                 <div class="col col-remaining">残工数</div>
+                <div class="col col-remaining-effort">残作業工数</div>
                 <div class="col col-delay">遅れ</div>
             }
         </div>
@@ -122,6 +123,7 @@
                     <div class="col col-remaining @(summary.RemainingWorkDays is < 0 ? "value-negative" : "")">
                         @FormatWorkDays(summary.RemainingWorkDays)
                     </div>
+                    <div class="col col-remaining-effort">@FormatWorkDays(summary.RemainingEffortWorkDays)</div>
                     <div class="col col-delay @(DelayHelper.GetCssClass(summary.DelayWorkDays))">
                         @FormatDelay(summary.DelayWorkDays)
                     </div>
@@ -152,6 +154,7 @@
                             @if (!PeriodSpecified)
                             {
                                 <span class="col col-remaining @(row.RemainingWorkDays is < 0 ? "value-negative" : "")">@FormatWorkDays(row.RemainingWorkDays)</span>
+                                <span class="col col-remaining-effort">@FormatWorkDays(row.RemainingEffortWorkDays)</span>
                                 <span class="col col-delay @(DelayHelper.GetCssClass(row.DelayWorkDays))">
                                     @FormatDelay(row.DelayWorkDays)
                                 </span>
@@ -179,6 +182,7 @@
                     <div class="col col-remaining @(_total.RemainingWorkDays is < 0 ? "value-negative" : "")">
                         @FormatWorkDays(_total.RemainingWorkDays)
                     </div>
+                    <div class="col col-remaining-effort">@FormatWorkDays(_total.RemainingEffortWorkDays)</div>
                     <div class="col col-delay @(DelayHelper.GetCssClass(_total.DelayWorkDays))">
                         @FormatDelay(_total.DelayWorkDays)
                     </div>
