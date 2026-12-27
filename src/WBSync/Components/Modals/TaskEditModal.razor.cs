@@ -409,11 +409,27 @@ public partial class TaskEditModal
             out var wd) ? wd : null;
     }
 
-    /// <summary>ステータス選択変更時にフォームを更新する。</summary>
+    /// <summary>進捗率変更時にフォームを更新する。100 に変更した場合はステータスを「完了」に切り替える。</summary>
+    /// <remarks>100 未満に変更した場合、ステータスは変更しない。</remarks>
+    /// <param name="e">変更イベント。</param>
+    private void HandleProgressChanged(ChangeEventArgs e)
+    {
+        _isDirty = true;
+        if (!int.TryParse(e.Value?.ToString(), out var progress)) return;
+
+        _progress = progress;
+        if (_progress == 100)
+            _status = WbsTaskStatus.Completed;
+    }
+
+    /// <summary>ステータス選択変更時にフォームを更新する。「完了」に変更した場合は進捗率を 100 に切り替える。</summary>
+    /// <remarks>「完了」以外に変更した場合、進捗率は変更しない。</remarks>
     /// <param name="e">変更イベント。</param>
     private void OnStatusChange(ChangeEventArgs e)
     {
         _status = Enum.TryParse<WbsTaskStatus>(e.Value?.ToString(), out var status) ? status : WbsTaskStatus.NotStarted;
+        if (_status == WbsTaskStatus.Completed)
+            _progress = 100;
         _isDirty = true;
     }
 

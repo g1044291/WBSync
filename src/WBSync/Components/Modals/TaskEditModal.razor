@@ -53,7 +53,7 @@
                 <div class="input-with-unit">
                     <input class="form-input" type="number" min="0" max="100" step="1" placeholder="0"
                            value="@_progress"
-                           @onchange="e => { if (int.TryParse(e.Value?.ToString(), out var p)) _progress = p; _isDirty = true; }" />
+                           @onchange="HandleProgressChanged" />
                     <span class="input-unit">%</span>
                 </div>
             </div>
