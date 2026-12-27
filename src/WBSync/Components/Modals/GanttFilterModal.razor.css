@@ -1,0 +1,42 @@
+.filter-sections {
+    --filter-list-max-height: 150px;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--color-text);
+}
+
+.filter-section {
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+/* タスク名は階層の字下げがあり長くなるため、2列分の幅を使う */
+.filter-section.is-wide {
+    grid-column: 1 / -1;
+}
+
+.filter-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.filter-section-title {
+    font-weight: 700;
+}
+
+.filter-section-clear {
+    padding: 0 4px;
+    font: inherit;
+    color: var(--color-accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+}

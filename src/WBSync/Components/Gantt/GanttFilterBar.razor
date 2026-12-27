@@ -1,7 +1,8 @@
 <div class="filter-bar">
+    <button type="button" class="filter-open" aria-haspopup="dialog" @onclick="OnOpen"><i class="bi bi-funnel" aria-hidden="true"></i>絞り込み</button>
     @if (Conditions.Count == 0)
     {
-        <span class="filter-bar-note">絞り込みなし（列見出しをクリックして指定）</span>
+        <span class="filter-bar-note">絞り込みなし（左のボタンか列見出しから指定）</span>
     }
     else
     {
@@ -22,6 +23,9 @@
 @code {
     /// <summary>絞り込み中の条件の種類と内容（表示順）。</summary>
     [Parameter, EditorRequired] public IReadOnlyList<FilterOption<GanttFilterKind>> Conditions { get; set; } = [];
+
+    /// <summary>「絞り込み」ボタンが押されたときに呼ばれる。</summary>
+    [Parameter] public EventCallback OnOpen { get; set; }
 
     /// <summary>条件の解除ボタンが押されたときに呼ばれる。</summary>
     [Parameter] public EventCallback<GanttFilterKind> OnClear { get; set; }

@@ -8,63 +8,13 @@
     </div>
 }
 
-@switch (_kind)
-{
-    case GanttFilterKind.TaskName:
-        <input class="filter-input" type="search" aria-label="タスク名で検索" placeholder="タスク名で検索" @bind="_searchText" @bind:event="oninput" />
-        <div class="filter-list">
-            <FilterCheckItem Label="（すべて選択）" HasSeparator="true"
-                             IsChecked="@(Filter.TaskIds is null ? true : Filter.TaskIds.Count == 0 ? false : null)"
-                             OnToggle="isChecked => ChangeAsync(Filter with { TaskIds = isChecked ? null : new HashSet<int>() })" />
-            @{ var selectedLeafIds = GanttFilterHelper.GetSelectedLeafIds(TaskRoots, Filter.TaskIds); }
-            @foreach (var node in TaskTreeHelper.GetAllNodesInDisplayOrder(TaskRoots)
-                          .Where(n => n.Task.Name.Contains(_searchText.Trim(), StringComparison.CurrentCultureIgnoreCase)))
-            {
-                <FilterCheckItem @key="node.Task.Id" Label="@node.Task.Name" Level="node.Level"
-                                 IsChecked="GetTaskState(node, selectedLeafIds)" OnToggle="isChecked => ToggleTaskAsync(node, isChecked)" />
-            }
-        </div>
-        break;
-    case GanttFilterKind.Tag:
-        <div class="filter-list">
-            <FilterCheckList TValue="string" Options="TagOptions" Selected="Filter.TagNames"
-                             SelectedChanged="names => ChangeAsync(Filter with { TagNames = names })" />
-        </div>
-        break;
-    case GanttFilterKind.Assignee:
-        <div class="filter-list">
-            <FilterCheckList TValue="int?" Options="AssigneeOptions" Selected="Filter.AssigneeIds"
-                             SelectedChanged="ids => ChangeAsync(Filter with { AssigneeIds = ids })" />
-        </div>
-        break;
-    case GanttFilterKind.Status:
-        <div class="filter-list">
-            <FilterCheckList TValue="WbsTaskStatus" Options="GanttFilterHelper.StatusOptions" Selected="Filter.Statuses"
-                             SelectedChanged="statuses => ChangeAsync(Filter with { Statuses = statuses })" />
-        </div>
-        break;
-    case GanttFilterKind.Progress:
-        <label class="filter-field">
-            下限（%）
-            <input class="filter-input" type="number" min="0" max="100" step="10" value="@_minProgress" @onchange="e => ChangeProgressAsync(e.Value?.ToString(), _maxProgress)" />
-        </label>
-        <label class="filter-field">
-            上限（%）
-            <input class="filter-input" type="number" min="0" max="100" step="10" value="@_maxProgress" @onchange="e => ChangeProgressAsync(_minProgress, e.Value?.ToString())" />
-        </label>
-        break;
-    default:
-        <label class="filter-field">From<DatePicker Value="_from" ValueChanged="date => ChangeDateRangeAsync(date, _to, _includesUnset)" /></label>
-        <label class="filter-field">To<DatePicker Value="_to" ValueChanged="date => ChangeDateRangeAsync(_from, date, _includesUnset)" /></label>
-        <FilterCheckItem Label="日付が未設定のタスクも表示" IsChecked="_includesUnset"
-                         OnToggle="isChecked => ChangeDateRangeAsync(_from, _to, isChecked)" />
-        break;
-}
-
-@if (_error is not null)
-{
-    <div class="filter-error" role="alert">@_error</div>
-}
+<GanttFilterEditor @ref="_editor"
+                   Kind="_kind"
+                   Filter="Filter"
+                   FilterChanged="FilterChanged"
+                   TaskRoots="TaskRoots"
+                   TagOptions="TagOptions"
+                   AssigneeOptions="AssigneeOptions" />
 
 <div class="filter-footer">
     <button type="button" @onclick="ClearAsync">クリア</button>
