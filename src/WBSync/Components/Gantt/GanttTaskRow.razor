@@ -9,11 +9,11 @@
             <div class="name-indent" style="padding-left: @(8 + Node.Level * 20)px">
                 @if (Node.HasChildren)
                 {
-                    <button class="expand-btn"
+                    <button class="expand-btn" aria-label="子タスクの表示を切り替え" aria-expanded="@(Node.IsExpanded ? "true" : "false")"
                             @onclick="HandleToggleExpand"
                             @onclick:stopPropagation="true"
                             @ondblclick:stopPropagation="true">
-                        @(Node.IsExpanded ? "▼" : "▶")
+                        <i class="bi @(Node.IsExpanded ? "bi-chevron-down" : "bi-chevron-right")" aria-hidden="true"></i>
                     </button>
                 }
                 else
@@ -42,7 +42,7 @@
                 }
                 @if (ShowWorkDaysOverflowWarning && Node.HasWorkDaysOverflow)
                 {
-                    <span class="warn-icon" title="@GetWorkDaysOverflowTooltip()">⚠</span>
+                    <span class="warn-icon" title="@GetWorkDaysOverflowTooltip()"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
                 }
             </div>
         </div>

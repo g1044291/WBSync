@@ -90,7 +90,7 @@
                       AllowEmpty="true" EmptyLabel="（なし）" />
             @if (FindPredecessorConflict() is { } conflict)
             {
-                <p class="form-warning" role="status">⚠ @conflict.Message</p>
+                <p class="form-warning" role="status"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @conflict.Message</p>
             }
         </div>
 
@@ -116,8 +116,8 @@
                         var tagName = tag;
                         <span class="tag-chip">
                             @tagName
-                            <button type="button" class="tag-chip-remove" title="タグを外す"
-                                    @onclick="() => RemoveTag(tagName)">×</button>
+                            <button type="button" class="tag-chip-remove" title="タグを外す" aria-label="タグを外す"
+                                    @onclick="() => RemoveTag(tagName)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                         </span>
                     }
                 </div>

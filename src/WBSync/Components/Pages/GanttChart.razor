@@ -28,7 +28,7 @@
     <HeaderActions>
         @if (_currentView == ProjectView.Gantt)
         {
-            <button class="add-task-btn" @onclick="AddTask">＋ タスクを追加</button>
+            <button class="add-task-btn" @onclick="AddTask"><i class="bi bi-plus-lg" aria-hidden="true"></i> タスクを追加</button>
         }
     </HeaderActions>
     <Banner>
@@ -36,7 +36,7 @@
         {
             <div class="page-error-banner">
                 <span>@pageStatus.Message</span>
-                <button class="page-error-close" @onclick="() => _pageStatus = null">×</button>
+                <button class="page-error-close" aria-label="閉じる" @onclick="() => _pageStatus = null"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
         }
     </Banner>

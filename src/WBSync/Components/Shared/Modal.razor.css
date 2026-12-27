@@ -37,11 +37,11 @@
 .modal-close {
     background: none;
     border: none;
-    font-size: 20px;
+    font-size: 14px;
     line-height: 1;
     color: #6b7280;
     cursor: pointer;
-    padding: 0 4px;
+    padding: 4px;
 }
 
 .modal-close:hover {

@@ -17,7 +17,7 @@
     {
         <div class="page-error-banner">
             <span>@pageStatus.Message</span>
-            <button class="page-error-close" @onclick="() => _pageStatus = null">×</button>
+            <button class="page-error-close" aria-label="閉じる" @onclick="() => _pageStatus = null"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
     }
 
@@ -67,8 +67,8 @@
                     <div class="name-indent" style="padding-left: @(8 + node.Level * 20)px">
                         @if (node.HasChildren)
                         {
-                            <button class="expand-btn" @onclick="() => ToggleCollapse(node)">
-                                @(_collapsedTaskIds.Contains(node.Task.Id) ? "▶" : "▼")
+                            <button class="expand-btn" aria-label="子タスクの表示を切り替え" aria-expanded="@(_collapsedTaskIds.Contains(node.Task.Id) ? "false" : "true")" @onclick="() => ToggleCollapse(node)">
+                                <i class="bi @(_collapsedTaskIds.Contains(node.Task.Id) ? "bi-chevron-right" : "bi-chevron-down")" aria-hidden="true"></i>
                             </button>
                         }
                         else
@@ -77,8 +77,8 @@
                         }
                         @if (!node.HasChildren)
                         {
-                            <button class="row-expand-btn" @onclick="() => ToggleRowExpand(node.Task)">
-                                @(_expandedRowIds.Contains(node.Task.Id) ? "▽" : "▷")
+                            <button class="row-expand-btn" aria-label="実績ログの表示を切り替え" aria-expanded="@(_expandedRowIds.Contains(node.Task.Id) ? "true" : "false")" @onclick="() => ToggleRowExpand(node.Task)">
+                                <i class="bi @(_expandedRowIds.Contains(node.Task.Id) ? "bi-chevron-down" : "bi-chevron-right")" aria-hidden="true"></i>
                             </button>
                         }
                         else
@@ -88,7 +88,7 @@
                         <span class="task-name-text" @onclick="() => OpenEditModal(node.Task)">@node.Task.Name</span>
                         @if (agg?.DelayWorkDays is > 0)
                         {
-                            <span class="warn-icon" title="実績が予定工数を超過しています">⚠</span>
+                            <span class="warn-icon" title="実績が予定工数を超過しています"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
                         }
                     </div>
                 </div>
@@ -159,7 +159,7 @@
                             <span class="minutes-unit">分</span>
                             <input class="comment-input" type="text" placeholder="コメント（任意）"
                                    value="@form.Comment" @onchange="e => form.Comment = e.Value?.ToString() ?? string.Empty" />
-                            <Button Variant="primary" OnClick="() => AddLog(node.Task)" Disabled="form.DisableAdd">＋ 追加</Button>
+                            <Button Variant="primary" OnClick="() => AddLog(node.Task)" Disabled="form.DisableAdd"><i class="bi bi-plus-lg" aria-hidden="true"></i>追加</Button>
                         </div>
                         @if (form.Status is { } formStatus)
                         {

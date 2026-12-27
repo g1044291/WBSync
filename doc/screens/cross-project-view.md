@@ -22,7 +22,7 @@ resource: ../../src/WBSync/Components/Pages/CrossProjectView.razor
 | 休日設定 | [休日設定モーダル](holiday-settings-modal.md)を開く。閉じると、変更後の休日で列の色分けと負荷を更新する |
 | 担当者設定 | [担当者設定モーダル](global-assignee-settings-modal.md)（[プロジェクト一覧](project-list.md)と同じもの）を開く。「詳細」で[グローバル担当者詳細](global-assignee-detail.md)へ遷移し、戻るとこの画面でモーダルを開いた状態になる |
 | プロジェクトの進捗 | 選択中のプロジェクトごとに、進捗率とバーを表示する。算出方法は[ダッシュボード](dashboard.md)の集計カードと同じ（予定工数で重み付け）。タスクのないプロジェクトは 0% |
-| ← プロジェクト一覧 | [プロジェクト一覧](project-list.md) へ戻る |
+| プロジェクト一覧 | [プロジェクト一覧](project-list.md) へ戻る |
 
 ## 要素
 
