@@ -138,7 +138,7 @@ internal static class TaskSummaryHelper
     /// </summary>
     /// <param name="tasks">対象のリーフタスク。</param>
     /// <returns>進捗率（0〜100）。対象タスクがない場合は <see langword="null"/>。</returns>
-    private static double? CalcProgress(IReadOnlyCollection<WbsTask> tasks)
+    internal static double? CalcProgress(IReadOnlyCollection<WbsTask> tasks)
     {
         if (tasks.Count == 0) return null;
 

@@ -1,0 +1,44 @@
+<aside class="side-panel">
+    <section class="alert-card">
+        <h2 class="card-title">要対応</h2>
+        <div class="alert-count">@Alerts.Count<span class="alert-count-unit">件</span></div>
+        @if (Alerts.Count == 0)
+        {
+            <p class="alert-empty">期限超過・予定の重複はありません</p>
+        }
+        else
+        {
+            <div class="alert-list">
+                @foreach (var alert in Alerts)
+                {
+                    <div class="alert-item">
+                        <div class="alert-title">@alert.Title</div>
+                        <div class="alert-note">@alert.Note</div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="load-card">
+        <h2 class="card-title">担当者の負荷</h2>
+        <div class="load-period">@PeriodLabel</div>
+        @if (Loads.Count == 0)
+        {
+            <p class="load-period">担当者が登録されていません</p>
+        }
+        <div class="load-list">
+            @foreach (var load in Loads)
+            {
+                <div class="load-item @(load.OverlapDays > 0 ? "is-over" : "")">
+                    <div class="load-label">
+                        <span class="load-name" title="@load.Name">@load.Name</span>
+                        <span class="load-value"><strong>@load.AssignedDays</strong> / @(load.AvailableDays)人日</span>
+                    </div>
+                    <div class="load-track"><div class="load-fill" style="@GetFillStyle(load)"></div></div>
+                    <div class="load-note">@GetNote(load)</div>
+                </div>
+            }
+        </div>
+    </section>
+</aside>

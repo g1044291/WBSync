@@ -23,6 +23,8 @@ public partial class CrossProjectView
     private bool _hasCompletedProjects;
     private List<ProjectGroup> _groups = [];
     private Dictionary<int, string> _assigneeNames = [];
+    /// <summary>担当者IDからバーの色への対応表。同じ名前の担当者はプロジェクトが違っても同じ色にする。</summary>
+    private Dictionary<int, string> _barColors = [];
     private HashSet<DateOnly> _globalHolidays = [];
 
     private List<string> _assigneeFilterOptions = [];
@@ -90,6 +92,7 @@ public partial class CrossProjectView
         {
             _groups = [];
             _assigneeNames = [];
+            _barColors = [];
             _assigneeFilterOptions = [];
             _chartColumns = [];
             return;
@@ -99,6 +102,10 @@ public partial class CrossProjectView
         var assignees = await AssigneeRepo.GetByProjectsAsync(_selectedProjectIds);
         _assigneeNames = assignees.ToDictionary(a => a.Id, a => a.Name);
         _assigneeFilterOptions = assignees.Select(a => a.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
+        var colorByName = AssigneeColorHelper.BuildColors(_assigneeFilterOptions.Select((name, i) => (i, name)))
+            .Where(c => c.AssigneeId is not null)
+            .ToDictionary(c => c.Name, c => c.Color);
+        _barColors = assignees.ToDictionary(a => a.Id, a => colorByName[a.Name]);
         if (_filterAssigneeName is not null && !_assigneeFilterOptions.Contains(_filterAssigneeName))
             _filterAssigneeName = null;
 

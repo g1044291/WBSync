@@ -1,15 +1,15 @@
 <div class="gantt-view @(MilestoneMarks.Count > 0 ? "has-milestones" : "")" @ref="_rootElement">
     <div class="gantt-scroll" @ref="_scrollElement">
-        <div class="gantt-grid" style="@GetColumnWidthStyle()">
+        <div class="gantt-grid" style="@GetGridStyle()">
             <div class="gantt-header-row">
                 <div class="gantt-task-cells gantt-corner">
                     <div class="col col-name">タスク名</div>
+                    <div class="col col-progress">進捗</div>
                     <div class="col col-assignee">担当者</div>
-                    <div class="col col-workdays">工数</div>
                     <div class="col col-start">開始日</div>
                     <div class="col col-end">終了日</div>
                     <div class="col col-status">ステータス</div>
-                    <div class="col col-progress">進捗</div>
+                    <div class="col col-workdays">工数</div>
                 </div>
                 <div class="gantt-timeline gantt-header-timeline">
                     <div class="gantt-header-groups">
@@ -23,7 +23,7 @@
                     <div class="gantt-header-cols">
                         @foreach (var col in Columns)
                         {
-                            <div class="gantt-col-header @GetColumnClass(col)">@GanttChartLayoutHelper.GetColumnHeaderLabel(Scale, col)</div>
+                            <div class="gantt-col-header @GetColumnClass(col)"><span class="gantt-col-label">@GanttChartLayoutHelper.GetColumnHeaderLabel(Scale, col)</span></div>
                         }
                     </div>
                     @if (MilestoneMarks.Count > 0)
@@ -40,15 +40,25 @@
                     }
                 </div>
             </div>
-            @if (MilestoneMarks.Count > 0)
-            {
-                <div class="gantt-milestone-lines">
-                    @foreach (var mark in MilestoneMarks)
-                    {
-                        <div class="gantt-milestone-line" style="@mark.LeftStyle"></div>
-                    }
-                </div>
-            }
+            <div class="gantt-lines">
+                @foreach (var mark in MilestoneMarks)
+                {
+                    <div class="gantt-milestone-line" style="@mark.LeftStyle"></div>
+                }
+                @if (_todayLineStyle is not null)
+                {
+                    <div class="gantt-today-line" style="@_todayLineStyle"></div>
+                }
+                @if (_dependencyPaths.Count > 0)
+                {
+                    <svg class="gantt-dependencies" aria-hidden="true">
+                        @foreach (var path in _dependencyPaths)
+                        {
+                            <path d="@path" />
+                        }
+                    </svg>
+                }
+            </div>
             <div class="gantt-rows" @ref="_rowsElement">
                 @foreach (var row in Rows)
                 {
@@ -62,7 +72,12 @@
                                       Today="Today"
                                       AssigneeName="@GetAssigneeName(item.Node)"
                                       TagNames="GetTagNames(item.Node)"
-                                      HasOverlapWarning="HasOverlapWarning(item.Node)"
+                                      HasAssignee="HasAssignee(item.Node)"
+                                      BarColor="@GetBarColor(item.Node)"
+                                      ProgressPercent="GetProgressPercent(item.Node)"
+                                      OverlapDays="GetOverlapDays(item.Node)"
+                                      OverdueDays="GetOverdueDays(item.Node)"
+                                      DragTip="DragTip?.TaskId == item.Node.Task.Id ? DragTip : null"
                                       ShowWorkDaysOverflowWarning="ShowWarnings"
                                       PersonalHolidays="GetPersonalHolidays(item.Node)"
                                       Editable="Editable"
@@ -80,9 +95,31 @@
                     }
                 }
             </div>
+            <div class="gantt-filler"><div class="gantt-task-cells"></div></div>
+            @if (ShowsDailyLoads)
+            {
+                <div class="gantt-load-row">
+                    <div class="gantt-task-cells gantt-load-title">
+                        <div class="gantt-load-name">日ごとの負荷</div>
+                        <div class="gantt-load-note">1日あたりの割り当て（人日）。斜線は1人1日を超えた分</div>
+                    </div>
+                    <div class="gantt-timeline gantt-load-timeline" style="--load-unit:@(LoadUnitHeight)px">
+                        <div class="gantt-load-capacity" style="bottom:@(LoadUnitHeight * AssigneeCount)px"></div>
+                        @foreach (var load in DailyLoads!)
+                        {
+                            <div class="gantt-load-day @(load.Date < Today ? "is-past" : "")" title="@load.Tooltip">
+                                @foreach (var segment in load.Segments)
+                                {
+                                    <div class="gantt-load-unit @(segment.IsOver ? "is-over" : "")" style="--bar-color:@segment.Color"></div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
         </div>
     </div>
-    <div class="gantt-hscroll"@ref="_hscrollElement">
+    <div class="gantt-hscroll" @ref="_hscrollElement">
         <div class="gantt-hscroll-inner"></div>
     </div>
     <div class="gantt-splitter" @ref="_splitterElement"></div>

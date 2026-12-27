@@ -1,0 +1,101 @@
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: none;
+    box-sizing: border-box;
+    width: 186px;
+    padding: 16px 10px 10px;
+    overflow-y: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+}
+
+.sidebar-title {
+    padding: 0 10px 12px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.sidebar-item {
+    flex: none;
+    min-height: 40px;
+    padding: 0 12px;
+    font: inherit;
+    text-align: left;
+    color: var(--color-text-muted);
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.sidebar-item:hover {
+    color: var(--color-text);
+    background: var(--color-hover);
+}
+
+.sidebar-item.is-current {
+    font-weight: 700;
+    color: var(--color-text);
+    background: var(--color-track);
+}
+
+.sidebar-phases {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 14px 10px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.sidebar-heading {
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.phase-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.phase-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.phase-percent {
+    flex: none;
+    color: var(--color-text-muted);
+}
+
+.phase-track {
+    height: 4px;
+    overflow: hidden;
+    background: var(--color-track);
+    border-radius: 2px;
+}
+
+.phase-fill {
+    height: 100%;
+    background: var(--color-accent);
+    border-radius: 2px;
+}
+
+.sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    margin-top: auto;
+    padding-top: 12px;
+    font-size: 12px;
+}
+
+.sidebar-footer .sidebar-item {
+    padding: 0 8px;
+}

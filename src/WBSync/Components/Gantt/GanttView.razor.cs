@@ -43,18 +43,33 @@ public partial class GanttView : IAsyncDisposable
     [Parameter] public IReadOnlyDictionary<int, List<string>>? TaskTags { get; set; }
 
     /// <summary>
-    /// 警告アイコン（担当者の稼働日重複・子タスクの見積工数超過）を表示するか。
+    /// 警告（担当者の稼働日重複・期限超過・子タスクの見積工数超過）を表示するか。
     /// </summary>
     [Parameter] public bool ShowWarnings { get; set; }
 
-    /// <summary>同一担当者の別タスクと稼働日が重複しているタスクのID。<see cref="ShowWarnings"/> のときのみ使う。</summary>
-    [Parameter] public IReadOnlySet<int>? WarningTaskIds { get; set; }
+    /// <summary>同一担当者の別タスクと稼働日が重複しているタスクのIDと重複日数。<see cref="ShowWarnings"/> のときのみ使う。</summary>
+    [Parameter] public IReadOnlyDictionary<int, int>? OverlapDays { get; set; }
 
-    /// <summary>担当者IDごとの個人休日。<see langword="null"/> の場合は個人休日を色分けしない。</summary>
-    [Parameter] public IReadOnlyDictionary<int, HashSet<DateOnly>>? AssigneeHolidays { get; set; }
+    /// <summary>担当者IDから表示色（CSS のカラー値）への対応表。ない担当者は「担当者なし」の色で表示する。</summary>
+    [Parameter] public IReadOnlyDictionary<int, string> AssigneeColors { get; set; } = new Dictionary<int, string>();
 
     /// <summary>
-    /// 編集操作（D&amp;D並び替え・右クリックメニュー・ダブルクリック編集）を有効にするか。
+    /// 「日ごとの負荷」に表示する積み上げ（<see cref="Columns"/> と同じ並び）。日スケールでのみ表示する。
+    /// <see langword="null"/> の場合は表示しない。
+    /// </summary>
+    [Parameter] public IReadOnlyList<DailyLoad>? DailyLoads { get; set; }
+
+    /// <summary>プロジェクトの担当者数。「日ごとの負荷」の上限線（1人1日1人日）の位置に使う。</summary>
+    [Parameter] public int AssigneeCount { get; set; }
+
+    /// <summary>ドラッグ中のバーに表示する吹き出し。ドラッグ中でない場合は <see langword="null"/>。</summary>
+    [Parameter] public GanttBarDragTip? DragTip { get; set; }
+
+    /// <summary>担当者IDごとの個人休日。<see langword="null"/> の場合は個人休日を色分けしない。</summary>
+    [Parameter] public IReadOnlyDictionary<int, IReadOnlySet<DateOnly>>? AssigneeHolidays { get; set; }
+
+    /// <summary>
+    /// 編集操作（D&amp;D並び替え・右クリックメニュー・ダブルクリック編集・バーのドラッグ）を有効にするか。
     /// 初回描画時の値で並び替えの可否を決めるため、途中で切り替えない。
     /// </summary>
     [Parameter] public bool Editable { get; set; }
@@ -74,6 +89,15 @@ public partial class GanttView : IAsyncDisposable
     /// </summary>
     [Parameter] public EventCallback<int[]> OnSortOrderChanged { get; set; }
 
+    /// <summary>バーのドラッグ中、移動日数が変わるたびに呼ばれる（<see cref="Editable"/> のときのみ）。</summary>
+    [Parameter] public EventCallback<GanttBarDragArgs> OnBarDragging { get; set; }
+
+    /// <summary>バーがドロップされたときに呼ばれる（<see cref="Editable"/> のときのみ）。</summary>
+    [Parameter] public EventCallback<GanttBarDragArgs> OnBarDropped { get; set; }
+
+    /// <summary>バーのドラッグが Esc キー等で取り消されたときに呼ばれる（<see cref="Editable"/> のときのみ）。</summary>
+    [Parameter] public EventCallback OnBarDragCanceled { get; set; }
+
     /// <summary>
     /// タイムラインに表示するマイルストーン。<see langword="null"/> または空の場合は、
     /// 時間軸ヘッダーのマイルストーン段を表示しない。
@@ -88,6 +112,24 @@ public partial class GanttView : IAsyncDisposable
     /// </summary>
     private List<MilestoneMark> MilestoneMarks { get; set; } = [];
 
+    /// <summary>「日ごとの負荷」の積み上げ部分の高さ（px）。</summary>
+    private const int LoadChartHeight = 76;
+
+    /// <summary>「日ごとの負荷」の1人日分の高さの最大値（px）。</summary>
+    private const int LoadUnitMaxHeight = 16;
+
+    /// <summary>末端タスク同士の依存線（SVG パス）。</summary>
+    private List<string> _dependencyPaths = [];
+
+    /// <summary>今日の縦線の位置のインラインスタイル。今日がタイムラインの範囲外の場合は <see langword="null"/>。</summary>
+    private string? _todayLineStyle;
+
+    /// <summary>「日ごとの負荷」を表示するか。</summary>
+    private bool ShowsDailyLoads => DailyLoads is not null && Scale == ChartScale.Day;
+
+    /// <summary>「日ごとの負荷」の1人日分の高さ（px）。最も高い日と上限線が収まるように決める。</summary>
+    private int LoadUnitHeight { get; set; } = LoadUnitMaxHeight;
+
     private ElementReference _rootElement;
     private ElementReference _scrollElement;
     private ElementReference _rowsElement;
@@ -98,11 +140,16 @@ public partial class GanttView : IAsyncDisposable
 
     #region Lifecycle
 
-    /// <summary>パラメーターの変更に合わせて時間軸ヘッダー上段のセル一覧とマイルストーンの表示位置を作り直す。</summary>
+    /// <summary>パラメーターの変更に合わせて、時間軸ヘッダー上段のセル一覧と、マイルストーン・今日の線・依存線・負荷の表示を作り直す。</summary>
     protected override void OnParametersSet()
     {
         HeaderGroups = GanttChartLayoutHelper.BuildHeaderGroups(Scale, Columns);
         MilestoneMarks = BuildMilestoneMarks();
+        _dependencyPaths = GanttChartLayoutHelper.BuildDependencyPaths(Scale, ChartStart, Rows);
+        _todayLineStyle = BuildTodayLineStyle();
+
+        var maxLoad = Math.Max(AssigneeCount, DailyLoads is { Count: > 0 } loads ? loads.Max(l => l.Segments.Count) : 0);
+        LoadUnitHeight = maxLoad == 0 ? LoadUnitMaxHeight : Math.Clamp(LoadChartHeight / maxLoad, 2, LoadUnitMaxHeight);
     }
 
     /// <summary>
@@ -175,7 +222,42 @@ public partial class GanttView : IAsyncDisposable
 
     #endregion
 
-    #region マイルストーン
+    #region バーのドラッグ
+
+    /// <summary>バーのドラッグ中に JS から呼ばれ、<see cref="OnBarDragging"/> をページへ通知する。</summary>
+    /// <param name="taskId">対象のタスクID。</param>
+    /// <param name="deltaDays">ドラッグ開始位置からの移動日数。</param>
+    /// <returns>非同期処理のタスク。</returns>
+    [JSInvokable]
+    public Task NotifyBarDragging(int taskId, int deltaDays)
+        => OnBarDragging.InvokeAsync(new GanttBarDragArgs(taskId, deltaDays));
+
+    /// <summary>バーのドロップ時に JS から呼ばれ、<see cref="OnBarDropped"/> をページへ通知する。</summary>
+    /// <param name="taskId">対象のタスクID。</param>
+    /// <param name="deltaDays">ドラッグ開始位置からの移動日数。</param>
+    /// <returns>非同期処理のタスク。</returns>
+    [JSInvokable]
+    public Task NotifyBarDropped(int taskId, int deltaDays)
+        => OnBarDropped.InvokeAsync(new GanttBarDragArgs(taskId, deltaDays));
+
+    /// <summary>バーのドラッグの取り消し時に JS から呼ばれ、<see cref="OnBarDragCanceled"/> をページへ通知する。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    [JSInvokable]
+    public Task NotifyBarDragCanceled() => OnBarDragCanceled.InvokeAsync();
+
+    #endregion
+
+    #region マイルストーン・今日の線
+
+    /// <summary>今日の縦線の位置を求める。</summary>
+    /// <returns>今日の1日分の幅の中央を表すインラインスタイル。タイムラインの範囲外の場合は <see langword="null"/>。</returns>
+    private string? BuildTodayLineStyle()
+    {
+        var left = GanttChartLayoutHelper.GetDateCenterOffset(Scale, ChartStart, Today);
+        return left < 0 || left > Columns.Count * GanttChartLayoutHelper.GetColumnWidth(Scale)
+            ? null
+            : FormattableString.Invariant($"left:{left:F1}px");
+    }
 
     /// <summary>
     /// <see cref="Milestones"/> から描画するマイルストーンの一覧を構築する。
@@ -204,10 +286,15 @@ public partial class GanttView : IAsyncDisposable
 
     #region 表示ヘルパー
 
-    /// <summary>タイムラインの1列分の幅を CSS 変数 --gantt-col-width として設定するインラインスタイルを返す。</summary>
-    /// <returns>"--gantt-col-width: 32px" 形式のインラインスタイル。</returns>
-    private string GetColumnWidthStyle()
-        => FormattableString.Invariant($"--gantt-col-width: {GanttChartLayoutHelper.GetColumnWidth(Scale)}px");
+    /// <summary>
+    /// タイムラインの1列分の幅と1日分の幅、行の高さを CSS 変数として設定するインラインスタイルを返す。
+    /// </summary>
+    /// <returns>"--gantt-col-width:32px;…" 形式のインラインスタイル。</returns>
+    private string GetGridStyle()
+        => FormattableString.Invariant($"--gantt-col-width:{GanttChartLayoutHelper.GetColumnWidth(Scale)}px;")
+           + FormattableString.Invariant($"--gantt-day-width:{GanttChartLayoutHelper.GetPixelsPerDay(Scale):F3};")
+           + $"--gantt-row-height:{GanttChartLayoutHelper.TaskRowHeight}px;"
+           + $"--gantt-group-row-height:{GanttChartLayoutHelper.ProjectHeaderRowHeight}px";
 
     /// <summary>ヘッダーのタイムライン列に適用する CSS クラス名を返す。</summary>
     /// <param name="col">対象チャート列。</param>
@@ -228,11 +315,42 @@ public partial class GanttView : IAsyncDisposable
     private IReadOnlyList<string>? GetTagNames(TaskNode node)
         => TaskTags is not null && TaskTags.TryGetValue(node.Task.Id, out var names) ? names : null;
 
-    /// <summary>担当者の稼働日重複の警告を表示するかを返す。</summary>
+    /// <summary>名前の分かる担当者が割り当てられた末端タスクかどうかを返す。</summary>
     /// <param name="node">対象タスクノード。</param>
-    /// <returns>警告を表示する設定で、末端タスクに重複がある場合は <see langword="true"/>。</returns>
-    private bool HasOverlapWarning(TaskNode node)
-        => ShowWarnings && !node.HasChildren && WarningTaskIds is not null && WarningTaskIds.Contains(node.Task.Id);
+    /// <returns>担当者のアイコンを表示する場合は <see langword="true"/>。</returns>
+    private bool HasAssignee(TaskNode node)
+        => !node.HasChildren && node.Task.AssigneeId is { } id
+           && AssigneeNames.TryGetValue(id, out var name) && name.Length > 0;
+
+    /// <summary>末端タスクのバーの色を返す。</summary>
+    /// <param name="node">対象タスクノード。</param>
+    /// <returns>担当者の表示色。未割り当て・不明の場合は「担当者なし」の色。</returns>
+    private string GetBarColor(TaskNode node)
+        => node.Task.AssigneeId is { } id && AssigneeColors.TryGetValue(id, out var color)
+            ? color
+            : AssigneeColorHelper.UnassignedColor;
+
+    /// <summary>進捗列に表示する進捗率を返す。</summary>
+    /// <param name="node">対象タスクノード。</param>
+    /// <returns>末端タスクは入力された進捗率、親タスクは配下の末端タスクを予定工数で重み付けした平均。</returns>
+    private static int? GetProgressPercent(TaskNode node)
+        => node.HasChildren
+            ? TaskSummaryHelper.CalcProgress(TaskSummaryHelper.GetLeafTasks(node.Children)) is { } average
+                ? (int)Math.Round(average)
+                : null
+            : node.Task.Progress;
+
+    /// <summary>担当者の稼働日の重複日数を返す。</summary>
+    /// <param name="node">対象タスクノード。</param>
+    /// <returns>重複日数。警告を表示しない設定・親タスク・重複なしの場合は 0。</returns>
+    private int GetOverlapDays(TaskNode node)
+        => ShowWarnings && !node.HasChildren && OverlapDays is not null ? OverlapDays.GetValueOrDefault(node.Task.Id) : 0;
+
+    /// <summary>期限の超過日数を返す。</summary>
+    /// <param name="node">対象タスクノード。</param>
+    /// <returns>超過日数。警告を表示しない設定・親タスク・期限内の場合は 0。</returns>
+    private int GetOverdueDays(TaskNode node)
+        => ShowWarnings && !node.HasChildren ? WorkloadHelper.GetOverdueDays(node.Task, Today) : 0;
 
     /// <summary>行の担当者の個人休日を返す。</summary>
     /// <param name="node">対象タスクノード。</param>

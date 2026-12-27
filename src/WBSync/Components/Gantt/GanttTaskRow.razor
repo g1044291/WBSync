@@ -28,9 +28,13 @@
                         <span class="task-tag-badge" title="@tagName">@tagName</span>
                     }
                 }
-                @if (HasOverlapWarning)
+                @if (OverdueDays > 0)
                 {
-                    <span class="warn-icon" title="同一担当者の別タスクと稼働日が重複しています">⚠</span>
+                    <span class="row-badge" title="終了日を@(OverdueDays)日過ぎていますが、完了していません">@(OverdueDays)日超過</span>
+                }
+                @if (OverlapDays > 0)
+                {
+                    <span class="row-badge" title="同一担当者の別タスクと稼働日が@(OverlapDays)日重複しています">重複@(OverlapDays)日</span>
                 }
                 @if (ShowWorkDaysOverflowWarning && Node.HasWorkDaysOverflow)
                 {
@@ -38,10 +42,8 @@
                 }
             </div>
         </div>
+        <div class="col col-progress">@(ProgressPercent is { } percent ? $"{percent}%" : "")</div>
         <div class="col col-assignee"><span class="assignee-text">@AssigneeName</span></div>
-        <div class="col col-workdays">
-            @(Node.HasChildren ? "-" : Node.Task.WorkDays?.ToString("0.##") ?? "-")
-        </div>
         <div class="col col-start">@FormatDate(Node.DisplayStartDate)</div>
         <div class="col col-end">@FormatDate(Node.DisplayEndDate)</div>
         <div class="col col-status">
@@ -50,8 +52,8 @@
                 <Badge Status="@Node.Task.Status" />
             }
         </div>
-        <div class="col col-progress">
-            @(Node.HasChildren ? "" : $"{Node.Task.Progress}%")
+        <div class="col col-workdays">
+            @(Node.HasChildren ? "-" : Node.Task.WorkDays?.ToString("0.##") ?? "-")
         </div>
     </div>
     <div class="gantt-timeline gantt-row-timeline" style="width: calc(var(--gantt-col-width) * @Columns.Count)">
@@ -67,12 +69,27 @@
             }
             else
             {
-                <div class="task-bar task-bar-leaf" style="@barStyle">
+                <div class="task-bar task-bar-leaf @GetBarClass()" style="@barStyle;--bar-color:@BarColor"
+                     data-drag-task-id="@(IsDraggable ? Node.Task.Id.ToString() : null)">
                     <div class="task-bar-fill">
                         <div class="task-bar-progress" style="width:@(Node.Task.Progress)%"></div>
                     </div>
+                    @if (HasAssignee)
+                    {
+                        <span class="task-bar-avatar" title="@AssigneeName">@GetInitial(AssigneeName)</span>
+                    }
                     <span class="task-bar-label">@Node.Task.Name</span>
                     <span class="task-bar-percent">@(Node.Task.Progress)%</span>
+                    @if (DragTip is not null)
+                    {
+                        <div class="task-bar-tip" role="status">
+                            <div class="task-bar-tip-period">@DragTip.Period</div>
+                            @foreach (var note in DragTip.Notes)
+                            {
+                                <div>@note</div>
+                            }
+                        </div>
+                    }
                 </div>
             }
         }

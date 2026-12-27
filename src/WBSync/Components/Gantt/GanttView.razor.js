@@ -12,15 +12,21 @@ const ASSIGNEE_COL_MIN_WIDTH = 72;
  * 非表示にした段階数を GanttView のルート要素の data-hide-step に設定し、CSS で列を隠す。
  */
 const HIDE_STEPS = [
-    ['col-progress'],
     ['col-workdays'],
     ['col-status'],
     ['col-start', 'col-end'],
     ['col-assignee'],
+    ['col-progress'],
 ];
 
 /** タスクバー内のラベルの左右の余白とタスク名・進捗率の間隔（px）。CSS の .task-bar-label / .task-bar-percent と一致させる。 */
-const BAR_LABEL_PADDING = 8;
+const BAR_LABEL_PADDING = 9;
+
+/** 担当者のアイコンがある場合に、タスク名の左に加わる幅（px）。CSS の .task-bar-avatar + .task-bar-label と一致させる。 */
+const BAR_AVATAR_SPACE = 19;
+
+/** 担当者のアイコンだけを表示できるバーの最小幅（px）。 */
+const BAR_AVATAR_MIN_WIDTH = 28;
 
 /** 最後の scroll イベントから、スクロールが止まったとみなすまでの時間（ms）。 */
 const SCROLL_END_DELAY = 150;
@@ -29,14 +35,14 @@ const SCROLL_END_DELAY = 150;
 const cleanups = new WeakMap();
 
 /**
- * スプリッター・横スクロールバー・D&D 並び替えを初期化する。
+ * スプリッター・横スクロールバー・D&D 並び替え・バーのドラッグを初期化する。
  * @param {HTMLElement} root GanttView のルート要素（CSS 変数 --task-list-width を持つ）
  * @param {HTMLElement} scroll スクロール領域（ドラッグ中に is-dragging クラスを付ける）
  * @param {HTMLElement} rows 行の一覧のコンテナ（SortableJS の対象）
  * @param {HTMLElement} splitter スプリッター要素
  * @param {HTMLElement} hscroll タイムライン部分の下に置く横スクロールバー
  * @param {any} dotNetRef GanttView の DotNetObjectReference
- * @param {boolean} editable 並び替えを有効にするか
+ * @param {boolean} editable 並び替えとバーのドラッグを有効にするか
  * @param {number} maxWidth タスク一覧の最大幅（px）
  */
 export function init(root, scroll, rows, splitter, hscroll, dotNetRef, editable, maxWidth) {
@@ -44,7 +50,10 @@ export function init(root, scroll, rows, splitter, hscroll, dotNetRef, editable,
     disposers.push(initSplitter(root, splitter, maxWidth));
     disposers.push(initHorizontalScrollbar(root, scroll, hscroll));
     disposers.push(initScrollingState(scroll));
-    if (editable) disposers.push(initSortable(scroll, rows, dotNetRef));
+    if (editable) {
+        disposers.push(initSortable(scroll, rows, dotNetRef));
+        disposers.push(initBarDrag(scroll, rows, dotNetRef));
+    }
     cleanups.set(root, () => disposers.forEach(d => d()));
     refresh(root);
 }
@@ -133,8 +142,8 @@ function updateHiddenColumns(root) {
 }
 
 /**
- * タスクバーの中にタスク名と進捗率が収まるかを判定し、収まらないバーには is-label-outside クラスを付ける
- * （CSS でタスク名をバーの右外に出し、進捗率を隠す）。
+ * タスクバーの中に担当者のアイコン・タスク名・進捗率が収まるかを判定し、収まらないバーにクラスを付ける。
+ *   is-compact：進捗率を隠す / is-label-outside：タスク名をバーの右外に出し、進捗率を隠す / is-tiny：アイコンも隠す
  */
 function fitBarLabels(root) {
     const bars = root.querySelectorAll('.task-bar-leaf');
@@ -142,11 +151,38 @@ function fitBarLabels(root) {
     const results = Array.from(bars, bar => {
         const label = bar.querySelector('.task-bar-label');
         const percent = bar.querySelector('.task-bar-percent');
-        if (!label || !percent) return false;
-        const needed = label.scrollWidth + percent.scrollWidth + BAR_LABEL_PADDING * 3;
-        return needed > bar.clientWidth;
+        if (!label || !percent) return null;
+        const width = bar.clientWidth;
+        const labelOnly = (bar.querySelector('.task-bar-avatar') ? BAR_AVATAR_SPACE : 0)
+            + label.scrollWidth + BAR_LABEL_PADDING * 2;
+        return {
+            compact: labelOnly + percent.scrollWidth + BAR_LABEL_PADDING > width,
+            outside: labelOnly > width,
+            tiny: width < BAR_AVATAR_MIN_WIDTH,
+        };
     });
-    bars.forEach((bar, i) => bar.classList.toggle('is-label-outside', results[i]));
+    bars.forEach((bar, i) => {
+        bar.classList.toggle('is-compact', results[i]?.compact ?? false);
+        bar.classList.toggle('is-label-outside', results[i]?.outside ?? false);
+        bar.classList.toggle('is-tiny', results[i]?.tiny ?? false);
+    });
+    placeDragTip(root);
+}
+
+/**
+ * ドラッグ中の吹き出しを表示領域に収める。下端（日ごとの負荷の上端）に隠れる場合はバーの上に出し、
+ * 右端からはみ出す場合はその分だけ左へずらす。
+ */
+function placeDragTip(root) {
+    const tip = root.querySelector('.task-bar-tip');
+    if (!tip) return;
+    const bar = tip.parentElement;
+    const limit = (root.querySelector('.gantt-load-row') ?? root.querySelector('.gantt-hscroll')).getBoundingClientRect().top;
+    const barLeft = bar.getBoundingClientRect().left;
+    const scroll = root.querySelector('.gantt-scroll');
+    const right = scroll.getBoundingClientRect().left + scroll.clientWidth - 8;
+    tip.style.left = Math.min(0, right - barLeft - tip.offsetWidth) + 'px';
+    bar.classList.toggle('is-tip-above', bar.getBoundingClientRect().bottom + 6 + tip.offsetHeight > limit);
 }
 
 /** タスク一覧の現在の幅（px）。 */
@@ -307,6 +343,9 @@ function initSortable(scroll, rows, dotNetRef) {
         // WebView2 では HTML5 DnD が不安定なため SortableJS 独自実装を使用
         forceFallback: true,
         fallbackClass: 'task-row-dragging',
+        // バー上で押した場合は並び替えではなくバーのドラッグ（initBarDrag）として扱う
+        filter: '[data-drag-task-id]',
+        preventOnFilter: false,
         onStart: () => { scroll.classList.add('is-dragging'); },
         // 同一階層のみ許可：dragged と related の data-parent-id が一致しなければ移動不可
         onMove: (evt) => {
@@ -328,6 +367,84 @@ function initSortable(scroll, rows, dotNetRef) {
 }
 
 /**
+ * タスクバーの横ドラッグを、移動日数に換算して Blazor へ通知する。バーの位置の更新は Blazor の再描画で行う。
+ * 移動日数が変わったときだけ通知し、Esc キーで取り消せる。
+ * @returns {() => void} 後始末処理
+ */
+function initBarDrag(scroll, rows, dotNetRef) {
+    /** ドラッグ中の状態。ドラッグしていない間は null。 */
+    let drag = null;
+
+    const finish = () => {
+        const finished = drag;
+        drag = null;
+        scroll.classList.remove('is-bar-dragging');
+        document.removeEventListener('keydown', onKeyDown, true);
+        if (finished.bar.hasPointerCapture(finished.pointerId)) finished.bar.releasePointerCapture(finished.pointerId);
+        return finished;
+    };
+
+    const cancel = () => {
+        // 日付が変わるまで動かしていなければ Blazor 側は何も始めていない
+        if (finish().notified) dotNetRef.invokeMethodAsync('NotifyBarDragCanceled');
+    };
+
+    const onKeyDown = (e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        cancel();
+    };
+
+    const onDown = (e) => {
+        const bar = e.target.closest('[data-drag-task-id]');
+        if (!bar || e.button !== 0 || drag) return;
+        const dayWidth = parseFloat(getComputedStyle(rows).getPropertyValue('--gantt-day-width'));
+        if (!(dayWidth > 0)) return;
+        drag = {
+            bar, dayWidth, pointerId: e.pointerId, taskId: parseInt(bar.dataset.dragTaskId, 10),
+            startX: e.clientX, startScrollLeft: scroll.scrollLeft, days: 0, notified: false,
+        };
+        bar.setPointerCapture(e.pointerId);
+        scroll.classList.add('is-bar-dragging');
+        document.addEventListener('keydown', onKeyDown, true);
+    };
+
+    const onMove = (e) => {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        const distance = e.clientX - drag.startX + scroll.scrollLeft - drag.startScrollLeft;
+        // -0 は .NET の int に変換できないため 0 にそろえる
+        const days = Math.round(distance / drag.dayWidth) || 0;
+        if (days === drag.days) return;
+        drag.days = days;
+        drag.notified = true;
+        dotNetRef.invokeMethodAsync('NotifyBarDragging', drag.taskId, days);
+    };
+
+    const onUp = (e) => {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        const { notified, taskId, days } = finish();
+        if (notified) dotNetRef.invokeMethodAsync('NotifyBarDropped', taskId, days);
+    };
+
+    const onCancel = (e) => {
+        if (drag && e.pointerId === drag.pointerId) cancel();
+    };
+
+    rows.addEventListener('pointerdown', onDown);
+    rows.addEventListener('pointermove', onMove);
+    rows.addEventListener('pointerup', onUp);
+    rows.addEventListener('pointercancel', onCancel);
+    return () => {
+        if (drag) finish();
+        rows.removeEventListener('pointerdown', onDown);
+        rows.removeEventListener('pointermove', onMove);
+        rows.removeEventListener('pointerup', onUp);
+        rows.removeEventListener('pointercancel', onCancel);
+    };
+}
+
+/**
  * 指定位置（タイムライン左端からの px）が、表示領域からタスク一覧の幅を除いた
  * タイムラインの見えている部分の中央に来るよう横スクロールする。
  * @param {HTMLElement} scroll スクロール領域
@@ -342,7 +459,7 @@ export function centerTimeline(scroll, timelineOffsetPx) {
 }
 
 /**
- * 並び替え・スプリッター・横スクロールバーのイベントを破棄する。
+ * 並び替え・バーのドラッグ・スプリッター・横スクロールバーのイベントを破棄する。
  * @param {HTMLElement} root GanttView のルート要素
  */
 export function dispose(root) {
