@@ -1,7 +1,7 @@
 <div class="summary-card">
     <div class="summary-card-header">
         <button class="summary-card-toggle" aria-expanded="@(_expanded ? "true" : "false")" @onclick="Toggle">
-            <span class="summary-card-toggle-icon">@(_expanded ? "▽" : "▷")</span>@Title
+            <span class="summary-card-toggle-icon"><i class="bi @(_expanded ? "bi-chevron-down" : "bi-chevron-right")" aria-hidden="true"></i></span>@Title
         </button>
         @if (_expanded)
         {

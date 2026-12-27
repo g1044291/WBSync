@@ -103,8 +103,8 @@
         {
             <div @key="summary.AssigneeId" class="dashboard-row">
                 <div class="col col-assignee">
-                    <button class="row-expand-btn" @onclick="() => ToggleExpand(summary)">
-                        @(_expandedAssigneeIds.Contains(summary.AssigneeId) ? "▽" : "▷")
+                    <button class="row-expand-btn" aria-label="タスクの表示を切り替え" aria-expanded="@(_expandedAssigneeIds.Contains(summary.AssigneeId) ? "true" : "false")" @onclick="() => ToggleExpand(summary)">
+                        <i class="bi @(_expandedAssigneeIds.Contains(summary.AssigneeId) ? "bi-chevron-down" : "bi-chevron-right")" aria-hidden="true"></i>
                     </button>
                     <span class="assignee-swatch" style="background: @GetAssigneeColor(summary.AssigneeId)"></span>
                     @summary.AssigneeName

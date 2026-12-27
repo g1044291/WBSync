@@ -56,7 +56,7 @@
             {
                 <div class="completed-section">
                     <button class="completed-toggle" @onclick="ToggleCompleted" aria-expanded="@(_completedExpanded ? "true" : "false")">
-                        <span class="completed-toggle-icon">@(_completedExpanded ? "▼" : "▶")</span>
+                        <span class="completed-toggle-icon"><i class="bi @(_completedExpanded ? "bi-chevron-down" : "bi-chevron-right")" aria-hidden="true"></i></span>
                         完了したプロジェクト（@_completedProjects.Count）
                     </button>
                     @if (_completedExpanded)

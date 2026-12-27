@@ -32,7 +32,7 @@
 
 <div class="assignee-detail-page">
     <header class="page-header">
-        <button class="back-btn" @onclick="GoBack">← 戻る</button>
+        <button class="back-btn" @onclick="GoBack"><i class="bi bi-arrow-left" aria-hidden="true"></i> 戻る</button>
         <span class="page-title">担当者詳細</span>
     </header>
 
@@ -91,7 +91,7 @@
             <section class="holiday-section">
                 <div class="section-header">
                     <span class="section-title">個人休日</span>
-                    <Button Variant="primary" OnClick="OpenAddHoliday">＋ 追加</Button>
+                    <Button Variant="primary" OnClick="OpenAddHoliday"><i class="bi bi-plus-lg" aria-hidden="true"></i>追加</Button>
                 </div>
                 <div class="holiday-list">
                     @foreach (var h in _holidays)

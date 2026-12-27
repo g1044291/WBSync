@@ -15,6 +15,6 @@
         <button class="sidebar-item" @onclick="OnChangeStatus">
             @(ProjectStatus == ProjectStatus.Completed ? "プロジェクトを再開する" : "プロジェクトを完了にする")
         </button>
-        <button class="sidebar-item" @onclick='() => Nav.NavigateTo("/")'>← プロジェクト一覧</button>
+        <button class="sidebar-item" @onclick='() => Nav.NavigateTo("/")'><i class="bi bi-arrow-left" aria-hidden="true"></i> プロジェクト一覧</button>
     </Footer>
 </Sidebar>
