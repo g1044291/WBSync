@@ -344,10 +344,19 @@ public partial class GanttChart
 
     #region バーのドラッグ
 
+    /// <summary>ドラッグ操作に応じた、変更後の開始日・終了日を計算する。</summary>
+    /// <param name="task">対象タスク（変更前の日付を持つこと）。</param>
+    /// <param name="args">移動日数と、終了日だけの変更かどうか。</param>
+    /// <returns>変更後の開始日と終了日。日付が未設定・逆転している場合は <see langword="null"/>。</returns>
+    private (DateOnly Start, DateOnly End)? CalcDraggedDates(WbsTask task, GanttBarDragArgs args)
+        => args.ResizesEnd
+            ? ScheduleShiftHelper.CalcResizedDates(task, args.DeltaDays, _globalHolidays, _assigneeHolidays)
+            : ScheduleShiftHelper.CalcMovedDates(task, args.DeltaDays, _chartStart, _globalHolidays, _assigneeHolidays);
+
     /// <summary>
-    /// バーのドラッグ中に呼ばれ、移動後の日付と後続タスクへの影響を仮に反映して表示を更新する。DB には保存しない。
+    /// バーのドラッグ中に呼ばれ、変更後の日付と後続タスクへの影響を仮に反映して表示を更新する。DB には保存しない。
     /// </summary>
-    /// <param name="args">対象タスクと移動日数。</param>
+    /// <param name="args">対象タスク・移動日数・終了日だけの変更かどうか。</param>
     private void HandleBarDragging(GanttBarDragArgs args)
     {
         if (_disableBarDrag) return;
@@ -356,7 +365,7 @@ public partial class GanttChart
 
         var task = _allTasks.FirstOrDefault(t => t.Id == args.TaskId);
         if (task is not null
-            && ScheduleShiftHelper.CalcMovedDates(task, args.DeltaDays, _chartStart, _globalHolidays, _assigneeHolidays) is { } moved)
+            && CalcDraggedDates(task, args) is { } moved)
         {
             // 後続タスクは、保存時（ScheduleService）と同じく終了日が変わる場合だけ動かす
             var successors = moved.End == task.EndDate
@@ -374,8 +383,8 @@ public partial class GanttChart
         UpdateInsights();
     }
 
-    /// <summary>バーがドロップされたときに、移動後の日付を保存して後続タスクへ伝播する。</summary>
-    /// <param name="args">対象タスクと移動日数。</param>
+    /// <summary>バーがドロップされたときに、変更後の日付を保存して後続タスクへ伝播する。</summary>
+    /// <param name="args">対象タスク・移動日数・終了日だけの変更かどうか。</param>
     /// <returns>非同期処理のタスク。</returns>
     private async Task HandleBarDropped(GanttBarDragArgs args)
     {
@@ -385,7 +394,7 @@ public partial class GanttChart
 
         var task = _allTasks.FirstOrDefault(t => t.Id == args.TaskId);
         if (task is null
-            || ScheduleShiftHelper.CalcMovedDates(task, args.DeltaDays, _chartStart, _globalHolidays, _assigneeHolidays) is not { } moved
+            || CalcDraggedDates(task, args) is not { } moved
             || (moved.Start == task.StartDate && moved.End == task.EndDate))
         {
             UpdateInsights();
