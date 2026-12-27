@@ -12,7 +12,7 @@ public partial class EffortManagement
     /// <summary>表示するプロジェクトID。</summary>
     [Parameter, EditorRequired] public int ProjectId { get; set; }
 
-    /// <summary>タスク編集モーダルでタスクが保存・削除されたときに呼ばれる。</summary>
+    /// <summary>タスク編集モーダルでタスクが保存・削除されたとき、または実績の追加でタスクのステータスが変わったときに呼ばれる。</summary>
     [Parameter] public EventCallback OnTasksChanged { get; set; }
 
     private List<WbsTask> _allTasks = [];
@@ -288,7 +288,7 @@ public partial class EffortManagement
             await AddLog(task);
     }
 
-    /// <summary>実績ログを追加する。</summary>
+    /// <summary>実績ログを追加する。タスク・プロジェクトのステータスが未着手であれば進行中に変更する。</summary>
     /// <param name="task">対象タスク。</param>
     private async Task AddLog(WbsTask task)
     {
@@ -315,10 +315,15 @@ public partial class EffortManagement
                 Comment = string.IsNullOrWhiteSpace(form.Comment) ? null : form.Comment
             });
             await ProjectRepo.StartIfNotStartedAsync(task.ProjectId);
+            var isTaskStarted = await TaskRepo.StartIfNotStartedAsync(task.Id);
+            if (isTaskStarted)
+                task.Status = WbsTaskStatus.InProgress;
             form.MinutesStr = string.Empty;
             form.Comment = string.Empty;
             await ReloadWorkLogsAndAggregatesAsync();
             form.Date = ComputeDefaultLogDate(task);
+            if (isTaskStarted)
+                await OnTasksChanged.InvokeAsync();
         }
         catch (Exception ex)
         {

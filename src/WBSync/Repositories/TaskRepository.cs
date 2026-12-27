@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WBSync.Data;
+using WBSync.Enums;
 using WBSync.Helpers;
 using WBSync.Models;
 using WBSync.Repositories.Interfaces;
@@ -83,5 +84,19 @@ public class TaskRepository(AppDbContext db) : ITaskRepository
             .ExecuteUpdateAsync(s => s
                 .SetProperty(t => t.SortOrder, sortOrder)
                 .SetProperty(t => t.UpdatedAt, DateTimeHelper.Now()));
+    }
+
+    /// <summary>タスクのステータスが未着手であれば進行中に変更する。</summary>
+    /// <param name="id">タスクID。</param>
+    /// <returns>進行中に変更した場合は <see langword="true"/>。未着手以外で何もしなかった場合は <see langword="false"/>。</returns>
+    /// <remarks>実績の追加時に呼び出す。親タスクのステータスは変更しない。</remarks>
+    public async Task<bool> StartIfNotStartedAsync(int id)
+    {
+        var updatedCount = await db.Tasks
+            .Where(t => t.Id == id && t.Status == WbsTaskStatus.NotStarted)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(t => t.Status, WbsTaskStatus.InProgress)
+                .SetProperty(t => t.UpdatedAt, DateTimeHelper.Now()));
+        return updatedCount > 0;
     }
 }
