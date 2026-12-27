@@ -1,0 +1,70 @@
+<div class="summary-card">
+    <div class="summary-card-header">
+        <button class="summary-card-toggle" aria-expanded="@(_expanded ? "true" : "false")" @onclick="Toggle">
+            <span class="summary-card-toggle-icon">@(_expanded ? "▽" : "▷")</span>@Title
+        </button>
+        @if (_expanded)
+        {
+            @HeaderContent
+        }
+    </div>
+
+    @if (_expanded)
+    {
+        @if (Summary.Rows.Count == 0)
+        {
+            <p class="summary-card-empty">該当するタスクはありません</p>
+        }
+        else
+        {
+            RenderFragment<TaskSummaryRow> cells = row => @<text>
+                <td class="col-name" title="@row.Name">@row.Name</td>
+                <td>@row.TotalCount</td>
+                <td>@row.CompletedCount</td>
+                <td>@row.InProgressCount</td>
+                <td>@row.NotStartedCount</td>
+                <td>@FormatProgress(row.Progress)</td>
+                <td class="@DelayClass(row.DelayWorkDays)">@FormatDelay(row.DelayWorkDays)</td>
+            </text>;
+
+            <div class="summary-card-scroll">
+                <table class="summary-card-table">
+                    <thead>
+                        <tr>
+                            <th class="col-name">@NameHeader</th>
+                            <th class="col-count">件数</th>
+                            <th class="col-count">完了</th>
+                            <th class="col-count">仕掛</th>
+                            <th class="col-count">未着手</th>
+                            <th class="col-progress">進捗</th>
+                            <th class="col-delay">遅れ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Summary.Rows)
+                        {
+                            <tr>@cells(row)</tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>@cells(Summary.Total)</tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+
+        @if (Summary.Total.OnHoldCount > 0 || UnscheduledCount > 0)
+        {
+            <div class="summary-card-notes">
+                @if (Summary.Total.OnHoldCount > 0)
+                {
+                    <span>うち保留 @(Summary.Total.OnHoldCount)件</span>
+                }
+                @if (UnscheduledCount > 0)
+                {
+                    <span>期間未設定 @(UnscheduledCount)件</span>
+                }
+            </div>
+        }
+    }
+</div>

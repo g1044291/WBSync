@@ -19,6 +19,31 @@ public partial class Dashboard
     private AssigneeSummaryTotal _total = new(null, null, null, null, 0, null, null);
     private readonly Dictionary<int, List<AssigneeTaskRow>> _taskRowsByAssigneeId = [];
     private readonly HashSet<int> _expandedAssigneeIds = [];
+
+    /// <summary>集計カードの対象となるリーフタスク（全期間）。</summary>
+    private List<WbsTask> _leafTasks = [];
+
+    /// <summary>タスクIDをキーとした実績合計（人日、全期間）の辞書。集計カードの前倒し/遅れの算出に使用する。</summary>
+    private Dictionary<int, double> _actualByTaskId = [];
+
+    /// <summary>月別カードに表示する月（その月の1日）。</summary>
+    private DateOnly _summaryMonth;
+
+    /// <summary>月別カードの集計結果。読み込みが終わるまでは <see langword="null"/>。</summary>
+    private TaskSummary? _monthSummary;
+
+    /// <summary>全体カードの集計結果。読み込みが終わるまでは <see langword="null"/>。</summary>
+    private TaskSummary? _overallSummary;
+
+    /// <summary>フェーズ別カードの集計結果。フェーズがない場合は <see langword="null"/>（カードを表示しない）。</summary>
+    private TaskSummary? _phaseSummary;
+
+    /// <summary>機能別（タグ）カードの集計結果。タグがない場合は <see langword="null"/>（カードを表示しない）。</summary>
+    private TaskSummary? _tagSummary;
+
+    /// <summary>終了日が未設定で、どの月にも含まれないリーフタスクの件数。</summary>
+    private int _unscheduledCount;
+
     /// <summary>全期間の予実推移グラフのデータ点。初期表示時に1回だけ算出する。</summary>
     private List<ProgressChartPoint> _allChartPoints = [];
 
@@ -39,6 +64,10 @@ public partial class Dashboard
     /// <summary>集計期間が指定されている（開始日・終了日のいずれかが設定されている）場合は <see langword="true"/>。</summary>
     /// <remarks>期間指定時は「期間内に記録された実績のみ」を集計し、予定工数・遅れは表示しない。</remarks>
     private bool PeriodSpecified => _periodStart is not null || _periodEnd is not null;
+
+    /// <summary>月別カードの見出し。当月の場合は「（当月）」を付ける。</summary>
+    private string SummaryMonthText
+        => $"{_summaryMonth:yyyy年M月}{(_summaryMonth == FirstDayOfMonth(_today) ? "（当月）" : "")}";
 
     /// <summary>集計期間の指定内容を説明する文言（期間指定時のヘッダー表示用）。</summary>
     private string PeriodRangeText => (_periodStart, _periodEnd) switch
@@ -62,6 +91,7 @@ public partial class Dashboard
         _allAssignees = await AssigneeRepo.GetByProjectAsync(ProjectId);
 
         await BuildChartAsync();
+        await BuildSummaryCardsAsync();
         Recalculate();
     }
 
@@ -88,6 +118,52 @@ public partial class Dashboard
         _assigneeColors = AssigneeColorHelper.BuildColors(
             _allAssignees.OrderBy(a => a.Name, StringComparer.Ordinal).Select(a => (a.Id, a.Name)));
     }
+
+    #region 集計カード
+
+    /// <summary>タグを読み込み、集計カード（月別・全体・フェーズ別・機能別）の集計結果を算出する。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    /// <remarks>集計期間の指定は反映せず、常に全期間のタスク・実績で集計する。</remarks>
+    private async Task BuildSummaryCardsAsync()
+    {
+        var tagNamesByTaskId = await TagRepo.GetTagNamesByTaskAsync(ProjectId);
+        var roots = TaskTreeHelper.BuildTree(_allTasks);
+        _leafTasks = TaskSummaryHelper.GetLeafTasks(roots);
+        _actualByTaskId = _allWorkLogs
+            .GroupBy(w => w.TaskId)
+            .ToDictionary(g => g.Key, g => PersonDayHelper.ToPersonDays(g.Sum(w => w.Minutes)));
+        _unscheduledCount = _leafTasks.Count(t => t.EndDate is null);
+
+        _overallSummary = TaskSummaryHelper.BuildByAssignee(_leafTasks, _allAssignees, _actualByTaskId);
+        _phaseSummary = TaskSummaryHelper.BuildByPhase(roots, _actualByTaskId);
+        _tagSummary = TaskSummaryHelper.BuildByTag(_allTasks, roots, tagNamesByTaskId, _actualByTaskId);
+
+        _summaryMonth = FirstDayOfMonth(_today);
+        BuildMonthSummary();
+    }
+
+    /// <summary>表示中の月に終了日があるリーフタスクで、月別カードの集計結果を算出する。</summary>
+    private void BuildMonthSummary()
+    {
+        var nextMonth = _summaryMonth.AddMonths(1);
+        var monthTasks = _leafTasks.Where(t => t.EndDate >= _summaryMonth && t.EndDate < nextMonth).ToList();
+        _monthSummary = TaskSummaryHelper.BuildByAssignee(monthTasks, _allAssignees, _actualByTaskId);
+    }
+
+    /// <summary>月別カードに表示する月を移動する。</summary>
+    /// <param name="offset">移動する月数。前の月は -1、次の月は 1。</param>
+    private void MoveMonth(int offset)
+    {
+        _summaryMonth = _summaryMonth.AddMonths(offset);
+        BuildMonthSummary();
+    }
+
+    /// <summary>指定した日付が属する月の1日を返す。</summary>
+    /// <param name="date">日付。</param>
+    /// <returns>その月の1日。</returns>
+    private static DateOnly FirstDayOfMonth(DateOnly date) => new(date.Year, date.Month, 1);
+
+    #endregion
 
     /// <summary>担当者の表示色を返す。</summary>
     /// <param name="assigneeId">担当者ID。</param>

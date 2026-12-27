@@ -5,6 +5,7 @@
 @inject IWorkLogRepository WorkLogRepo
 @inject IGlobalHolidayRepository GlobalHolidayRepo
 @inject IAssigneeHolidayRepository AssigneeHolidayRepo
+@inject ITagRepository TagRepo
 @inject NavigationManager Nav
 
 <div class="dashboard-page">
@@ -43,6 +44,30 @@
             </div>
         }
     </section>
+
+    @if (_overallSummary is not null && _monthSummary is not null)
+    {
+        <section class="dashboard-summary">
+            <TaskSummaryCard Title="月別" NameHeader="担当者" Summary="_monthSummary" UnscheduledCount="_unscheduledCount">
+                <HeaderContent>
+                    <div class="month-nav">
+                        <button class="month-nav-btn" title="前の月" aria-label="前の月" @onclick="() => MoveMonth(-1)">&lt;</button>
+                        <span class="month-label">@SummaryMonthText</span>
+                        <button class="month-nav-btn" title="次の月" aria-label="次の月" @onclick="() => MoveMonth(1)">&gt;</button>
+                    </div>
+                </HeaderContent>
+            </TaskSummaryCard>
+            <TaskSummaryCard Title="全体" NameHeader="担当者" Summary="_overallSummary" />
+            @if (_phaseSummary is not null)
+            {
+                <TaskSummaryCard Title="フェーズ別" NameHeader="フェーズ" Summary="_phaseSummary" />
+            }
+            @if (_tagSummary is not null)
+            {
+                <TaskSummaryCard Title="機能別（タグ）" NameHeader="機能" Summary="_tagSummary" />
+            }
+        </section>
+    }
 
     <div class="dashboard-toolbar">
         <span class="toolbar-label">集計期間</span>
