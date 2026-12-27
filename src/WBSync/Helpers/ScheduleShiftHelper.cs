@@ -44,6 +44,33 @@ internal static class ScheduleShiftHelper
     }
 
     /// <summary>
+    /// 開始日を固定したまま、終了日を指定日数だけ動かした後の開始日・終了日を計算する。
+    /// 終了日が休日に当たる場合は、動かした方向の直近の稼働日にそろえる。開始日より前にはしない。
+    /// </summary>
+    /// <param name="task">対象タスク（変更前の開始日・終了日を持つこと）。</param>
+    /// <param name="deltaDays">終了日の移動日数（後ろが正、前が負）。</param>
+    /// <param name="globalHolidays">全体休日の日付セット。</param>
+    /// <param name="assigneeHolidays">担当者IDをキーとした個人休日の日付セット。</param>
+    /// <returns>変更後の開始日（元のまま）と終了日。日付が未設定・逆転している場合は <see langword="null"/>。</returns>
+    internal static (DateOnly Start, DateOnly End)? CalcResizedDates(
+        WbsTask task,
+        int deltaDays,
+        IReadOnlySet<DateOnly> globalHolidays,
+        IReadOnlyDictionary<int, IReadOnlySet<DateOnly>> assigneeHolidays)
+    {
+        if (task.StartDate is not { } start || task.EndDate is not { } oldEnd || oldEnd < start) return null;
+        if (deltaDays == 0) return (start, oldEnd);
+
+        var end = oldEnd.AddDays(deltaDays);
+        if (deltaDays > 0)
+            return (start, WorkdayHelper.GetNextWorkday(end, globalHolidays, assigneeHolidays, task.AssigneeId));
+
+        while (end > start && WorkdayHelper.IsHoliday(end, globalHolidays, assigneeHolidays, task.AssigneeId))
+            end = end.AddDays(-1);
+        return (start, end < start ? start : end);
+    }
+
+    /// <summary>
     /// 先行タスクの終了日が変わったときに、連鎖して変わる後続タスクの開始日・終了日を計算する。
     /// 後続タスクの開始日 = 前タスク終了日の翌稼働日。終了日は後続タスクの既存の期間（開始日〜終了日の日数）を維持したままずらす
     /// （工数からの再計算は行わない）。既存の開始日・終了日が未設定の場合のみ、工数から終了日を算出する。

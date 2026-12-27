@@ -661,7 +661,31 @@
     cursor: grabbing;
 }
 
-/* ドラッグ中の吹き出し（移動後の期間と影響）。下端の行では JS が is-tip-above を付け、バーの上に出す */
+/*
+ * 終了日を変えるためのつかみ領域。バーの右端の内側 8px と外側 6px に置く。
+ * 幅の狭いバーでは移動のための領域が残るよう、内側の幅を減らす（16px 以下は外側だけ）。
+ */
+.gantt-view ::deep .task-bar-resize-handle {
+    position: absolute;
+    top: 0;
+    right: -6px;
+    bottom: 0;
+    left: calc(100% - clamp(0px, 100% - 16px, 8px));
+    cursor: ew-resize;
+}
+
+/* ドラッグ中はポインターがどこにあっても、操作に合わせたカーソルにする */
+.gantt-view ::deep .gantt-scroll.is-bar-dragging .task-bar-resize-handle {
+    cursor: grabbing;
+}
+
+.gantt-view ::deep .gantt-scroll.is-bar-resizing,
+.gantt-view ::deep .gantt-scroll.is-bar-resizing .task-bar-leaf,
+.gantt-view ::deep .gantt-scroll.is-bar-resizing .task-bar-resize-handle {
+    cursor: ew-resize;
+}
+
+/* ドラッグ中の吹き出し（変更後の期間と影響）。下端の行では JS が is-tip-above を付け、バーの上に出す */
 .gantt-view ::deep .task-bar-tip {
     position: absolute;
     top: calc(100% + 6px);

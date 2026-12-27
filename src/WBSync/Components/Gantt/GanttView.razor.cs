@@ -230,18 +230,20 @@ public partial class GanttView : IAsyncDisposable
     /// <summary>バーのドラッグ中に JS から呼ばれ、<see cref="OnBarDragging"/> をページへ通知する。</summary>
     /// <param name="taskId">対象のタスクID。</param>
     /// <param name="deltaDays">ドラッグ開始位置からの移動日数。</param>
+    /// <param name="resizesEnd">バーの右端のドラッグ（終了日だけの変更）か。</param>
     /// <returns>非同期処理のタスク。</returns>
     [JSInvokable]
-    public Task NotifyBarDragging(int taskId, int deltaDays)
-        => OnBarDragging.InvokeAsync(new GanttBarDragArgs(taskId, deltaDays));
+    public Task NotifyBarDragging(int taskId, int deltaDays, bool resizesEnd)
+        => OnBarDragging.InvokeAsync(new GanttBarDragArgs(taskId, deltaDays, resizesEnd));
 
     /// <summary>バーのドロップ時に JS から呼ばれ、<see cref="OnBarDropped"/> をページへ通知する。</summary>
     /// <param name="taskId">対象のタスクID。</param>
     /// <param name="deltaDays">ドラッグ開始位置からの移動日数。</param>
+    /// <param name="resizesEnd">バーの右端のドラッグ（終了日だけの変更）か。</param>
     /// <returns>非同期処理のタスク。</returns>
     [JSInvokable]
-    public Task NotifyBarDropped(int taskId, int deltaDays)
-        => OnBarDropped.InvokeAsync(new GanttBarDragArgs(taskId, deltaDays));
+    public Task NotifyBarDropped(int taskId, int deltaDays, bool resizesEnd)
+        => OnBarDropped.InvokeAsync(new GanttBarDragArgs(taskId, deltaDays, resizesEnd));
 
     /// <summary>バーのドラッグの取り消し時に JS から呼ばれ、<see cref="OnBarDragCanceled"/> をページへ通知する。</summary>
     /// <returns>非同期処理のタスク。</returns>

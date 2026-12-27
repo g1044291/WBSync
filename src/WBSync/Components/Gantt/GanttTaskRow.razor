@@ -84,6 +84,10 @@
                     }
                     <span class="task-bar-label">@Node.Task.Name</span>
                     <span class="task-bar-percent">@(Node.Task.Progress)%</span>
+                    @if (IsDraggable)
+                    {
+                        <div class="task-bar-resize-handle"></div>
+                    }
                     @if (DragTip is not null)
                     {
                         <div class="task-bar-tip" role="status">

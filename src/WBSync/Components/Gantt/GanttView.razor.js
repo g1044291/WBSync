@@ -368,6 +368,7 @@ function initSortable(scroll, rows, dotNetRef) {
 
 /**
  * タスクバーの横ドラッグを、移動日数に換算して Blazor へ通知する。バーの位置の更新は Blazor の再描画で行う。
+ * バーの右端（.task-bar-resize-handle）から始めた場合は、終了日だけの変更として通知する。
  * 移動日数が変わったときだけ通知し、Esc キーで取り消せる。
  * @returns {() => void} 後始末処理
  */
@@ -378,7 +379,7 @@ function initBarDrag(scroll, rows, dotNetRef) {
     const finish = () => {
         const finished = drag;
         drag = null;
-        scroll.classList.remove('is-bar-dragging');
+        scroll.classList.remove('is-bar-dragging', 'is-bar-resizing');
         document.removeEventListener('keydown', onKeyDown, true);
         if (finished.bar.hasPointerCapture(finished.pointerId)) finished.bar.releasePointerCapture(finished.pointerId);
         return finished;
@@ -401,12 +402,14 @@ function initBarDrag(scroll, rows, dotNetRef) {
         if (!bar || e.button !== 0 || drag) return;
         const dayWidth = parseFloat(getComputedStyle(rows).getPropertyValue('--gantt-day-width'));
         if (!(dayWidth > 0)) return;
+        const resizesEnd = e.target.closest('.task-bar-resize-handle') !== null;
         drag = {
-            bar, dayWidth, pointerId: e.pointerId, taskId: parseInt(bar.dataset.dragTaskId, 10),
+            bar, resizesEnd, dayWidth, pointerId: e.pointerId, taskId: parseInt(bar.dataset.dragTaskId, 10),
             startX: e.clientX, startScrollLeft: scroll.scrollLeft, days: 0, notified: false,
         };
         bar.setPointerCapture(e.pointerId);
         scroll.classList.add('is-bar-dragging');
+        scroll.classList.toggle('is-bar-resizing', resizesEnd);
         document.addEventListener('keydown', onKeyDown, true);
     };
 
@@ -418,13 +421,13 @@ function initBarDrag(scroll, rows, dotNetRef) {
         if (days === drag.days) return;
         drag.days = days;
         drag.notified = true;
-        dotNetRef.invokeMethodAsync('NotifyBarDragging', drag.taskId, days);
+        dotNetRef.invokeMethodAsync('NotifyBarDragging', drag.taskId, days, drag.resizesEnd);
     };
 
     const onUp = (e) => {
         if (!drag || e.pointerId !== drag.pointerId) return;
-        const { notified, taskId, days } = finish();
-        if (notified) dotNetRef.invokeMethodAsync('NotifyBarDropped', taskId, days);
+        const { notified, taskId, days, resizesEnd } = finish();
+        if (notified) dotNetRef.invokeMethodAsync('NotifyBarDropped', taskId, days, resizesEnd);
     };
 
     const onCancel = (e) => {
