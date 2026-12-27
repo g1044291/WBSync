@@ -29,7 +29,8 @@
     --gantt-row-dragging-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
     --gantt-project-header-bg: var(--color-surface-muted); /* 横断ビューのプロジェクト見出し行 */
     --gantt-message-text: var(--color-text-muted);    /* 「該当するタスクがありません」等のメッセージ */
-    --gantt-weekend-bg: rgba(20, 27, 45, 0.045);      /* 土日・祝日の列 */
+    --gantt-today-bg: var(--color-today-bg);          /* 今日を含む列（稼働カレンダーと同色） */
+    --gantt-weekend-bg: var(--color-holiday-bg);      /* 土日・祝日の列（稼働カレンダーと同色） */
     --gantt-personal-holiday-bg: #fff3e0;             /* 個人休日の列 */
     --gantt-today-line: var(--color-text);            /* 今日の縦線・日付の丸 */
     --gantt-on-today: var(--color-surface);           /* 今日の日付の丸の中の文字 */
@@ -363,6 +364,11 @@
 /* Personal holiday highlight (leaf row only, day scale) */
 .gantt-view ::deep .col-personal-holiday {
     background-color: var(--gantt-personal-holiday-bg);
+}
+
+/* 今日を含む列。休日と重なる場合も今日の色を優先するため、休日の指定より後に置く */
+.gantt-view ::deep .col-today {
+    background-color: var(--gantt-today-bg);
 }
 
 /* 月（月スケールは年）の境目：列の左端の区切り線を濃くする（幅を変えないよう inset の影で描く） */
