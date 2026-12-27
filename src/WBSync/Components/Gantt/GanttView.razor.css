@@ -264,12 +264,7 @@
     align-items: center;
     flex: none;
     box-sizing: border-box;
-    border-right: 1px solid var(--gantt-grid-line-group);
     overflow: clip;
-}
-
-.gantt-view ::deep .gantt-group-header:last-child {
-    border-right: none;
 }
 
 .gantt-view ::deep .gantt-group-header-text {
@@ -371,7 +366,11 @@
     background-color: var(--gantt-today-bg);
 }
 
-/* 月（月スケールは年）の境目：列の左端の区切り線を濃くする（幅を変えないよう inset の影で描く） */
+/*
+ * 月（月スケールは年）の境目：列の左端の区切り線を濃くする（幅を変えないよう inset の影で描く）。
+ * ヘッダーの上段・下段と行で線の位置が揃うよう、すべてこの指定で描く
+ */
+.gantt-view ::deep .gantt-group-header.col-group-start,
 .gantt-view ::deep .gantt-col-header.col-group-start,
 .gantt-view ::deep .gantt-col-mark.col-group-start {
     box-shadow: inset 1px 0 0 var(--gantt-grid-line-group);

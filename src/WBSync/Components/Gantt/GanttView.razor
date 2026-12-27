@@ -15,7 +15,7 @@
                     <div class="gantt-header-groups">
                         @foreach (var group in HeaderGroups)
                         {
-                            <div class="gantt-group-header" style="width: calc(var(--gantt-col-width) * @group.ColumnCount)">
+                            <div class="gantt-group-header @(group.HasStartLine ? "col-group-start" : "")" style="width: calc(var(--gantt-col-width) * @group.ColumnCount)">
                                 <span class="gantt-group-header-text">@group.Label</span>
                             </div>
                         }

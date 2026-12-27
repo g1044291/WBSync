@@ -91,18 +91,20 @@ internal static class GanttChartLayoutHelper
         var groups = new List<ChartHeaderGroup>();
         string? label = null;
         var count = 0;
+        var hasStartLine = false;
         foreach (var col in columns)
         {
             var current = GetHeaderGroupLabel(scale, col.Date);
             if (current != label)
             {
-                if (label is not null) groups.Add(new ChartHeaderGroup(label, count));
+                if (label is not null) groups.Add(new ChartHeaderGroup(label, count, hasStartLine));
                 label = current;
                 count = 0;
+                hasStartLine = IsHeaderGroupStart(scale, col);
             }
             count++;
         }
-        if (label is not null) groups.Add(new ChartHeaderGroup(label, count));
+        if (label is not null) groups.Add(new ChartHeaderGroup(label, count, hasStartLine));
         return groups;
     }
 
