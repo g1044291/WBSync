@@ -1,0 +1,122 @@
+.summary-card {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 8px 12px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+}
+
+.summary-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 26px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.summary-card-toggle {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 4px 0;
+    background: none;
+    border: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.summary-card-toggle:hover {
+    color: #111827;
+}
+
+.summary-card-toggle-icon {
+    display: inline-block;
+    width: 18px;
+    font-size: 11px;
+    color: #6b7280;
+}
+
+/* 見出し行・4行分・合計行（各24px）までの高さに抑え、超える行はカード内でスクロールする */
+.summary-card-scroll {
+    max-height: 144px;
+    overflow-y: auto;
+}
+
+.summary-card-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: #374151;
+}
+
+.summary-card-table th,
+.summary-card-table td {
+    box-sizing: border-box;
+    height: 24px;
+    padding: 0 4px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* スクロールしても見出し行と合計行は常に表示する */
+.summary-card-table th {
+    position: sticky;
+    top: 0;
+    background: #fff;
+    font-size: 11px;
+    font-weight: normal;
+    color: #6b7280;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.summary-card-table .col-name {
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.col-count { width: 44px; }
+.col-progress { width: 44px; }
+.col-delay { width: 96px; }
+
+.summary-card-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    border-top: 1px solid #d1d5db;
+    font-weight: 600;
+}
+
+.value-negative {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+.value-positive {
+    color: #16a34a;
+    font-weight: 600;
+}
+
+.summary-card-empty {
+    margin: 0;
+    padding: 12px 0;
+    font-size: 12px;
+    color: #9ca3af;
+    text-align: center;
+}
+
+.summary-card-notes {
+    display: flex;
+    gap: 12px;
+    margin-top: 4px;
+    font-size: 11px;
+    color: #6b7280;
+}
