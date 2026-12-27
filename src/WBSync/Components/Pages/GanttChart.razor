@@ -18,10 +18,10 @@
                  Scale="_scale"
                  ScaleChanged="SetScale">
     <Sidebar>
-        <ProjectSidebar ProjectId="ProjectId"
-                        @bind-CurrentView="_currentView"
+        <ProjectSidebar @bind-CurrentView="_currentView"
                         ProjectStatus="_projectStatus"
                         Phases="_phases"
+                        OnAssigneeSettings="() => _isAssigneeModalOpen = true"
                         OnMilestones="() => _isMilestoneModalOpen = true"
                         OnChangeStatus="() => _showStatusConfirm = true" />
     </Sidebar>
@@ -52,13 +52,13 @@
         @switch (_currentView)
         {
             case ProjectView.Dashboard:
-                <Dashboard ProjectId="ProjectId" />
+                <Dashboard @key="_assigneeVersion" ProjectId="ProjectId" />
                 break;
             case ProjectView.Effort:
-                <EffortManagement ProjectId="ProjectId" OnTasksChanged="ReloadTasksAsync" />
+                <EffortManagement @key="_assigneeVersion" ProjectId="ProjectId" OnTasksChanged="ReloadTasksAsync" />
                 break;
             case ProjectView.WorkloadCalendar:
-                <AssigneeWorkloadCalendar ProjectId="ProjectId" ProjectStartDate="_projectStartDate" />
+                <AssigneeWorkloadCalendar @key="_assigneeVersion" ProjectId="ProjectId" ProjectStartDate="_projectStartDate" />
                 break;
             default:
                 <GanttView Rows="BuildRows()"
@@ -132,6 +132,11 @@
                OnClose="HandleTaskModalClose"
                OnSaved="HandleTaskSaved"
                OnDeleted="HandleTaskDeleted" />
+
+<AssigneeSettingsModal IsOpen="_isAssigneeModalOpen"
+                       ProjectId="ProjectId"
+                       OnClose="() => _isAssigneeModalOpen = false"
+                       OnChanged="HandleAssigneesChanged" />
 
 <MilestoneSettingsModal IsOpen="_isMilestoneModalOpen"
                         ProjectId="ProjectId"

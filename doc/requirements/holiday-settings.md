@@ -24,4 +24,4 @@ tags: [requirements, holiday]
 ## 関連
 
 * テーブル: [global_holidays](../tables/global_holidays.md), [assignee_holidays](../tables/assignee_holidays.md), [global_assignee_holidays](../tables/global_assignee_holidays.md)
-* 画面: [休日設定モーダル](../screens/holiday-settings-modal.md), [担当者詳細](../screens/assignee-detail.md), [グローバル担当者詳細](../screens/global-assignee-detail.md)
+* 画面: [休日設定モーダル](../screens/holiday-settings-modal.md), [担当者詳細モーダル](../screens/assignee-detail.md), [グローバル担当者詳細モーダル](../screens/global-assignee-detail.md)

@@ -28,5 +28,5 @@ resource: ../../src/WBSync/Models/GlobalAssignee.cs
 
 * 参照元: [assignees](assignees.md)（`global_assignee_id` で参照。プロジェクト内担当者がグローバルマスタと紐付く場合に使用。NULL = プロジェクト専用担当者）
 * 子テーブル: [global_assignee_holidays](global_assignee_holidays.md)（グローバル担当者の個人休日。紐付くプロジェクト内担当者の個人休日と稼働日判定時に合算される）
-* 画面: [担当者設定モーダル](../screens/global-assignee-settings-modal.md), [グローバル担当者詳細](../screens/global-assignee-detail.md)
+* 画面: [担当者設定モーダル](../screens/global-assignee-settings-modal.md), [グローバル担当者詳細モーダル](../screens/global-assignee-detail.md)
 * テーブル一覧・ER図: [index.md](index.md)

@@ -71,6 +71,10 @@ public partial class GanttChart
 
     #region モーダル状態
 
+    /// <summary>担当者設定モーダルを表示中か。</summary>
+    private bool _isAssigneeModalOpen;
+    /// <summary>担当者・個人休日を変更した回数。ダッシュボード・工数管理・稼働カレンダーの <c>@key</c> に使い、変更後に作り直して最新のデータを読み込ませる。</summary>
+    private int _assigneeVersion;
     /// <summary>マイルストーン管理モーダルを表示中か。</summary>
     private bool _isMilestoneModalOpen;
     private bool _isTaskModalOpen;
@@ -114,14 +118,7 @@ public partial class GanttChart
         _projectStatus = project.Status;
 
         var tasks = await TaskRepo.GetByProjectAsync(ProjectId);
-        var assignees = await AssigneeRepo.GetByProjectAsync(ProjectId);
-        _allAssignees = assignees;
-        _assigneeNames = assignees.ToDictionary(a => a.Id, a => a.Name);
-        _assigneeColors = AssigneeColorHelper.BuildColors(
-            assignees.OrderBy(a => a.Name, StringComparer.Ordinal).Select(a => (a.Id, a.Name)));
-        _barColors = _assigneeColors
-            .Where(c => c.AssigneeId is not null)
-            .ToDictionary(c => c.AssigneeId!.Value, c => c.Color);
+        await LoadAssigneesAsync();
         SetTasks(tasks);
         await LoadTagsAsync();
 
@@ -130,7 +127,6 @@ public partial class GanttChart
             .Select(h => h.Date)
             .ToHashSet();
 
-        await LoadAssigneeHolidaysAsync();
         _milestones = await MilestoneRepo.GetByProjectAsync(ProjectId);
 
         RebuildChart();
@@ -224,17 +220,37 @@ public partial class GanttChart
 
     #endregion
 
-    #region 個人休日ロード
+    #region 担当者
 
-    /// <summary>全担当者の個人休日を読み込んで <see cref="_assigneeHolidays"/> に格納する。</summary>
-    private async Task LoadAssigneeHolidaysAsync()
+    /// <summary>担当者と個人休日を読み込み、担当者名・表示色・個人休日の対応表を作り直す。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task LoadAssigneesAsync()
     {
-        _assigneeHolidays = [];
-        foreach (var assignee in _allAssignees)
-        {
-            var ah = await AssigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assignee.Id);
-            _assigneeHolidays[assignee.Id] = ah.ToHashSet();
-        }
+        var assignees = await AssigneeRepo.GetByProjectAsync(ProjectId);
+        var holidays = new Dictionary<int, IReadOnlySet<DateOnly>>();
+        foreach (var assignee in assignees)
+            holidays[assignee.Id] = (await AssigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assignee.Id)).ToHashSet();
+
+        _allAssignees = assignees;
+        _assigneeHolidays = holidays;
+        _assigneeNames = assignees.ToDictionary(a => a.Id, a => a.Name);
+        _assigneeColors = AssigneeColorHelper.BuildColors(
+            assignees.OrderBy(a => a.Name, StringComparer.Ordinal).Select(a => (a.Id, a.Name)));
+        _barColors = _assigneeColors
+            .Where(c => c.AssigneeId is not null)
+            .ToDictionary(c => c.AssigneeId!.Value, c => c.Color);
+    }
+
+    /// <summary>
+    /// 担当者設定モーダルで担当者・個人休日が変更されたとき、読み込み直して表示に反映する。
+    /// ガントチャート以外を表示中の場合は、その表示も作り直す。タスクのスケジュールは再計算しない。
+    /// </summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task HandleAssigneesChanged()
+    {
+        await LoadAssigneesAsync();
+        UpdateInsights();
+        _assigneeVersion++;
     }
 
     #endregion

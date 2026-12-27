@@ -8,7 +8,7 @@
                     aria-current="@(view == CurrentView ? "page" : null)"
                     @onclick="() => CurrentViewChanged.InvokeAsync(view)">@view.ToDisplayName()</button>
         }
-        <button class="sidebar-item" @onclick='() => Nav.NavigateTo($"/assignees/{ProjectId}")'>担当者設定</button>
+        <button class="sidebar-item" @onclick="OnAssigneeSettings">担当者設定</button>
         <button class="sidebar-item" @onclick="OnMilestones">マイルストーン</button>
     </Items>
     <Footer>

@@ -35,5 +35,5 @@ resource: ../../src/WBSync/Models/AssigneeHoliday.cs
 * 親テーブル: [assignees](assignees.md)
 * 合算対象: [global_assignee_holidays](global_assignee_holidays.md)
 * 要件: [../requirements/holiday-settings.md](../requirements/holiday-settings.md), [../requirements/assignee-management.md](../requirements/assignee-management.md)
-* 画面: [担当者詳細](../screens/assignee-detail.md)
+* 画面: [担当者詳細モーダル](../screens/assignee-detail.md)
 * テーブル一覧・ER図: [index.md](index.md)
