@@ -31,6 +31,12 @@ const BAR_AVATAR_MIN_WIDTH = 28;
 /** 最後の scroll イベントから、スクロールが止まったとみなすまでの時間（ms）。 */
 const SCROLL_END_DELAY = 150;
 
+/** タスク一覧のクリックから、ダブルクリックではないとみなしてスクロールするまでの時間（ms）。 */
+const ROW_CLICK_DELAY = 250;
+
+/** タスク一覧のクリックでスクロールしたときに、バーの左に空ける余白（px）。 */
+const BAR_SCROLL_MARGIN = 24;
+
 /** タスク名だけの表示にしている間の、ルート要素ごとの切り替え前のタスク一覧の幅（px）。通常の表示の間は持たない。 */
 const widthsBeforeNameOnly = new WeakMap();
 
@@ -38,7 +44,7 @@ const widthsBeforeNameOnly = new WeakMap();
 const cleanups = new WeakMap();
 
 /**
- * スプリッター・横スクロールバー・D&D 並び替え・バーのドラッグを初期化する。
+ * スプリッター・横スクロールバー・タスク一覧のクリック・D&D 並び替え・バーのドラッグを初期化する。
  * @param {HTMLElement} root GanttView のルート要素（CSS 変数 --task-list-width を持つ）
  * @param {HTMLElement} scroll スクロール領域（ドラッグ中に is-dragging クラスを付ける）
  * @param {HTMLElement} rows 行の一覧のコンテナ（SortableJS の対象）
@@ -54,6 +60,7 @@ export function init(root, scroll, rows, splitter, hscroll, dotNetRef, editable,
     disposers.push(initHorizontalScrollbar(root, scroll, hscroll));
     disposers.push(initScrollingState(scroll));
     disposers.push(initFilterMenu(root, dotNetRef));
+    disposers.push(initRowClick(scroll, rows));
     if (editable) {
         disposers.push(initSortable(scroll, rows, dotNetRef));
         disposers.push(initBarDrag(scroll, rows, dotNetRef));
@@ -414,6 +421,50 @@ function initScrollingState(scroll) {
 }
 
 /**
+ * タスク一覧のセルのクリックで、そのタスクのバーの先頭がタイムラインの見えている部分の左端あたりに来るよう横スクロールする。
+ * バーのない行（日付が未設定のタスク）では何もしない。並び替えのドロップ直後のクリックは SortableJS が止めるため届かない。
+ *
+ * ダブルクリックではスクロールしないよう、1回目のクリックから ROW_CLICK_DELAY ms 待つ。
+ * ダブルクリックとみなす間隔は Windows の設定で決まり、これより長いことがある。待ち時間の後に2回目が来た場合は、
+ * スクロール前の位置へ戻す（待ち時間を長くすると、クリックの反応が遅くなるため）。
+ * @returns {() => void} 後始末処理
+ */
+function initRowClick(scroll, rows) {
+    let timer = 0;
+    /** 直前のクリックでスクロールする前の横位置。スクロールしていない場合は null。 */
+    let previousScrollLeft = null;
+
+    const onClick = (e) => {
+        const cells = e.target.closest('.gantt-task-row .gantt-task-cells');
+        // 展開／折りたたみボタンは対象外
+        if (!cells || e.target.closest('button')) return;
+
+        clearTimeout(timer);
+        if (e.detail > 1) {
+            if (previousScrollLeft !== null) scroll.scrollLeft = previousScrollLeft;
+            previousScrollLeft = null;
+            return;
+        }
+
+        previousScrollLeft = null;
+        timer = setTimeout(() => {
+            const bar = cells.parentElement?.querySelector('.task-bar');
+            if (!bar || !cells.isConnected) return;
+            previousScrollLeft = scroll.scrollLeft;
+            // タスク一覧は左に固定されているため、その右端がタイムラインの見えている部分の左端になる
+            const distance = bar.getBoundingClientRect().left - cells.getBoundingClientRect().right;
+            scroll.scrollLeft += distance - BAR_SCROLL_MARGIN;
+        }, ROW_CLICK_DELAY);
+    };
+
+    rows.addEventListener('click', onClick);
+    return () => {
+        clearTimeout(timer);
+        rows.removeEventListener('click', onClick);
+    };
+}
+
+/**
  * 行全体を対象に、同一階層内のみの D&D 並び替えを有効にする。
  * @returns {() => void} 後始末処理
  */
@@ -543,7 +594,7 @@ export function centerTimeline(scroll, timelineOffsetPx) {
 }
 
 /**
- * 並び替え・バーのドラッグ・スプリッター・横スクロールバーのイベントを破棄する。
+ * 並び替え・バーのドラッグ・タスク一覧のクリック・スプリッター・横スクロールバーのイベントを破棄する。
  * @param {HTMLElement} root GanttView のルート要素
  */
 export function dispose(root) {

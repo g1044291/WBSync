@@ -198,12 +198,15 @@ public partial class GanttView : IAsyncDisposable
     /// <returns>非同期処理のタスク。</returns>
     public async ValueTask DisposeAsync()
     {
-        if (_module is not null)
+        // 破棄後に CenterTodayAsync が呼ばれても、破棄済みのモジュールを使わないようにする
+        var module = _module;
+        _module = null;
+        if (module is not null)
         {
             try
             {
-                await _module.InvokeVoidAsync("dispose", _rootElement);
-                await _module.DisposeAsync();
+                await module.InvokeVoidAsync("dispose", _rootElement);
+                await module.DisposeAsync();
             }
             catch (JSDisconnectedException)
             {
@@ -219,7 +222,7 @@ public partial class GanttView : IAsyncDisposable
 
     /// <summary>
     /// 今日の列が、表示領域からタスク一覧の幅を除いたタイムラインの見えている部分の中央に来るよう横スクロールする。
-    /// 列がない場合、JS モジュールの読み込み前の場合は何もしない。
+    /// 列がない場合、JS モジュールの読み込み前・破棄後の場合は何もしない。
     /// </summary>
     /// <returns>非同期処理のタスク。</returns>
     public async Task CenterTodayAsync()

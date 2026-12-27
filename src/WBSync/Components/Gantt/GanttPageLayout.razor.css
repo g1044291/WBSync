@@ -122,6 +122,21 @@
     white-space: nowrap;
 }
 
+.today-btn {
+    padding: 6px 14px;
+    font: inherit;
+    color: var(--color-text);
+    white-space: nowrap;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.today-btn:hover {
+    background: var(--color-track);
+}
+
 .scale-switcher {
     display: flex;
     padding: 3px;

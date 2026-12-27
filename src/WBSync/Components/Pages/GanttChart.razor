@@ -16,7 +16,8 @@
                  ShowsGanttTools="_currentView == ProjectView.Gantt"
                  AssigneeColors="_assigneeColors"
                  Scale="_scale"
-                 ScaleChanged="SetScale">
+                 ScaleChanged="SetScale"
+                 OnToday="ScrollToTodayAsync">
     <Sidebar>
         <ProjectSidebar @bind-CurrentView="_currentView"
                         ProjectStatus="_projectStatus"
@@ -57,7 +58,8 @@
                                 OnOpen="OpenFilterModal"
                                 OnClear="kind => _filter = _filter.Clear(kind)"
                                 OnClearAll="() => _filter = new GanttColumnFilter()" />
-                <GanttView Rows="BuildRows()"
+                <GanttView @ref="_ganttView"
+                           Rows="BuildRows()"
                            Columns="_chartColumns"
                            Scale="_scale"
                            ChartStart="_chartStart"
