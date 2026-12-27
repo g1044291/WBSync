@@ -25,17 +25,43 @@ public partial class GanttChart
     private List<Assignee> _allAssignees = [];
     private Dictionary<int, string> _assigneeNames = [];
     private HashSet<DateOnly> _globalHolidays = [];
-    private Dictionary<int, HashSet<DateOnly>> _assigneeHolidays = [];
-    private HashSet<int> _warningTaskIds = [];
+    private Dictionary<int, IReadOnlySet<DateOnly>> _assigneeHolidays = [];
     /// <summary>タスクIDごとの付与タグ名（名前順）。タグのないタスクは含まない。</summary>
     private Dictionary<int, List<string>> _taskTags = [];
     private List<Tag> _projectTags = [];
     /// <summary>タグフィルターで選択中のタグ。<see langword="null"/> の場合は絞り込まない（すべて）。</summary>
     private Tag? _filterTag;
     private StatusMessage? _pageStatus;
-    private bool _menuOpen;
     /// <summary>プロジェクトのマイルストーン（日付順）。タイムラインに◆マークと縦線で表示する。</summary>
     private List<Milestone> _milestones = [];
+
+    #region 負荷・警告の表示データ
+
+    /// <summary>担当者の表示色（担当者名順、ダッシュボードと同じ割り当て）。末尾は「担当者なし」。</summary>
+    private List<AssigneeColor> _assigneeColors = [];
+    /// <summary>担当者IDからバーの色への対応表。</summary>
+    private Dictionary<int, string> _barColors = [];
+    /// <summary>左メニューに表示するフェーズの進捗。</summary>
+    private List<PhaseProgress> _phases = [];
+    /// <summary>同一担当者の別タスクと稼働日が重複しているタスクのIDと重複日数。</summary>
+    private Dictionary<int, int> _overlapDays = [];
+    private List<GanttAlert> _alerts = [];
+    private List<DailyLoad> _dailyLoads = [];
+    private List<AssigneeLoad> _assigneeLoads = [];
+    private string _loadPeriodLabel = string.Empty;
+
+    #endregion
+
+    #region バーのドラッグ状態
+
+    /// <summary>ドラッグ中のバーに表示する吹き出し。ドラッグ中でない場合は <see langword="null"/>。</summary>
+    private GanttBarDragTip? _dragTip;
+    /// <summary>ドラッグ中に仮の日付へ書き換えたタスクの、元の開始日・終了日。</summary>
+    private readonly Dictionary<int, (DateOnly? Start, DateOnly? End)> _dragOriginalDates = [];
+    /// <summary>ドロップ後の保存中か。保存が終わるまで次のドラッグを受け付けない。</summary>
+    private bool _disableBarDrag;
+
+    #endregion
 
     #region モーダル状態
 
@@ -85,9 +111,12 @@ public partial class GanttChart
         var assignees = await AssigneeRepo.GetByProjectAsync(ProjectId);
         _allAssignees = assignees;
         _assigneeNames = assignees.ToDictionary(a => a.Id, a => a.Name);
-        _allTasks = tasks;
-        _taskRoots = TaskTreeHelper.BuildTree(tasks);
-        _allTasksWbsOrdered = TaskTreeHelper.GetAllNodesInDisplayOrder(_taskRoots).Select(n => n.Task).ToList();
+        _assigneeColors = AssigneeColorHelper.BuildColors(
+            assignees.OrderBy(a => a.Name, StringComparer.Ordinal).Select(a => (a.Id, a.Name)));
+        _barColors = _assigneeColors
+            .Where(c => c.AssigneeId is not null)
+            .ToDictionary(c => c.AssigneeId!.Value, c => c.Color);
+        SetTasks(tasks);
         await LoadTagsAsync();
 
         var holidays = await GlobalHolidayRepo.GetAllAsync();
@@ -96,11 +125,9 @@ public partial class GanttChart
             .ToHashSet();
 
         await LoadAssigneeHolidaysAsync();
-        _warningTaskIds = await ScheduleService.GetOverlappingTaskIdsAsync(ProjectId);
         _milestones = await MilestoneRepo.GetByProjectAsync(ProjectId);
 
-        CalculateChartPeriod();
-        _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
+        RebuildChart();
     }
 
     #endregion
@@ -112,7 +139,7 @@ public partial class GanttChart
     private void SetScale(ChartScale scale)
     {
         _scale = scale;
-        _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
+        BuildColumns();
     }
 
     #endregion
@@ -139,6 +166,65 @@ public partial class GanttChart
 
         var lastEndDate = endDates.Count > 0 ? endDates.Max() : _chartStart;
         _chartEnd = lastEndDate.AddDays(30);
+    }
+
+    /// <summary>チャートの表示期間・列と、負荷・警告の表示データを作り直す。</summary>
+    private void RebuildChart()
+    {
+        CalculateChartPeriod();
+        BuildColumns();
+    }
+
+    /// <summary>現在のスケールと表示期間でチャートの列を作り直し、負荷・警告の表示データも列に合わせて更新する。</summary>
+    private void BuildColumns()
+    {
+        _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
+        UpdateInsights();
+    }
+
+    #endregion
+
+    #region 負荷・警告
+
+    /// <summary>
+    /// 現在のタスクの日付から、予定の重複・要対応・日ごとの負荷・担当者の負荷・フェーズの進捗を計算し直す。
+    /// バーのドラッグ中にも呼ぶため、DB には触れない。
+    /// </summary>
+    private void UpdateInsights()
+    {
+        var leafTasks = TaskSummaryHelper.GetLeafTasks(_taskRoots);
+        var allocations = WorkloadHelper.BuildAllocations(leafTasks, _globalHolidays, _assigneeHolidays);
+        var counts = WorkloadHelper.CountByDay(allocations);
+
+        _overlapDays = WorkloadHelper.BuildOverlapDays(allocations, counts);
+        _alerts = WorkloadHelper.BuildAlerts(leafTasks, allocations, counts, _assigneeColors, _today);
+        _dailyLoads = _scale == ChartScale.Day
+            ? WorkloadHelper.BuildDailyLoads(_chartColumns, counts, _assigneeColors)
+            : [];
+
+        var window = WorkloadHelper.BuildLoadWindow(_today, _globalHolidays);
+        _assigneeLoads = WorkloadHelper.BuildAssigneeLoads(window, counts, _assigneeColors, _assigneeHolidays);
+        _loadPeriodLabel = $"{window[0]:M/d}〜{window[^1]:M/d}の{window.Count}稼働日";
+
+        _phases = _taskRoots
+            .Where(r => r.HasChildren)
+            .Select(r => new PhaseProgress(
+                r.Task.Name,
+                (int)Math.Round(TaskSummaryHelper.CalcProgress(TaskSummaryHelper.GetLeafTasks(r.Children)) ?? 0)))
+            .ToList();
+    }
+
+    /// <summary>プロジェクト名の下に表示する、要対応の件数の要約を返す。</summary>
+    /// <returns>期限超過のタスク数と、予定が重複する担当者数。どちらもない場合はその旨。</returns>
+    private string BuildSummaryText()
+    {
+        var overdueCount = TaskTreeHelper.GetAllLeafNodes(_taskRoots)
+            .Count(n => WorkloadHelper.GetOverdueDays(n.Task, _today) > 0);
+        var overlapCount = _alerts.Count - overdueCount;
+        var parts = new List<string>();
+        if (overdueCount > 0) parts.Add($"期限超過 {overdueCount}件");
+        if (overlapCount > 0) parts.Add($"予定の重複 {overlapCount}名");
+        return parts.Count > 0 ? string.Join("・", parts) : "期限超過・予定の重複はありません";
     }
 
     #endregion
@@ -219,8 +305,8 @@ public partial class GanttChart
         for (var i = 0; i < orderedIds.Count; i++)
             await TaskRepo.UpdateSortOrderAsync(orderedIds[i], i);
 
-        _allTasks = await TaskRepo.GetByProjectAsync(ProjectId);
-        _taskRoots = TaskTreeHelper.BuildTree(_allTasks);
+        SetTasks(await TaskRepo.GetByProjectAsync(ProjectId));
+        UpdateInsights();
     }
 
     /// <summary>
@@ -245,44 +331,127 @@ public partial class GanttChart
 
     #endregion
 
+    #region バーのドラッグ
+
+    /// <summary>
+    /// バーのドラッグ中に呼ばれ、移動後の日付と後続タスクへの影響を仮に反映して表示を更新する。DB には保存しない。
+    /// </summary>
+    /// <param name="args">対象タスクと移動日数。</param>
+    private void HandleBarDragging(GanttBarDragArgs args)
+    {
+        if (_disableBarDrag) return;
+        RestoreDragOriginalDates();
+        _dragTip = null;
+
+        var task = _allTasks.FirstOrDefault(t => t.Id == args.TaskId);
+        if (task is not null
+            && ScheduleShiftHelper.CalcMovedDates(task, args.DeltaDays, _chartStart, _globalHolidays, _assigneeHolidays) is { } moved)
+        {
+            // 後続タスクは、保存時（ScheduleService）と同じく終了日が変わる場合だけ動かす
+            var successors = moved.End == task.EndDate
+                ? []
+                : ScheduleShiftHelper.CalcSuccessorDates(_allTasks, task.Id, moved.End, _globalHolidays, _assigneeHolidays);
+            ApplyDragDates(task, moved.Start, moved.End);
+            foreach (var successor in _allTasks)
+                if (successors.TryGetValue(successor.Id, out var dates))
+                    ApplyDragDates(successor, dates.Start, dates.End);
+
+            UpdateInsights();
+            _dragTip = BuildDragTip(task, moved.Start, moved.End, successors.Count);
+            return;
+        }
+        UpdateInsights();
+    }
+
+    /// <summary>バーがドロップされたときに、移動後の日付を保存して後続タスクへ伝播する。</summary>
+    /// <param name="args">対象タスクと移動日数。</param>
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task HandleBarDropped(GanttBarDragArgs args)
+    {
+        if (_disableBarDrag) return;
+        RestoreDragOriginalDates();
+        _dragTip = null;
+
+        var task = _allTasks.FirstOrDefault(t => t.Id == args.TaskId);
+        if (task is null
+            || ScheduleShiftHelper.CalcMovedDates(task, args.DeltaDays, _chartStart, _globalHolidays, _assigneeHolidays) is not { } moved
+            || (moved.Start == task.StartDate && moved.End == task.EndDate))
+        {
+            UpdateInsights();
+            return;
+        }
+
+        _disableBarDrag = true;
+        _pageStatus = null;
+        try
+        {
+            var oldEndDate = task.EndDate;
+            task.StartDate = moved.Start;
+            task.EndDate = moved.End;
+            await TaskRepo.UpdateAsync(task);
+            await ScheduleService.PropagateSuccessorsAsync(ProjectId, task, oldEndDate);
+        }
+        catch (Exception ex)
+        {
+            _pageStatus = StatusMessage.Error($"日程の変更に失敗しました: {ex.InnerException?.Message ?? ex.Message}");
+        }
+        finally
+        {
+            // 失敗した場合も、画面を DB の状態に合わせる
+            await ReloadTasksAsync();
+            _disableBarDrag = false;
+        }
+    }
+
+    /// <summary>バーのドラッグが取り消されたときに、元の日付へ戻す。</summary>
+    private void HandleBarDragCanceled()
+    {
+        RestoreDragOriginalDates();
+        _dragTip = null;
+        UpdateInsights();
+    }
+
+    /// <summary>元の日付を控えたうえで、タスクの日付をドラッグ中の仮の日付に書き換える。</summary>
+    /// <param name="task">対象タスク。</param>
+    /// <param name="start">仮の開始日。</param>
+    /// <param name="end">仮の終了日。</param>
+    private void ApplyDragDates(WbsTask task, DateOnly? start, DateOnly? end)
+    {
+        _dragOriginalDates[task.Id] = (task.StartDate, task.EndDate);
+        task.StartDate = start;
+        task.EndDate = end;
+    }
+
+    /// <summary>ドラッグ中の仮の日付を、控えておいた元の日付に戻す。</summary>
+    private void RestoreDragOriginalDates()
+    {
+        foreach (var task in _allTasks)
+            if (_dragOriginalDates.TryGetValue(task.Id, out var dates))
+                (task.StartDate, task.EndDate) = dates;
+        _dragOriginalDates.Clear();
+    }
+
+    /// <summary>ドラッグ中の吹き出しの内容を作成する。</summary>
+    /// <param name="task">ドラッグ中のタスク。</param>
+    /// <param name="start">移動後の開始日。</param>
+    /// <param name="end">移動後の終了日。</param>
+    /// <param name="successorCount">一緒に動く後続タスクの件数。</param>
+    /// <returns>吹き出しの内容。</returns>
+    private GanttBarDragTip BuildDragTip(WbsTask task, DateOnly start, DateOnly end, int successorCount)
+    {
+        var notes = new List<string>();
+        if (_overlapDays.TryGetValue(task.Id, out var days))
+        {
+            var name = task.AssigneeId is { } id ? _assigneeNames.GetValueOrDefault(id, "担当者") : "担当者";
+            notes.Add($"{name}の予定が{days}日重複します");
+        }
+        if (successorCount > 0) notes.Add($"後続タスク{successorCount}件も移動します");
+        return new GanttBarDragTip(task.Id, $"{start:M/d}〜{end:M/d}", notes);
+    }
+
+    #endregion
+
     #region ナビゲーション・操作
-
-    /// <summary>プロジェクト一覧に戻る。</summary>
-    private void GoBack() => Nav.NavigateTo("/");
-
-    /// <summary>ハンバーガーメニューの開閉を切り替える。</summary>
-    private void ToggleMenu() => _menuOpen = !_menuOpen;
-
-    /// <summary>ハンバーガーメニューを閉じる。</summary>
-    private void CloseMenu() => _menuOpen = false;
-
-    /// <summary>メニューからダッシュボード画面へ遷移する。</summary>
-    private void HandleMenuDashboard()
-    {
-        _menuOpen = false;
-        GoToDashboard();
-    }
-
-    /// <summary>メニューから工数管理画面へ遷移する。</summary>
-    private void HandleMenuEffort()
-    {
-        _menuOpen = false;
-        GoToEffort();
-    }
-
-    /// <summary>メニューから担当者設定画面へ遷移する。</summary>
-    private void HandleMenuAssignees()
-    {
-        _menuOpen = false;
-        GoToAssignees();
-    }
-
-    /// <summary>メニューからマイルストーン管理モーダルを開く。</summary>
-    private void HandleMenuMilestones()
-    {
-        _menuOpen = false;
-        _isMilestoneModalOpen = true;
-    }
 
     /// <summary>
     /// マイルストーンが追加・編集・削除されたとき、表示中のマイルストーンを差し替え、チャートの表示期間と列を作り直す。
@@ -292,15 +461,7 @@ public partial class GanttChart
     private void HandleMilestonesChanged(List<Milestone> milestones)
     {
         _milestones = milestones;
-        CalculateChartPeriod();
-        _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
-    }
-
-    /// <summary>メニューからプロジェクトの完了／再開の確認ダイアログを表示する。</summary>
-    private void HandleMenuChangeStatus()
-    {
-        _menuOpen = false;
-        _showStatusConfirm = true;
+        RebuildChart();
     }
 
     /// <summary>
@@ -321,15 +482,6 @@ public partial class GanttChart
             _pageStatus = StatusMessage.Error($"ステータスの変更に失敗しました: {ex.InnerException?.Message ?? ex.Message}");
         }
     }
-
-    /// <summary>担当者設定画面に遷移する。</summary>
-    private void GoToAssignees() => Nav.NavigateTo($"/assignees/{ProjectId}");
-
-    /// <summary>工数管理画面に遷移する。</summary>
-    private void GoToEffort() => Nav.NavigateTo($"/effort/{ProjectId}");
-
-    /// <summary>ダッシュボード画面に遷移する。</summary>
-    private void GoToDashboard() => Nav.NavigateTo($"/dashboard/{ProjectId}");
 
     /// <summary>ルートへのタスク追加モーダルを開く。</summary>
     private void AddTask()
@@ -430,13 +582,26 @@ public partial class GanttChart
     /// <summary>タスク一覧・チャート列を再読み込みする。</summary>
     private async Task ReloadTasksAsync()
     {
-        _allTasks = await TaskRepo.GetByProjectAsync(ProjectId);
-        _taskRoots = TaskTreeHelper.BuildTree(_allTasks);
-        _allTasksWbsOrdered = TaskTreeHelper.GetAllNodesInDisplayOrder(_taskRoots).Select(n => n.Task).ToList();
+        SetTasks(await TaskRepo.GetByProjectAsync(ProjectId));
         await LoadTagsAsync();
-        _warningTaskIds = await ScheduleService.GetOverlappingTaskIdsAsync(ProjectId);
-        CalculateChartPeriod();
-        _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
+        RebuildChart();
+    }
+
+    /// <summary>表示するタスクを差し替え、ツリーを作り直す。折りたたんでいた親タスクは折りたたんだままにする。</summary>
+    /// <param name="tasks">プロジェクト内の全タスク。</param>
+    private void SetTasks(List<WbsTask> tasks)
+    {
+        var collapsedIds = TaskTreeHelper.GetAllNodesInDisplayOrder(_taskRoots)
+            .Where(n => !n.IsExpanded)
+            .Select(n => n.Task.Id)
+            .ToHashSet();
+
+        _allTasks = tasks;
+        _taskRoots = TaskTreeHelper.BuildTree(tasks);
+        var nodes = TaskTreeHelper.GetAllNodesInDisplayOrder(_taskRoots).ToList();
+        foreach (var node in nodes.Where(n => collapsedIds.Contains(n.Task.Id)))
+            node.IsExpanded = false;
+        _allTasksWbsOrdered = nodes.Select(n => n.Task).ToList();
     }
 
     #endregion

@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS milestones (
 
 * 一覧は日付順（同日は登録順）で取得する
 * タスクとの依存関係は持たず、[スケジュール再計算](../requirements/schedule-calculation.md)には影響しない
-* 追加・編集・削除は[ガントチャート](../screens/gantt-chart.md)のハンバーガーメニュー「マイルストーン」から開く管理モーダルで行う
+* 追加・編集・削除は[ガントチャート](../screens/gantt-chart.md)の左メニュー「マイルストーン」から開く管理モーダルで行う
 
 ## 関連
 

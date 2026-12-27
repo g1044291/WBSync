@@ -6,6 +6,12 @@ namespace WBSync.Helpers;
 /// <summary>ガントチャートの列ビルドとピクセルオフセット計算ユーティリティ。</summary>
 internal static class GanttChartLayoutHelper
 {
+    /// <summary>タスク行の高さ（px、境界線を含む）。CSS の --gantt-row-height も GanttView がこの値から設定する。</summary>
+    internal const int TaskRowHeight = 36;
+
+    /// <summary>プロジェクト見出し行の高さ（px、境界線を含む）。CSS の --gantt-group-row-height も GanttView がこの値から設定する。</summary>
+    internal const int ProjectHeaderRowHeight = 32;
+
     /// <summary>指定スケールに応じてチャート列一覧を構築する。</summary>
     /// <param name="scale">チャートのスケール。</param>
     /// <param name="chartStart">チャート表示開始日。</param>
@@ -185,15 +191,18 @@ internal static class GanttChartLayoutHelper
     /// <param name="col">対象チャート列。</param>
     /// <param name="today">今日の日付。</param>
     /// <param name="personalHolidays">行の担当者の個人休日。個人休日を色分けしない場合は <see langword="null"/>。日スケールでのみ使う。</param>
-    /// <returns>今日を含む列は "col-today"、週末・祝日は "col-weekend"、個人休日は "col-personal-holiday"、それ以外は空文字。</returns>
+    /// <returns>週末・祝日は "col-weekend"、個人休日は "col-personal-holiday"。今日を含む列は、これに "col-today" を加える。いずれでもない場合は空文字。</returns>
     internal static string GetColumnCssClass(
         ChartScale scale, ChartColumn col, DateOnly today, IReadOnlySet<DateOnly>? personalHolidays = null)
     {
-        if (IsTodayColumn(scale, col, today)) return "col-today";
-        if (col.IsWeekend || col.IsHoliday) return "col-weekend";
-        if (scale == ChartScale.Day && personalHolidays is not null && personalHolidays.Contains(col.Date))
-            return "col-personal-holiday";
-        return string.Empty;
+        var holidayClass = string.Empty;
+        if (col.IsWeekend || col.IsHoliday)
+            holidayClass = "col-weekend";
+        else if (scale == ChartScale.Day && personalHolidays is not null && personalHolidays.Contains(col.Date))
+            holidayClass = "col-personal-holiday";
+
+        if (!IsTodayColumn(scale, col, today)) return holidayClass;
+        return holidayClass.Length == 0 ? "col-today" : $"col-today {holidayClass}";
     }
 
     /// <summary>
@@ -249,6 +258,53 @@ internal static class GanttChartLayoutHelper
     /// <returns>その日の中央のピクセルオフセット。</returns>
     internal static double GetDateCenterOffset(ChartScale scale, DateOnly chartStart, DateOnly date)
         => (GetPixelOffset(scale, chartStart, date) + GetPixelOffset(scale, chartStart, date.AddDays(1))) / 2;
+
+    /// <summary>
+    /// タイムライン上の1日あたりの平均の幅（px）を返す。バーのドラッグ量を日数に換算するのに使う。
+    /// </summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <returns>1日あたりの幅（px）。月スケールは1か月を平均日数で割った値。</returns>
+    internal static double GetPixelsPerDay(ChartScale scale) => scale switch
+    {
+        ChartScale.Week => GetColumnWidth(scale) / 7.0,
+        ChartScale.Month => GetColumnWidth(scale) / 30.44,
+        _ => GetColumnWidth(scale)
+    };
+
+    /// <summary>
+    /// 表示中のタスク同士の依存線（先行タスクの終了位置から後続タスクの開始位置まで）の SVG パスを構築する。
+    /// </summary>
+    /// <param name="scale">チャートのスケール。</param>
+    /// <param name="chartStart">チャート表示開始日。</param>
+    /// <param name="rows">表示する行の一覧（表示順）。</param>
+    /// <returns>SVG の path 要素の d 属性値。先行・後続のどちらかが非表示・日付未設定の依存は含めない。</returns>
+    internal static List<string> BuildDependencyPaths(ChartScale scale, DateOnly chartStart, IReadOnlyList<GanttRowItem> rows)
+    {
+        // 線の縦位置は行の中央。親タスクのバーは期間だけを表すため、線は末端タスク同士にだけ引く
+        var bars = new Dictionary<int, (WbsTask Task, double Left, double Right, int Y)>();
+        var top = 0;
+        foreach (var row in rows)
+        {
+            if (row is GanttTaskRowItem { Node: { HasChildren: false } node }
+                && node.Task is { StartDate: { } start, EndDate: { } end } && start <= end)
+            {
+                bars[node.Task.Id] = (node.Task,
+                    GetPixelOffset(scale, chartStart, start),
+                    GetPixelOffset(scale, chartStart, end.AddDays(1)),
+                    top + TaskRowHeight / 2);
+            }
+            top += row is GanttGroupRowItem { Kind: GanttGroupRowKind.ProjectHeader } ? ProjectHeaderRowHeight : TaskRowHeight;
+        }
+
+        var paths = new List<string>();
+        foreach (var bar in bars.Values)
+        {
+            if (bar.Task.PredecessorId is not { } predecessorId || !bars.TryGetValue(predecessorId, out var pred)) continue;
+            var middle = bar.Left > pred.Right ? (pred.Right + bar.Left) / 2 : pred.Right;
+            paths.Add(FormattableString.Invariant($"M{pred.Right:F1} {pred.Y}H{middle:F1}V{bar.Y}H{bar.Left:F1}"));
+        }
+        return paths;
+    }
 
     /// <summary>指定日を含む週の月曜日を返す。</summary>
     /// <param name="date">起点の日付。</param>

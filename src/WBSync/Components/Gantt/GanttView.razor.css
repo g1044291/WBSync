@@ -6,55 +6,62 @@
  *   ヘッダー行（上に固定、左上の角を含む） 3
  *   タスク一覧のセル（左に固定）           2
  *   タスクバー                             1
- *   マイルストーンの縦線                   1（タスクバーより前に置き、バーの下に描く）
+ *   縦線（マイルストーン・今日）・依存線   1（タスクバーより前に置き、バーの下に描く）
+ *   日ごとの負荷（下に固定）               3
+ *   ドラッグ中のバーと吹き出し             4
  */
 
 .gantt-view {
     /*
-     * 配色。ガント内の色はすべてここの変数を参照する（slate 系を基調）。
-     * アプリ全体のデザイントークン（wwwroot/app.css）を導入する際は、ここをトークンの参照に置き換える。
+     * 配色。ガント内の色はすべてここの変数を参照する。基本の色はアプリ共通のトークン（wwwroot/app.css）を使い、
+     * ガントだけで使う色をここで定義する。
      */
-    --gantt-bg: #fff;                         /* タスク一覧・行の背景 */
-    --gantt-header-bg: #f8fafc;               /* ヘッダー行の背景 */
-    --gantt-group-header-bg: #f1f5f9;         /* 時間軸ヘッダー上段（年月）の背景 */
-    --gantt-timeline-bg: #f8fafc;             /* 行がない部分のタイムラインの背景 */
-    --gantt-border: #e2e8f0;                  /* 境界線（タスク一覧の列・ヘッダー・スクロールバー） */
-    --gantt-grid-line: #f1f5f9;               /* タイムラインの列の区切り線・行の区切り線 */
-    --gantt-grid-line-group: #cbd5e1;         /* 月（月スケールは年）の境目の区切り線 */
-    --gantt-text: #0f172a;                    /* 本文の文字 */
-    --gantt-text-muted: #64748b;              /* 見出し・補助の文字 */
-    --gantt-row-hover-bg: #eff6ff;            /* 行ホバー */
-    --gantt-row-dragging-bg: #dbeafe;         /* 並び替えでドラッグ中の行 */
+    --gantt-bg: var(--color-surface);                 /* タスク一覧・行の背景 */
+    --gantt-header-bg: var(--color-surface);          /* ヘッダー行の背景 */
+    --gantt-timeline-bg: var(--color-surface);        /* 行がない部分のタイムラインの背景 */
+    --gantt-border: var(--color-border);              /* 境界線（タスク一覧・ヘッダー・スクロールバー） */
+    --gantt-grid-line: var(--color-hairline);         /* 行の区切り線・週の区切り線 */
+    --gantt-grid-line-group: #c3ccdb;                 /* 月（月スケールは年）の境目の区切り線 */
+    --gantt-text: var(--color-text);                  /* 本文の文字 */
+    --gantt-text-muted: var(--color-text-muted);      /* 見出し・補助の文字 */
+    --gantt-row-hover-bg: var(--color-hover);         /* 行ホバー */
+    --gantt-row-dragging-bg: #dbeafe;                 /* 並び替えでドラッグ中の行 */
     --gantt-row-dragging-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
-    --gantt-project-header-bg: #f1f5f9;       /* 横断ビューのプロジェクト見出し行 */
-    --gantt-message-text: #94a3b8;            /* 「該当するタスクがありません」等のメッセージ */
-    --gantt-today-bg: #fef9c3;                /* 今日の列 */
-    --gantt-weekend-bg: #fef2f2;              /* 土日・祝日の列 */
-    --gantt-personal-holiday-bg: #fff7ed;     /* 個人休日の列 */
-    --gantt-bar-bg: #60a5fa;                  /* 末端タスクのバー（未完了部分） */
-    --gantt-bar-progress-bg: #1d4ed8;         /* 末端タスクのバー（進捗済み部分） */
-    --gantt-bar-text: #fff;                   /* バー内の文字 */
-    --gantt-bar-text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45);
-    --gantt-bar-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
-    --gantt-bar-outside-text: #334155;        /* バーの右外に出したタスク名 */
-    --gantt-parent-bar-bg: #334155;           /* 親タスクのバー */
-    --gantt-accent: #3b82f6;                  /* スプリッターのホバー等 */
+    --gantt-project-header-bg: var(--color-surface-muted); /* 横断ビューのプロジェクト見出し行 */
+    --gantt-message-text: var(--color-text-muted);    /* 「該当するタスクがありません」等のメッセージ */
+    --gantt-weekend-bg: rgba(20, 27, 45, 0.045);      /* 土日・祝日の列 */
+    --gantt-personal-holiday-bg: #fff3e0;             /* 個人休日の列 */
+    --gantt-today-line: var(--color-text);            /* 今日の縦線・日付の丸 */
+    --gantt-on-today: var(--color-surface);           /* 今日の日付の丸の中の文字 */
+    --gantt-dependency-line: #8a95aa;                 /* 依存線 */
+    --gantt-bar-mix: #fff;                            /* 担当者の色を淡くするときに混ぜる色 */
+    --gantt-bar-text: #10172a;                        /* バー内の文字 */
+    --gantt-bar-progress: rgba(16, 23, 42, 0.55);     /* バーの下端の進捗の帯 */
+    --gantt-bar-shadow: 0 2px 6px rgba(20, 27, 45, 0.18);
+    --gantt-bar-moving-shadow: 0 8px 20px rgba(20, 27, 45, 0.3);
+    --gantt-parent-bar-bg: #4a556c;                   /* 親タスクのバー */
+    --gantt-accent: var(--color-accent);              /* スプリッターのホバー等 */
     --gantt-tag-text: #1e40af;
     --gantt-tag-bg: #dbeafe;
     --gantt-tag-border: #bfdbfe;
-    --gantt-warn: #f59e0b;
-    --gantt-milestone: #e11d48;               /* マイルストーンの◆マーク・縦線（MilestoneSettingsModal の◆と揃える） */
-    --gantt-milestone-text: #9f1239;          /* マイルストーン名 */
+    --gantt-warn: var(--color-warn);
+    --gantt-danger: var(--color-danger);              /* 期限超過・重複のバッジと枠線 */
+    --gantt-danger-bg: var(--color-danger-bg);
+    --gantt-over: #e5484d;                            /* 日ごとの負荷の超過分 */
+    --gantt-over-stripe: #ff9a9d;
+    --gantt-milestone: var(--color-danger);           /* マイルストーンの縦線 */
+    --gantt-milestone-text: var(--color-danger);      /* マイルストーン名 */
+    --gantt-milestone-bg: var(--color-danger-bg);
+    --gantt-tip-bg: var(--color-strong);              /* ドラッグ中の吹き出し */
+    --gantt-tip-text: var(--color-on-strong);
     --gantt-scrollbar-thumb: #cbd5e1;
     --gantt-scrollbar-thumb-hover: #94a3b8;
 
-    --task-list-width: 594px;       /* タスク一覧の幅（境界線を含む）。スプリッターで JS が更新する */
-    --task-list-border: 2px;
+    --task-list-width: 360px;       /* タスク一覧の幅（境界線を含む）。スプリッターで JS が更新する */
+    --task-list-border: 1px;
     --gantt-header-height: 48px;    /* 時間軸ヘッダー2段分（上段 22px＋下段 26px） */
     --gantt-group-header-height: 22px;
     --gantt-milestone-header-height: 22px; /* マイルストーンがあるときだけ時間軸ヘッダーの下に足す段 */
-    --gantt-row-height: 36px;
-    --gantt-group-row-height: 32px;
     --assignee-col-width: 72px;     /* 担当者列の幅。最も長い担当者名が収まるよう JS が更新する */
     --vscroll-width: 0px;           /* スクロール領域の縦スクロールバーの幅。JS が更新する */
     position: relative;
@@ -136,11 +143,13 @@
     height: 1px;
 }
 
-/* タイムラインの1列分の幅（--gantt-col-width）は、スケールに応じて GanttView がインラインスタイルで設定する */
+/* タイムラインの1列分の幅（--gantt-col-width）と行の高さ（--gantt-row-height 等）は、GanttView がインラインスタイルで設定する */
 .gantt-view ::deep .gantt-grid {
     position: relative;
+    display: flex;
+    flex-direction: column;
     min-width: max-content;
-    /* マイルストーンの縦線を、行が少ないときもスクロール領域の下端まで引けるようにする */
+    /* 縦線を、行が少ないときもスクロール領域の下端まで引けるようにする。日ごとの負荷も下端に置く */
     min-height: 100%;
 }
 
@@ -161,11 +170,11 @@
 }
 
 /*
- * タスク名列はタスク一覧の幅から他の列の幅（担当者 + 44 + 76 + 76 + 80 + 52）を引いた残りを使う。最小幅 120px。
+ * タスク名列はタスク一覧の幅から他の列の幅（52 + 担当者 + 76 + 76 + 80 + 44）を引いた残りを使う。最小幅 120px。
  * 担当者列は最も長い担当者名が収まる幅（最小 72px、JS が --assignee-col-width を更新）。
- * スプリッターの最小幅は、タスク名列の最小幅 120 + 境界線 2 = 122px。
+ * スプリッターの最小幅は、タスク名列の最小幅 120 + 境界線 1 = 121px。
  * 表示中の列がタスク一覧の幅に収まらない場合、JS がルート要素の data-hide-step に非表示の段階数を設定し、
- * 進捗率 → 工数 → ステータス → 開始日・終了日（同時）→ 担当者 の順に非表示にする（下の「列の非表示」）。
+ * 右側の列から 工数 → ステータス → 開始日・終了日（同時）→ 担当者 → 進捗 の順に非表示にする（下の「列の非表示」）。
  */
 .gantt-view ::deep .col {
     box-sizing: border-box;
@@ -176,14 +185,9 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    border-right: 1px solid var(--gantt-border);
     height: 100%;
     display: flex;
     align-items: center;
-}
-
-.gantt-view ::deep .col:last-child {
-    border-right: none;
 }
 
 .gantt-view ::deep .col-name      { flex: 1 1 auto; min-width: 120px; }
@@ -197,24 +201,16 @@
 /*
  * 列の非表示：data-hide-step（JS が設定する非表示の段階数）に応じて、ヘッダー行と各タスク行の同じ列を隠す。
  * 段階と隠す列は JS の HIDE_STEPS と一致させる：
- *   1 進捗率 / 2 ＋工数 / 3 ＋ステータス / 4 ＋開始日・終了日 / 5 ＋担当者
+ *   1 工数 / 2 ＋ステータス / 3 ＋開始日・終了日 / 4 ＋担当者 / 5 ＋進捗
  */
 .gantt-view:is([data-hide-step="1"], [data-hide-step="2"], [data-hide-step="3"],
-               [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-progress,
-.gantt-view:is([data-hide-step="2"], [data-hide-step="3"],
                [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-workdays,
-.gantt-view:is([data-hide-step="3"], [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-status,
-.gantt-view:is([data-hide-step="4"], [data-hide-step="5"]) ::deep :is(.col-start, .col-end),
-.gantt-view[data-hide-step="5"] ::deep .col-assignee {
+.gantt-view:is([data-hide-step="2"], [data-hide-step="3"],
+               [data-hide-step="4"], [data-hide-step="5"]) ::deep .col-status,
+.gantt-view:is([data-hide-step="3"], [data-hide-step="4"], [data-hide-step="5"]) ::deep :is(.col-start, .col-end),
+.gantt-view:is([data-hide-step="4"], [data-hide-step="5"]) ::deep .col-assignee,
+.gantt-view[data-hide-step="5"] ::deep .col-progress {
     display: none;
-}
-
-/* 表示中の最後の列は、タスク一覧の境界線と重ならないよう右の区切り線を消す */
-.gantt-view:is([data-hide-step="1"], [data-hide-step="2"]) ::deep .col-status,
-.gantt-view[data-hide-step="3"] ::deep .col-end,
-.gantt-view[data-hide-step="4"] ::deep .col-assignee,
-.gantt-view[data-hide-step="5"] ::deep .col-name {
-    border-right: none;
 }
 
 /* ===== Header row（上に固定） ===== */
@@ -224,6 +220,8 @@
     top: 0;
     z-index: 3;
     display: flex;
+    flex: none;
+    box-sizing: border-box;
     width: max-content;
     min-width: 100%;
     height: var(--gantt-header-height);
@@ -249,8 +247,6 @@
 .gantt-view ::deep .gantt-header-groups {
     flex: none;
     height: var(--gantt-group-header-height);
-    background: var(--gantt-group-header-bg);
-    border-bottom: 1px solid var(--gantt-border);
 }
 
 .gantt-view ::deep .gantt-header-cols {
@@ -295,9 +291,20 @@
     font-size: 11px;
     font-weight: 600;
     color: var(--gantt-text-muted);
-    border-right: 1px solid var(--gantt-border);
     white-space: nowrap;
     overflow: hidden;
+}
+
+/* 今日を含む列の見出し。日スケールでは日付が丸の中に入る */
+.gantt-view ::deep .gantt-col-header.col-today .gantt-col-label {
+    min-width: 22px;
+    box-sizing: border-box;
+    padding: 0 5px;
+    line-height: 22px;
+    text-align: center;
+    color: var(--gantt-on-today);
+    background: var(--gantt-today-line);
+    border-radius: 11px;
 }
 
 /* ===== Rows ===== */
@@ -306,16 +313,27 @@
     display: flex;
     width: max-content;
     min-width: 100%;
+    box-sizing: border-box;
     height: var(--gantt-row-height);
     border-bottom: 1px solid var(--gantt-grid-line);
 }
 
+/* 行の区切り線の上に縦線・依存線が透けないよう、タスク一覧のセルは区切り線の高さまで覆う */
+.gantt-view ::deep .gantt-row .gantt-task-cells {
+    height: calc(100% + 1px);
+    border-bottom: 1px solid var(--gantt-grid-line);
+}
+
+.gantt-view ::deep .gantt-group-row.is-project-header .gantt-task-cells {
+    border-bottom-color: var(--gantt-border);
+}
+
 /*
  * 行ホバー：タスク一覧とタイムラインの両方をハイライトする。
- * ドラッグ中と、スクロール中（JS が is-scrolling を付ける。マウスの下の行が変わるたびの再描画を避けるため）は付けない
+ * ドラッグ中（並び替え・バー）と、スクロール中（JS が is-scrolling を付ける。マウスの下の行が変わるたびの再描画を避けるため）は付けない
  */
-.gantt-view ::deep .gantt-scroll:not(.is-dragging):not(.is-scrolling) .gantt-task-row:hover,
-.gantt-view ::deep .gantt-scroll:not(.is-dragging):not(.is-scrolling) .gantt-task-row:hover .gantt-task-cells {
+.gantt-view ::deep .gantt-scroll:not(.is-dragging, .is-bar-dragging, .is-scrolling) .gantt-task-row:hover,
+.gantt-view ::deep .gantt-scroll:not(.is-dragging, .is-bar-dragging, .is-scrolling) .gantt-task-row:hover .gantt-task-cells {
     background-color: var(--gantt-row-hover-bg);
 }
 
@@ -327,36 +345,14 @@
 }
 
 /*
- * 行のタイムライン。列ごとの要素は作らず、列の区切り線（各列の右端 1px）を背景のグラデーションで描く
- * （DOM を減らしてスクロールを軽くするため）。最後の列の右端には線を引かないよう、背景の幅を 1px 狭める。
+ * 行のタイムライン。列ごとの要素は作らない（DOM を減らしてスクロールを軽くするため）。
  * 色分けする列と月の境目の列だけ .gantt-col-mark を重ねる。幅は列数から GanttTaskRow / GanttGroupRow が指定する。
  */
-.gantt-view ::deep .gantt-row-timeline {
-    --gantt-row-grid-line: var(--gantt-grid-line);
-    background-image: repeating-linear-gradient(to right,
-        transparent 0,
-        transparent calc(var(--gantt-col-width) - 1px),
-        var(--gantt-row-grid-line) calc(var(--gantt-col-width) - 1px),
-        var(--gantt-row-grid-line) var(--gantt-col-width));
-    background-size: calc(100% - 1px) 100%;
-    background-repeat: no-repeat;
-}
-
-/* 色分け・月の境目を描く列。右端 1px は背景の区切り線を見せるため空ける */
 .gantt-view ::deep .gantt-col-mark {
     position: absolute;
     top: 0;
     bottom: 0;
-    width: calc(var(--gantt-col-width) - 1px);
-}
-
-.gantt-view ::deep .gantt-col-header:last-child {
-    border-right: none;
-}
-
-/* Today highlight */
-.gantt-view ::deep .col-today {
-    background-color: var(--gantt-today-bg);
+    width: var(--gantt-col-width);
 }
 
 /* Weekend / global holiday highlight */
@@ -466,6 +462,19 @@
     cursor: default;
 }
 
+/* 期限超過・予定の重複 */
+.gantt-view ::deep .row-badge {
+    flex-shrink: 0;
+    padding: 0 7px;
+    font-size: 11px;
+    line-height: 18px;
+    white-space: nowrap;
+    color: var(--gantt-danger);
+    background: var(--gantt-danger-bg);
+    border-radius: 9px;
+    cursor: default;
+}
+
 /* ===== Group rows（プロジェクト見出し・メッセージ） ===== */
 
 .gantt-view ::deep .gantt-group-row .gantt-task-cells {
@@ -492,10 +501,6 @@
     color: var(--gantt-text);
 }
 
-.gantt-view ::deep .gantt-group-row.is-project-header .gantt-row-timeline {
-    --gantt-row-grid-line: var(--gantt-border);
-}
-
 .gantt-view ::deep .gantt-group-row.is-message .gantt-task-cells {
     color: var(--gantt-message-text);
 }
@@ -509,30 +514,84 @@
 }
 
 /*
- * 末端タスク：太めの角丸バー。未完了部分を薄い色、進捗済み部分を濃い色で塗り、
- * 中にタスク名（左）と進捗率（右）を表示する。
- * 収まらない場合は JS が is-label-outside を付け、タスク名をバーの右外に出して進捗率を隠す。
- * ラベルの余白（8px）は JS の BAR_LABEL_PADDING と一致させる。
+ * 末端タスク：担当者の色の丸いバー。中に担当者のアイコン・タスク名（左）・進捗率（右）を表示し、下端に進捗の帯を引く。
+ *   is-active  着手済み：濃いめの塗り
+ *   is-todo    未着手：淡い塗り＋担当者の色の枠線
+ *   is-done    完了：斜線＋担当者の色の枠線
+ *   is-warning 期限超過・予定の重複：赤い枠線
+ * 収まらない場合は JS がクラスを付ける：
+ *   is-compact 進捗率を隠す / is-label-outside タスク名もバーの右外に出す / is-tiny 担当者のアイコンも隠す
+ * 余白とアイコンの幅は JS の BAR_LABEL_PADDING / BAR_AVATAR_SPACE と一致させる。
  */
 .gantt-view ::deep .task-bar-leaf {
-    top: 6px;
-    height: 24px;
-    border-radius: 6px;
-    box-shadow: var(--gantt-bar-shadow);
+    --bar-solid: color-mix(in srgb, var(--bar-color) 65%, var(--gantt-bar-mix));
+    --bar-tint: color-mix(in srgb, var(--bar-color) 18%, var(--gantt-bar-mix));
+    top: 5px;
+    height: 26px;
+    box-sizing: border-box;
+    border-radius: 13px;
 }
 
-/* 塗りつぶし部分。角丸からはみ出さないよう、ラベルとは別の要素で切り抜く */
+/* 塗りつぶし部分。進捗の帯が角丸からはみ出さないよう、ラベルとは別の要素で切り抜く */
 .gantt-view ::deep .task-bar-fill {
     position: absolute;
     inset: 0;
+    box-sizing: border-box;
+    border: 1.5px solid transparent;
     border-radius: inherit;
     overflow: hidden;
-    background: var(--gantt-bar-bg);
+}
+
+.gantt-view ::deep .task-bar-leaf.is-active .task-bar-fill {
+    background: var(--bar-solid) border-box;
+    box-shadow: var(--gantt-bar-shadow);
+}
+
+.gantt-view ::deep .task-bar-leaf.is-todo .task-bar-fill {
+    background: var(--bar-tint);
+    border-color: var(--bar-solid);
+}
+
+.gantt-view ::deep .task-bar-leaf.is-done .task-bar-fill {
+    background: repeating-linear-gradient(135deg,
+        var(--bar-tint) 0 4px, var(--gantt-bar-mix) 4px 8px);
+    border-color: var(--bar-solid);
+}
+
+.gantt-view ::deep .task-bar-leaf.is-warning .task-bar-fill {
+    border-color: var(--gantt-danger);
 }
 
 .gantt-view ::deep .task-bar-progress {
-    height: 100%;
-    background: var(--gantt-bar-progress-bg);
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--gantt-bar-progress);
+}
+
+.gantt-view ::deep .task-bar-leaf.is-done .task-bar-progress {
+    display: none;
+}
+
+.gantt-view ::deep .task-bar-avatar {
+    position: absolute;
+    top: 4px;
+    left: 5px;
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    color: var(--gantt-bar-text);
+    background: var(--bar-solid);
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.gantt-view ::deep .task-bar-leaf.is-active .task-bar-avatar {
+    background: rgba(255, 255, 255, 0.7);
 }
 
 .gantt-view ::deep .task-bar-label,
@@ -546,36 +605,87 @@
     line-height: 1;
     white-space: nowrap;
     color: var(--gantt-bar-text);
-    text-shadow: var(--gantt-bar-text-shadow);
 }
 
 .gantt-view ::deep .task-bar-label {
-    left: 8px;
+    left: 9px;
     font-weight: 600;
 }
 
+.gantt-view ::deep .task-bar-avatar + .task-bar-label {
+    left: 28px;
+}
+
 .gantt-view ::deep .task-bar-percent {
-    right: 8px;
+    right: 9px;
     font-size: 11px;
-    font-weight: 700;
 }
 
 .gantt-view ::deep .task-bar-leaf.is-label-outside .task-bar-label {
     left: calc(100% + 6px);
-    color: var(--gantt-bar-outside-text);
-    text-shadow: none;
+    color: var(--gantt-text);
 }
 
 /* 幅を測り直せるよう display: none ではなく visibility で隠す */
-.gantt-view ::deep .task-bar-leaf.is-label-outside .task-bar-percent {
+.gantt-view ::deep .task-bar-leaf:is(.is-compact, .is-label-outside) .task-bar-percent,
+.gantt-view ::deep .task-bar-leaf.is-tiny .task-bar-avatar {
     visibility: hidden;
+}
+
+/* ドラッグで日程を変えられるバー */
+.gantt-view ::deep .task-bar-leaf.is-draggable {
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+}
+
+.gantt-view ::deep .task-bar-leaf.is-draggable:hover .task-bar-fill {
+    box-shadow: var(--gantt-bar-shadow);
+}
+
+.gantt-view ::deep .task-bar-leaf.is-moving {
+    z-index: 4;
+}
+
+.gantt-view ::deep .task-bar-leaf.is-moving .task-bar-fill {
+    box-shadow: var(--gantt-bar-moving-shadow);
+}
+
+.gantt-view ::deep .gantt-scroll.is-bar-dragging,
+.gantt-view ::deep .gantt-scroll.is-bar-dragging .task-bar-leaf {
+    cursor: grabbing;
+}
+
+/* ドラッグ中の吹き出し（移動後の期間と影響）。下端の行では JS が is-tip-above を付け、バーの上に出す */
+.gantt-view ::deep .task-bar-tip {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    padding: 8px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: nowrap;
+    color: var(--gantt-tip-text);
+    background: var(--gantt-tip-bg);
+    border-radius: 10px;
+    box-shadow: var(--gantt-bar-moving-shadow);
+    pointer-events: none;
+}
+
+.gantt-view ::deep .task-bar-leaf.is-tip-above .task-bar-tip {
+    top: auto;
+    bottom: calc(100% + 6px);
+}
+
+.gantt-view ::deep .task-bar-tip-period {
+    font-weight: 700;
 }
 
 /* 親タスク：細くてダーク */
 .gantt-view ::deep .task-bar-parent {
-    top: 14px;
-    height: 8px;
-    border-radius: 1px;
+    top: 15px;
+    height: 6px;
+    border-radius: 3px;
     background: var(--gantt-parent-bar-bg);
 }
 
@@ -586,49 +696,71 @@
     position: relative;
     flex: none;
     height: var(--gantt-milestone-header-height);
-    box-sizing: border-box;
-    border-top: 1px solid var(--gantt-border);
     overflow: clip;
 }
 
-/* ◆マーク（幅 12px）の中央が日付の中央に来るよう左へずらす */
+/* ◆マーク（幅 12px＋左の余白 5px）の中央が日付の中央に来るよう左へずらす */
 .gantt-view ::deep .gantt-milestone {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: 1px;
     display: flex;
     align-items: center;
-    gap: 2px;
-    transform: translateX(-6px);
+    gap: 3px;
+    height: 18px;
+    padding: 0 8px 0 5px;
+    transform: translateX(-11px);
     white-space: nowrap;
+    color: var(--gantt-milestone-text);
+    background: var(--gantt-milestone-bg);
+    border-radius: 9px;
     cursor: default;
 }
 
 .gantt-view ::deep .gantt-milestone-mark {
     width: 12px;
-    font-size: 12px;
+    font-size: 10px;
     line-height: 1;
     text-align: center;
-    color: var(--gantt-milestone);
 }
 
 .gantt-view ::deep .gantt-milestone-name {
     font-size: 11px;
     font-weight: 600;
-    color: var(--gantt-milestone-text);
 }
 
 /*
- * 行を貫く縦線。タイムラインの左端（タスク一覧の幅）を基準に置き、ヘッダーの下端からグリッドの下端まで引く。
+ * 行を貫く縦線（マイルストーン・今日）と依存線。タイムラインの左端（タスク一覧の幅）を基準に置き、
+ * ヘッダーの下端からグリッドの下端まで引く。
  * タスク一覧のセル（z-index 2）とヘッダー行（z-index 3）より下、タスクバー（DOM で後ろ）より下に描く。
  */
-.gantt-view ::deep .gantt-milestone-lines {
+.gantt-view ::deep .gantt-lines {
     position: absolute;
     top: var(--gantt-header-height);
+    right: 0;
     bottom: 0;
     left: var(--task-list-width);
     z-index: 1;
     pointer-events: none;
+}
+
+.gantt-view ::deep .gantt-dependencies {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--gantt-dependency-line);
+    stroke-width: 1.5;
+}
+
+.gantt-view ::deep .gantt-today-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--gantt-today-line);
+    transform: translateX(-1px);
+    opacity: 0.75;
 }
 
 .gantt-view ::deep .gantt-milestone-line {
@@ -636,9 +768,95 @@
     top: 0;
     bottom: 0;
     width: 0;
-    border-left: 2px dashed var(--gantt-milestone);
-    transform: translateX(-1px);
-    opacity: 0.7;
+    border-left: 1.5px dashed var(--gantt-milestone);
+    opacity: 0.6;
+}
+
+/* 行がない余白部分。横スクロールした縦線がタスク一覧の上に出ないよう、タスク一覧側だけを覆う */
+.gantt-view ::deep .gantt-filler {
+    display: flex;
+    flex: 1 0 0;
+}
+
+.gantt-view ::deep .gantt-filler .gantt-task-cells {
+    height: auto;
+}
+
+/* ===== 日ごとの負荷（下に固定） ===== */
+
+.gantt-view ::deep .gantt-load-row {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex: none;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
+    height: 96px;
+    background: var(--gantt-bg);
+    border-top: 1px solid var(--gantt-border);
+}
+
+.gantt-view ::deep .gantt-load-title {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 12px;
+    overflow: hidden;
+}
+
+.gantt-view ::deep .gantt-load-name {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.gantt-view ::deep .gantt-load-note {
+    font-size: 12px;
+    color: var(--gantt-text-muted);
+}
+
+.gantt-view ::deep .gantt-load-timeline {
+    box-sizing: border-box;
+    padding-bottom: 2px;
+}
+
+/* 担当者全員が1日1人日のときの高さ */
+.gantt-view ::deep .gantt-load-capacity {
+    position: absolute;
+    right: 0;
+    left: 0;
+    margin-bottom: 2px;
+    border-top: 1px dashed var(--gantt-text-muted);
+}
+
+.gantt-view ::deep .gantt-load-day {
+    display: flex;
+    flex-direction: column-reverse;
+    flex: none;
+    box-sizing: border-box;
+    width: var(--gantt-col-width);
+    height: 100%;
+    padding: 0 4px;
+}
+
+.gantt-view ::deep .gantt-load-day.is-past {
+    opacity: 0.45;
+}
+
+/* 1人日分。区画どうしのすき間は、高さに含めた下の透明な枠で空ける */
+.gantt-view ::deep .gantt-load-unit {
+    flex: none;
+    box-sizing: border-box;
+    height: var(--load-unit);
+    background: color-mix(in srgb, var(--bar-color) 65%, var(--gantt-bar-mix)) padding-box;
+    border-bottom: 1px solid transparent;
+    border-radius: 4px;
+}
+
+.gantt-view ::deep .gantt-load-unit.is-over {
+    background: repeating-linear-gradient(135deg,
+        var(--gantt-over) 0 4px, var(--gantt-over-stripe) 4px 8px) padding-box;
 }
 
 /* ===== Splitter（スクロール領域の外に重ねて、タスク一覧の境界に置く） ===== */

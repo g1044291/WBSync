@@ -2,7 +2,7 @@ using WBSync.Models;
 
 namespace WBSync.Helpers;
 
-/// <summary>ダッシュボードで担当者を色分け表示するための表示色を割り当てるユーティリティ。</summary>
+/// <summary>担当者を色分け表示するための表示色を割り当てるユーティリティ。</summary>
 internal static class AssigneeColorHelper
 {
     /// <summary>担当者に順番に割り当てる表示色。担当者数が上回る場合は先頭から繰り返す。</summary>

@@ -1,3 +1,30 @@
+/*
+ * アプリ共通のデザイントークン。画面の配色・フォント・角丸はここの変数を参照する。
+ * 配色を変えるとき（将来のダークモードなど）は、この変数の値だけを差し替える。
+ * 現在はガントチャート画面・横断ビューのガント部分が参照している。他の画面も改修時に順次置き換える。
+ */
+:root {
+    --font-sans: "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
+    --radius-card: 14px;
+
+    --color-ground: #e9edf4;          /* 画面の下地 */
+    --color-surface: #fff;            /* カード・メニュー・行の背景 */
+    --color-surface-muted: #f7f9fc;   /* カード内の見出しの背景 */
+    --color-text: #141b2d;
+    --color-text-muted: #566077;
+    --color-border: #d9dfea;
+    --color-hairline: #eef1f6;        /* 行の区切りなどの薄い線 */
+    --color-hover: #f1f5fb;
+    --color-track: #e3e8f0;           /* 進捗バーの下地・選択中の項目 */
+    --color-accent: #2f6fe0;
+    --color-danger: #b3202c;
+    --color-danger-bg: #fde4e4;
+    --color-warn: #b45309;
+    --color-strong: #1c2845;          /* 強調カード・主ボタンの背景 */
+    --color-strong-item: #364160;     /* 強調カード内の項目 */
+    --color-on-strong: #fff;
+}
+
 html, body {
     margin: 0;
     padding: 0;

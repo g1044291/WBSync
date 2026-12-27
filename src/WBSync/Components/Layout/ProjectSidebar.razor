@@ -1,0 +1,34 @@
+@inject NavigationManager Nav
+
+<nav class="sidebar" aria-label="プロジェクトメニュー">
+    <div class="sidebar-title">WBSync</div>
+    <button class="sidebar-item is-current" aria-current="page">ガントチャート</button>
+    <button class="sidebar-item" @onclick='() => Nav.NavigateTo($"/dashboard/{ProjectId}")'>ダッシュボード</button>
+    <button class="sidebar-item" @onclick='() => Nav.NavigateTo($"/effort/{ProjectId}")'>工数管理</button>
+    <button class="sidebar-item" @onclick='() => Nav.NavigateTo($"/assignees/{ProjectId}")'>担当者設定</button>
+    <button class="sidebar-item" @onclick="OnMilestones">マイルストーン</button>
+
+    @if (Phases.Count > 0)
+    {
+        <div class="sidebar-phases">
+            <div class="sidebar-heading">フェーズの進捗</div>
+            @foreach (var phase in Phases)
+            {
+                <div class="phase">
+                    <div class="phase-label">
+                        <span class="phase-name" title="@phase.Name">@phase.Name</span>
+                        <span class="phase-percent">@phase.Percent%</span>
+                    </div>
+                    <div class="phase-track"><div class="phase-fill" style="width:@phase.Percent%"></div></div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="sidebar-footer">
+        <button class="sidebar-item" @onclick="OnChangeStatus">
+            @(ProjectStatus == ProjectStatus.Completed ? "プロジェクトを再開する" : "プロジェクトを完了にする")
+        </button>
+        <button class="sidebar-item" @onclick='() => Nav.NavigateTo("/")'>← プロジェクト一覧</button>
+    </div>
+</nav>

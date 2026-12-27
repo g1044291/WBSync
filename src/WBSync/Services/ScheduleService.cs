@@ -65,102 +65,15 @@ public class ScheduleService(
         var allTasks = await taskRepo.GetByProjectAsync(projectId);
         var (globalHolidays, assigneeHolidays) = await LoadHolidaysForProjectAsync(allTasks);
 
-        await PropagateRecursiveAsync(allTasks, savedTask, globalHolidays, assigneeHolidays);
-    }
-
-    /// <summary>後続タスクへの伝播を再帰的に実行する。</summary>
-    /// <param name="allTasks">プロジェクト内の全タスク。</param>
-    /// <param name="predecessor">起点となる前タスク（最新の EndDate を持つこと）。</param>
-    /// <param name="globalHolidays">全体休日の日付セット。</param>
-    /// <param name="assigneeHolidays">担当者IDをキーとした個人休日の日付セット。</param>
-    private async Task PropagateRecursiveAsync(
-        List<WbsTask> allTasks,
-        WbsTask predecessor,
-        HashSet<DateOnly> globalHolidays,
-        IReadOnlyDictionary<int, IReadOnlySet<DateOnly>> assigneeHolidays)
-    {
-        if (predecessor.EndDate is not { } predEnd) return;
-
-        var successors = allTasks.Where(t => t.PredecessorId == predecessor.Id).ToList();
-
-        foreach (var successor in successors)
-        {
-            var newStart = WorkdayHelper.GetNextWorkday(predEnd.AddDays(1), globalHolidays, assigneeHolidays, successor.AssigneeId);
-
-            DateOnly? newEnd;
-            if (successor.StartDate is { } oldStart && successor.EndDate is { } oldEnd)
-            {
-                // 期間（開始日〜終了日の日数）を維持したままずらす（工数からの再計算は行わない）
-                var duration = oldEnd.DayNumber - oldStart.DayNumber;
-                newEnd = newStart.AddDays(duration);
-            }
-            else
-            {
-                var effectiveWorkDays = successor.PlannedWorkDays ?? successor.WorkDays;
-                newEnd = effectiveWorkDays.HasValue
-                    ? WorkdayHelper.CalcEndDate(newStart, effectiveWorkDays.Value, globalHolidays, assigneeHolidays, successor.AssigneeId)
-                    : (DateOnly?)null;
-            }
-
-            if (successor.StartDate == newStart && successor.EndDate == newEnd) continue;
-
-            successor.StartDate = newStart;
-            successor.EndDate = newEnd;
-            await taskRepo.UpdateAsync(successor);
-
-            await PropagateRecursiveAsync(allTasks, successor, globalHolidays, assigneeHolidays);
-        }
-    }
-
-    /// <summary>
-    /// 同一担当者で稼働日が1日以上重複するタスクの ID セットを返す。
-    /// 担当者未設定・開始日未設定・工数未設定のタスクは対象外。
-    /// </summary>
-    /// <param name="projectId">対象プロジェクトID。</param>
-    /// <returns>重複警告対象タスクIDのセット。</returns>
-    public async Task<HashSet<int>> GetOverlappingTaskIdsAsync(int projectId)
-    {
-        var allTasks = await taskRepo.GetByProjectAsync(projectId);
-        var (globalHolidays, assigneeHolidays) = await LoadHolidaysForProjectAsync(allTasks);
-
-        var assigneeWorkdays = new Dictionary<int, List<(int TaskId, HashSet<DateOnly> Workdays)>>();
-
+        var changes = ScheduleShiftHelper.CalcSuccessorDates(
+            allTasks, savedTask.Id, savedTask.EndDate.Value, globalHolidays, assigneeHolidays);
         foreach (var task in allTasks)
         {
-            if (!task.AssigneeId.HasValue) continue;
-            if (task.StartDate is not { } startDate) continue;
-            var taskWorkDays = task.PlannedWorkDays ?? task.WorkDays;
-            if (!taskWorkDays.HasValue) continue;
-
-            var workdays = WorkdayHelper.GetWorkdays(startDate, taskWorkDays.Value, globalHolidays, assigneeHolidays, task.AssigneeId).ToHashSet();
-            if (workdays.Count == 0) continue;
-
-            if (!assigneeWorkdays.TryGetValue(task.AssigneeId.Value, out var list))
-            {
-                list = [];
-                assigneeWorkdays[task.AssigneeId.Value] = list;
-            }
-            list.Add((task.Id, workdays));
+            if (!changes.TryGetValue(task.Id, out var dates)) continue;
+            task.StartDate = dates.Start;
+            task.EndDate = dates.End;
+            await taskRepo.UpdateAsync(task);
         }
-
-        var warningIds = new HashSet<int>();
-
-        foreach (var (_, taskList) in assigneeWorkdays)
-        {
-            for (var i = 0; i < taskList.Count; i++)
-            {
-                for (var j = i + 1; j < taskList.Count; j++)
-                {
-                    if (taskList[i].Workdays.Overlaps(taskList[j].Workdays))
-                    {
-                        warningIds.Add(taskList[i].TaskId);
-                        warningIds.Add(taskList[j].TaskId);
-                    }
-                }
-            }
-        }
-
-        return warningIds;
     }
 
     /// <summary>単一担当者の休日のみを含む休日データを DB から読み込む。</summary>
