@@ -40,7 +40,7 @@ public partial class WorkloadCalendarGrid
     /// 今日が表示範囲外の場合は範囲の先頭／末尾の列を基準にする（結果として左端／右端までスクロールされる）。
     /// 担当者列（sticky）で隠れる分を除いた中央に合わせるため、担当者列幅の半分を加算している。
     /// </remarks>
-    public async Task CenterTodayAsync()
+    private async Task CenterTodayAsync()
     {
         if (Days.Count == 0) return;
         var index = Math.Clamp(Today.DayNumber - Days[0].Date.DayNumber, 0, Days.Count - 1);

@@ -36,27 +36,51 @@
         </label>
     </Filter>
     <ChildContent>
-        <ProjectSelectionPanel Selection="_selection" OnChanged="HandleSelectionChanged">
-            <GanttView @ref="_ganttView"
-                       Rows="BuildDisplayRows()"
-                       Columns="_chartColumns"
-                       Scale="_scale"
-                       ChartStart="_chartStart"
-                       Today="_today"
-                       AssigneeNames="_assigneeNames"
-                       AssigneeColors="_barColors"
-                       ShowWarnings="true"
-                       OverlapDays="_overlapDays"
-                       PredecessorConflicts="_predecessorConflicts"
-                       DailyLoads="_dailyLoads"
-                       AssigneeCount="_assigneeFilterOptions.Count"
-                       AssigneeHolidays="_assigneeHolidays"
-                       Editable="false"
-                       OnToggleExpand="ToggleExpand" />
-        </ProjectSelectionPanel>
+        @if (_allProjects.Count == 0)
+        {
+            <p class="empty-message">@(_hasCompletedProjects ? "未着手・進行中のプロジェクトがありません（完了したプロジェクトは表示されません）" : "プロジェクトが登録されていません")</p>
+        }
+        else
+        {
+            <div class="project-filter">
+                <span class="project-filter-label">表示するプロジェクト</span>
+                @foreach (var project in _allProjects)
+                {
+                    <label class="project-filter-item">
+                        <input type="checkbox"
+                               checked="@_selectedProjectIds.Contains(project.Id)"
+                               @onchange="() => ToggleProject(project.Id)" />
+                        @project.Name
+                    </label>
+                }
+            </div>
+            @if (_selectedProjectIds.Count == 0)
+            {
+                <p class="empty-message">表示するプロジェクトを選択してください</p>
+            }
+            else
+            {
+                <GanttView @ref="_ganttView"
+                           Rows="BuildDisplayRows()"
+                           Columns="_chartColumns"
+                           Scale="_scale"
+                           ChartStart="_chartStart"
+                           Today="_today"
+                           AssigneeNames="_assigneeNames"
+                           AssigneeColors="_barColors"
+                           ShowWarnings="true"
+                           OverlapDays="_overlapDays"
+                           PredecessorConflicts="_predecessorConflicts"
+                           DailyLoads="_dailyLoads"
+                           AssigneeCount="_assigneeFilterOptions.Count"
+                           AssigneeHolidays="_assigneeHolidays"
+                           Editable="false"
+                           OnToggleExpand="ToggleExpand" />
+            }
+        }
     </ChildContent>
     <SidePanel>
-        @if (_selection.SelectedIds.Count > 0)
+        @if (_selectedProjectIds.Count > 0)
         {
             <GanttSidePanel Alerts="_alerts" Loads="_assigneeLoads" PeriodLabel="@_loadPeriodLabel" />
         }

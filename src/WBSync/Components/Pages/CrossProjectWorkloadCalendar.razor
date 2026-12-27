@@ -23,11 +23,13 @@
                              OnAssigneeSettings="() => _isAssigneeModalOpen = true" />
     </Sidebar>
     <ChildContent>
-        <ProjectSelectionPanel Selection="_selection" OnChanged="HandleSelectionChanged">
-            @if (_days.Count > 0)
-            {
-                <WorkloadCalendarGrid @ref="_grid" Rows="_rows" Days="_days" Today="_today" />
-            }
-        </ProjectSelectionPanel>
+        @if (_emptyMessage is not null)
+        {
+            <p class="empty-message">@_emptyMessage</p>
+        }
+        else if (_days.Count > 0)
+        {
+            <WorkloadCalendarGrid Rows="_rows" Days="_days" Today="_today" />
+        }
     </ChildContent>
 </GanttPageLayout>
