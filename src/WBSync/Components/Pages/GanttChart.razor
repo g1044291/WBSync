@@ -9,22 +9,23 @@
 @inject IMilestoneRepository MilestoneRepo
 @inject NavigationManager Nav
 
-<div class="gantt-page">
-    <ProjectSidebar ProjectId="ProjectId"
-                    ProjectStatus="_projectStatus"
-                    Phases="_phases"
-                    OnMilestones="() => _isMilestoneModalOpen = true"
-                    OnChangeStatus="() => _showStatusConfirm = true" />
-
-    <main class="gantt-main">
-        <header class="gantt-header">
-            <div class="gantt-heading">
-                <h1 class="project-name" title="@_projectName">@_projectName</h1>
-                <div class="gantt-summary @(_alerts.Count > 0 ? "has-alerts" : "")">@BuildSummaryText()</div>
-            </div>
-            <button class="add-task-btn" @onclick="AddTask">＋ タスクを追加</button>
-        </header>
-
+<GanttPageLayout Title="@_projectName"
+                 Summary="@_summaryText"
+                 HasAlerts="_alerts.Count > 0"
+                 AssigneeColors="_assigneeColors"
+                 Scale="_scale"
+                 ScaleChanged="SetScale">
+    <Sidebar>
+        <ProjectSidebar ProjectId="ProjectId"
+                        ProjectStatus="_projectStatus"
+                        Phases="_phases"
+                        OnMilestones="() => _isMilestoneModalOpen = true"
+                        OnChangeStatus="() => _showStatusConfirm = true" />
+    </Sidebar>
+    <HeaderActions>
+        <button class="add-task-btn" @onclick="AddTask">＋ タスクを追加</button>
+    </HeaderActions>
+    <Banner>
         @if (_pageStatus is { } pageStatus)
         {
             <div class="page-error-banner">
@@ -32,60 +33,44 @@
                 <button class="page-error-close" @onclick="() => _pageStatus = null">×</button>
             </div>
         }
-
-        <div class="gantt-body">
-            <section class="gantt-card" aria-label="スケジュール">
-                <div class="gantt-toolbar">
-                    <h2 class="gantt-card-title">スケジュール</h2>
-                    <div class="gantt-legend">
-                        @foreach (var color in _assigneeColors.Where(c => c.AssigneeId is not null))
-                        {
-                            <span class="legend-item"><span class="legend-mark" style="--bar-color:@color.Color"></span>@color.Name</span>
-                        }
-                    </div>
-                    <label class="filter-label">
-                        タグ
-                        <Dropdown TValue="Tag" Items="_projectTags" DisplayText="t => t.Name"
-                                  Value="_filterTag" ValueChanged="SetFilterTag"
-                                  AllowEmpty="true" EmptyLabel="すべて" />
-                    </label>
-                    <div class="scale-switcher">
-                        <button class="scale-btn @(_scale == ChartScale.Day ? "scale-btn-active" : "")"
-                                @onclick='() => SetScale(ChartScale.Day)'>日</button>
-                        <button class="scale-btn @(_scale == ChartScale.Week ? "scale-btn-active" : "")"
-                                @onclick='() => SetScale(ChartScale.Week)'>週</button>
-                        <button class="scale-btn @(_scale == ChartScale.Month ? "scale-btn-active" : "")"
-                                @onclick='() => SetScale(ChartScale.Month)'>月</button>
-                    </div>
-                </div>
-                <GanttView Rows="BuildRows()"
-                           Columns="_chartColumns"
-                           Scale="_scale"
-                           ChartStart="_chartStart"
-                           Today="_today"
-                           AssigneeNames="_assigneeNames"
-                           AssigneeColors="_barColors"
-                           TaskTags="_taskTags"
-                           ShowWarnings="true"
-                           OverlapDays="_overlapDays"
-                           DailyLoads="_dailyLoads"
-                           AssigneeCount="_allAssignees.Count"
-                           AssigneeHolidays="_assigneeHolidays"
-                           Milestones="_milestones"
-                           Editable="true"
-                           DragTip="_dragTip"
-                           OnRowDoubleClick="OnTaskRowDoubleClick"
-                           OnRowContextMenu="ShowContextMenu"
-                           OnToggleExpand="ToggleExpand"
-                           OnSortOrderChanged="OnSortOrderChanged"
-                           OnBarDragging="HandleBarDragging"
-                           OnBarDropped="HandleBarDropped"
-                           OnBarDragCanceled="HandleBarDragCanceled" />
-            </section>
-            <GanttSidePanel Alerts="_alerts" Loads="_assigneeLoads" PeriodLabel="@_loadPeriodLabel" />
-        </div>
-    </main>
-</div>
+    </Banner>
+    <Filter>
+        <label class="filter-label">
+            タグ
+            <Dropdown TValue="Tag" Items="_projectTags" DisplayText="t => t.Name"
+                      Value="_filterTag" ValueChanged="SetFilterTag"
+                      AllowEmpty="true" EmptyLabel="すべて" />
+        </label>
+    </Filter>
+    <ChildContent>
+        <GanttView Rows="BuildRows()"
+                   Columns="_chartColumns"
+                   Scale="_scale"
+                   ChartStart="_chartStart"
+                   Today="_today"
+                   AssigneeNames="_assigneeNames"
+                   AssigneeColors="_barColors"
+                   TaskTags="_taskTags"
+                   ShowWarnings="true"
+                   OverlapDays="_overlapDays"
+                   DailyLoads="_dailyLoads"
+                   AssigneeCount="_allAssignees.Count"
+                   AssigneeHolidays="_assigneeHolidays"
+                   Milestones="_milestones"
+                   Editable="true"
+                   DragTip="_dragTip"
+                   OnRowDoubleClick="OnTaskRowDoubleClick"
+                   OnRowContextMenu="ShowContextMenu"
+                   OnToggleExpand="ToggleExpand"
+                   OnSortOrderChanged="OnSortOrderChanged"
+                   OnBarDragging="HandleBarDragging"
+                   OnBarDropped="HandleBarDropped"
+                   OnBarDragCanceled="HandleBarDragCanceled" />
+    </ChildContent>
+    <SidePanel>
+        <GanttSidePanel Alerts="_alerts" Loads="_assigneeLoads" PeriodLabel="@_loadPeriodLabel" />
+    </SidePanel>
+</GanttPageLayout>
 
 @if (_ctxVisible)
 {

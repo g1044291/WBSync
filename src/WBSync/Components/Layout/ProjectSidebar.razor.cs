@@ -14,7 +14,7 @@ public partial class ProjectSidebar
     [Parameter] public ProjectStatus ProjectStatus { get; set; }
 
     /// <summary>フェーズごとの進捗（WBS順）。空の場合は進捗の欄を表示しない。</summary>
-    [Parameter] public IReadOnlyList<PhaseProgress> Phases { get; set; } = [];
+    [Parameter] public IReadOnlyList<ProgressItem> Phases { get; set; } = [];
 
     /// <summary>「マイルストーン」が押されたときに呼ばれる。</summary>
     [Parameter] public EventCallback OnMilestones { get; set; }

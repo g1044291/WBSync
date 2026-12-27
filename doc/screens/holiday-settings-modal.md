@@ -1,14 +1,14 @@
 ---
 type: Screen
 title: 休日設定モーダル
-description: アプリ全体の休日（祝日等）を登録・管理するモーダル。プロジェクト一覧からモーダルで開く。
+description: アプリ全体の休日（祝日等）を登録・管理するモーダル。プロジェクト一覧・横断ビューからモーダルで開く。
 tags: [ui, holiday]
 resource: ../../src/WBSync/Components/Modals/HolidaySettingsModal.razor
 ---
 
 # 休日設定モーダル
 
-[プロジェクト一覧](project-list.md) の「休日設定」ボタンからモーダルとして開く。ページ遷移は発生しない。
+[プロジェクト一覧](project-list.md) の☰メニュー、または[横断ビュー](cross-project-view.md) の左メニューの「休日設定」からモーダルとして開く。ページ遷移は発生しない。
 
 ## レイアウト
 
@@ -40,7 +40,7 @@ resource: ../../src/WBSync/Components/Modals/HolidaySettingsModal.razor
 
 | 要素 | 説明 |
 |------|------|
-| × ボタン / 背景クリック | モーダルを閉じて [プロジェクト一覧](project-list.md) に戻る |
+| × ボタン / 背景クリック | モーダルを閉じて元の画面に戻る |
 | 固定休日の注記 | 土日は自動的に休日であることを表示 |
 | 休日リスト | 登録済みの休日を日付・名称付きで一覧表示 |
 | CSVインポートボタン | ファイル選択ダイアログを開き、選択したCSVファイル（1列目に `yyyy/MM/dd` または `yyyy-MM-dd` 形式の日付）から休日を一括登録。既存データおよびCSV内の重複日付はスキップし、結果（登録件数・スキップ件数）をメッセージ表示 |

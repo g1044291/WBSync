@@ -16,6 +16,9 @@ public partial class GlobalAssigneeSettingsModal
     /// <summary>グローバル担当者リポジトリ。</summary>
     [Parameter, EditorRequired] public IGlobalAssigneeRepository GlobalAssigneeRepo { get; set; } = null!;
 
+    /// <summary>横断ビューから開いているか。詳細画面の「戻る」で横断ビューに戻れるようにする。</summary>
+    [Parameter] public bool IsFromCrossProject { get; set; }
+
     private List<GlobalAssignee> _assignees = [];
 
     private bool _isAdding;
@@ -150,7 +153,7 @@ public partial class GlobalAssigneeSettingsModal
 
     /// <summary>グローバル担当者詳細画面へ遷移する。</summary>
     /// <param name="id">グローバル担当者ID。</param>
-    private void OpenDetail(int id) => Nav.NavigateTo($"/global-assignees/{id}");
+    private void OpenDetail(int id) => Nav.NavigateTo($"/global-assignees/{id}{(IsFromCrossProject ? "?fromCrossProject=true" : "")}");
 
     #endregion
 

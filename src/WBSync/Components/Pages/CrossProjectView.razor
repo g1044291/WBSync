@@ -3,66 +3,84 @@
 @inject ITaskRepository TaskRepo
 @inject IAssigneeRepository AssigneeRepo
 @inject IGlobalHolidayRepository GlobalHolidayRepo
-@inject NavigationManager Nav
+@inject IAssigneeHolidayRepository AssigneeHolidayRepo
+@inject IGlobalAssigneeRepository GlobalAssigneeRepo
 
-<div class="cross-project-page">
-    <header class="cross-project-header">
-        <div class="cross-project-header-left">
-            <button class="back-btn" @onclick="GoBack">← 戻る</button>
-            <span class="page-title">横断ビュー</span>
-        </div>
-        <div class="cross-project-header-right">
-            <div class="scale-switcher">
-                <button class="scale-btn @(_scale == ChartScale.Day ? "scale-btn-active" : "")"
-                        @onclick='() => SetScale(ChartScale.Day)'>日</button>
-                <button class="scale-btn @(_scale == ChartScale.Week ? "scale-btn-active" : "")"
-                        @onclick='() => SetScale(ChartScale.Week)'>週</button>
-                <button class="scale-btn @(_scale == ChartScale.Month ? "scale-btn-active" : "")"
-                        @onclick='() => SetScale(ChartScale.Month)'>月</button>
-            </div>
-        </div>
-    </header>
+<HolidaySettingsModal IsOpen="_isHolidayModalOpen"
+                      HolidayRepo="GlobalHolidayRepo"
+                      OnClose="HandleHolidayModalClose" />
 
-    <div class="project-filter">
-        <span class="project-filter-label">表示するプロジェクト:</span>
-        @foreach (var project in _allProjects)
-        {
-            <label class="project-filter-item">
-                <input type="checkbox"
-                       checked="@_selectedProjectIds.Contains(project.Id)"
-                       @onchange="() => ToggleProject(project.Id)" />
-                @project.Name
-            </label>
-        }
-        <label class="project-filter-item assignee-filter">
+<GlobalAssigneeSettingsModal IsOpen="_isAssigneeModalOpen"
+                             GlobalAssigneeRepo="GlobalAssigneeRepo"
+                             IsFromCrossProject="true"
+                             OnClose="HandleAssigneeModalClose" />
+
+<GanttPageLayout Title="横断ビュー"
+                 Summary="@_summaryText"
+                 HasAlerts="_alerts.Count > 0"
+                 AssigneeColors="_assigneeColors"
+                 Scale="_scale"
+                 ScaleChanged="SetScale">
+    <Sidebar>
+        <CrossProjectSidebar Projects="_projectProgresses"
+                             OnHolidaySettings="() => _isHolidayModalOpen = true"
+                             OnAssigneeSettings="() => _isAssigneeModalOpen = true" />
+    </Sidebar>
+    <Filter>
+        <label class="filter-label">
             担当者
             <Dropdown TValue="string" Items="_assigneeFilterOptions" DisplayText="name => name"
                       Value="_filterAssigneeName" ValueChanged="OnFilterAssigneeChanged"
                       AllowEmpty="true" EmptyLabel="すべて" />
         </label>
-    </div>
-
-    @if (_allProjects.Count == 0)
-    {
-        <p class="empty-message">@(_hasCompletedProjects ? "未着手・進行中のプロジェクトがありません（完了したプロジェクトは表示されません）" : "プロジェクトが登録されていません")</p>
-    }
-    else if (_selectedProjectIds.Count == 0)
-    {
-        <p class="empty-message">表示するプロジェクトを選択してください</p>
-    }
-    else
-    {
-        <div class="cross-project-body">
-            <GanttView @ref="_ganttView"
-                       Rows="BuildDisplayRows()"
-                       Columns="_chartColumns"
-                       Scale="_scale"
-                       ChartStart="_chartStart"
-                       Today="_today"
-                       AssigneeNames="_assigneeNames"
-                       AssigneeColors="_barColors"
-                       Editable="false"
-                       OnToggleExpand="ToggleExpand" />
-        </div>
-    }
-</div>
+    </Filter>
+    <ChildContent>
+        @if (_allProjects.Count == 0)
+        {
+            <p class="empty-message">@(_hasCompletedProjects ? "未着手・進行中のプロジェクトがありません（完了したプロジェクトは表示されません）" : "プロジェクトが登録されていません")</p>
+        }
+        else
+        {
+            <div class="project-filter">
+                <span class="project-filter-label">表示するプロジェクト</span>
+                @foreach (var project in _allProjects)
+                {
+                    <label class="project-filter-item">
+                        <input type="checkbox"
+                               checked="@_selectedProjectIds.Contains(project.Id)"
+                               @onchange="() => ToggleProject(project.Id)" />
+                        @project.Name
+                    </label>
+                }
+            </div>
+            @if (_selectedProjectIds.Count == 0)
+            {
+                <p class="empty-message">表示するプロジェクトを選択してください</p>
+            }
+            else
+            {
+                <GanttView @ref="_ganttView"
+                           Rows="BuildDisplayRows()"
+                           Columns="_chartColumns"
+                           Scale="_scale"
+                           ChartStart="_chartStart"
+                           Today="_today"
+                           AssigneeNames="_assigneeNames"
+                           AssigneeColors="_barColors"
+                           ShowWarnings="true"
+                           OverlapDays="_overlapDays"
+                           DailyLoads="_dailyLoads"
+                           AssigneeCount="_assigneeFilterOptions.Count"
+                           AssigneeHolidays="_assigneeHolidays"
+                           Editable="false"
+                           OnToggleExpand="ToggleExpand" />
+            }
+        }
+    </ChildContent>
+    <SidePanel>
+        @if (_selectedProjectIds.Count > 0)
+        {
+            <GanttSidePanel Alerts="_alerts" Loads="_assigneeLoads" PeriodLabel="@_loadPeriodLabel" />
+        }
+    </SidePanel>
+</GanttPageLayout>

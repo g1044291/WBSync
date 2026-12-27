@@ -1,137 +1,28 @@
-.cross-project-page {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    overflow: hidden;
-    font-family: sans-serif;
-    background: #fff;
-}
-
-/* ===== Header ===== */
-
-.cross-project-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    height: 52px;
-    background: #fff;
-    border-bottom: 1px solid #e5e7eb;
-    flex-shrink: 0;
-}
-
-.cross-project-header-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-}
-
-.back-btn {
-    background: none;
-    border: none;
-    color: #3b82f6;
-    font-size: 14px;
-    cursor: pointer;
-    white-space: nowrap;
-    padding: 4px 0;
-}
-
-.back-btn:hover {
-    text-decoration: underline;
-}
-
-.page-title {
-    font-size: 15px;
-    font-weight: 600;
-    color: #111827;
-}
-
-.cross-project-header-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-shrink: 0;
-}
-
-.scale-switcher {
-    display: flex;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    overflow: hidden;
-}
-
-.scale-btn {
-    padding: 5px 14px;
-    font-size: 13px;
-    background: #fff;
-    border: none;
-    border-right: 1px solid #d1d5db;
-    cursor: pointer;
-    color: #374151;
-}
-
-.scale-btn:last-child {
-    border-right: none;
-}
-
-.scale-btn:hover {
-    background: #f3f4f6;
-}
-
-.scale-btn-active {
-    background: #eff6ff;
-    color: #1d4ed8;
-    font-weight: 600;
-}
-
-/* ===== Project filter ===== */
+/* ===== プロジェクト選択 ===== */
 
 .project-filter {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
-    padding: 10px 16px;
-    background: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
+    align-items: center;
+    gap: 6px 14px;
     flex-shrink: 0;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .project-filter-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #6b7280;
+    color: var(--color-text-muted);
 }
 
 .project-filter-item {
     display: flex;
     align-items: center;
-    gap: 4px;
-    font-size: 13px;
-    color: #374151;
+    gap: 5px;
     cursor: pointer;
-}
-
-.assignee-filter {
-    margin-left: auto;
-    gap: 8px;
 }
 
 .empty-message {
     padding: 24px;
-    font-size: 13px;
-    color: #9ca3af;
+    color: var(--color-text-muted);
     text-align: center;
-}
-
-
-/* ===== Body（ガントチャート本体） ===== */
-
-.cross-project-body {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
 }

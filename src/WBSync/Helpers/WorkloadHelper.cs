@@ -128,31 +128,35 @@ internal static class WorkloadHelper
     /// <summary>
     /// 「要対応」に表示する一覧を作成する。期限超過のタスク（超過日数の多い順）、今日以降に予定が重複する担当者の順に並べる。
     /// </summary>
-    /// <param name="leafTasks">プロジェクト内のリーフタスク。</param>
+    /// <param name="leafTasks">対象のリーフタスク。</param>
     /// <param name="allocations">タスクごとの稼働日。</param>
     /// <param name="counts"><see cref="CountByDay"/> の結果。</param>
     /// <param name="colors">担当者の表示色（表示順）。</param>
+    /// <param name="assigneeNames">担当者IDから担当者名への対応表。</param>
     /// <param name="today">今日の日付。</param>
+    /// <param name="projectNames">プロジェクトIDからプロジェクト名への対応表。指定した場合は、どのプロジェクトのタスクかを併記する。</param>
     /// <returns>要対応の一覧。</returns>
     internal static List<GanttAlert> BuildAlerts(
         IEnumerable<WbsTask> leafTasks,
         IReadOnlyCollection<TaskAllocation> allocations,
         IReadOnlyDictionary<(int AssigneeId, DateOnly Date), int> counts,
         IReadOnlyList<AssigneeColor> colors,
-        DateOnly today)
+        IReadOnlyDictionary<int, string> assigneeNames,
+        DateOnly today,
+        IReadOnlyDictionary<int, string>? projectNames = null)
     {
-        var names = colors.Where(c => c.AssigneeId is not null).ToDictionary(c => c.AssigneeId!.Value, c => c.Name);
         var alerts = leafTasks
             .Select(t => (Task: t, Days: GetOverdueDays(t, today)))
             .Where(x => x.Days > 0)
             .OrderByDescending(x => x.Days)
             .Select(x => new GanttAlert(
                 x.Task.Name,
-                $"期限を{x.Days}日超過・進捗{x.Task.Progress}%"
-                + (x.Task.AssigneeId is { } id && names.TryGetValue(id, out var name) ? $"・{name}" : "")))
+                (projectNames is null ? "" : $"{projectNames[x.Task.ProjectId]}・")
+                + $"期限を{x.Days}日超過・進捗{x.Task.Progress}%"
+                + (x.Task.AssigneeId is { } id && assigneeNames.TryGetValue(id, out var name) ? $"・{name}" : "")))
             .ToList();
 
-        foreach (var (assigneeId, name) in names)
+        foreach (var (assigneeId, name, _) in colors.Where(c => c.AssigneeId is not null))
         {
             var days = counts
                 .Where(c => c.Key.AssigneeId == assigneeId && c.Value > 1 && c.Key.Date >= today)
@@ -161,13 +165,38 @@ internal static class WorkloadHelper
                 .ToList();
             if (days.Count == 0) continue;
 
-            var taskNames = allocations
+            var overlapTasks = allocations
                 .Where(a => a.AssigneeId == assigneeId && a.Days.Any(days.Contains))
-                .Select(a => a.Task.Name);
-            alerts.Add(new GanttAlert(
-                $"{name}の予定が{days.Count}日重複",
-                $"{days[0]:M/d}〜・{string.Join("、", taskNames)}"));
+                .Select(a => a.Task)
+                .ToList();
+            var taskNames = projectNames is null
+                ? string.Join("、", overlapTasks.Select(t => t.Name))
+                : string.Join(" ／ ", overlapTasks
+                    .GroupBy(t => t.ProjectId)
+                    .Select(g => $"{projectNames[g.Key]}：{string.Join("、", g.Select(t => t.Name))}"));
+            alerts.Add(new GanttAlert($"{name}の予定が{days.Count}日重複", $"{days[0]:M/d}〜・{taskNames}"));
         }
         return alerts;
     }
+
+    /// <summary>画面の見出しの下に表示する、要対応の件数の要約を返す。</summary>
+    /// <param name="leafTasks">対象のリーフタスク。</param>
+    /// <param name="alertCount"><see cref="BuildAlerts"/> の件数。</param>
+    /// <param name="today">今日の日付。</param>
+    /// <returns>期限超過のタスク数と、予定が重複する担当者数。どちらもない場合はその旨。</returns>
+    internal static string BuildSummaryText(IEnumerable<WbsTask> leafTasks, int alertCount, DateOnly today)
+    {
+        var overdueCount = leafTasks.Count(t => GetOverdueDays(t, today) > 0);
+        var overlapCount = alertCount - overdueCount;
+        var parts = new List<string>();
+        if (overdueCount > 0) parts.Add($"期限超過 {overdueCount}件");
+        if (overlapCount > 0) parts.Add($"予定の重複 {overlapCount}名");
+        return parts.Count > 0 ? string.Join("・", parts) : "期限超過・予定の重複はありません";
+    }
+
+    /// <summary>「担当者の負荷」の集計期間の表示を返す。</summary>
+    /// <param name="window"><see cref="BuildLoadWindow"/> の結果。</param>
+    /// <returns>「M/d〜M/dのN稼働日」形式の文字列。</returns>
+    internal static string FormatLoadPeriod(IReadOnlyList<DateOnly> window)
+        => $"{window[0]:M/d}〜{window[^1]:M/d}の{window.Count}稼働日";
 }

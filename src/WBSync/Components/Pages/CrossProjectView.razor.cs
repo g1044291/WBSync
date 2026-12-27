@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.Maui.Storage;
 using WBSync.Components.Gantt;
 using WBSync.Helpers;
@@ -26,6 +27,43 @@ public partial class CrossProjectView
     /// <summary>担当者IDからバーの色への対応表。同じ名前の担当者はプロジェクトが違っても同じ色にする。</summary>
     private Dictionary<int, string> _barColors = [];
     private HashSet<DateOnly> _globalHolidays = [];
+    private Dictionary<int, IReadOnlySet<DateOnly>> _assigneeHolidays = [];
+
+    #region 負荷・警告の表示データ
+
+    /// <summary>
+    /// 担当者IDから、同じ名前の担当者を代表する担当者IDへの対応表。
+    /// 担当者はプロジェクトごとに登録されるため、負荷・重複は代表のIDにまとめて数える。
+    /// </summary>
+    private Dictionary<int, int> _personIds = [];
+    /// <summary>担当者名ごとの表示色（担当者名順）。担当者IDは代表のID。末尾は「担当者なし」。</summary>
+    private List<AssigneeColor> _assigneeColors = [];
+    /// <summary>左メニューに表示するプロジェクトの進捗。</summary>
+    private List<ProgressItem> _projectProgresses = [];
+    /// <summary>同一担当者の別タスク（他のプロジェクトを含む）と稼働日が重複しているタスクのIDと重複日数。</summary>
+    private Dictionary<int, int> _overlapDays = [];
+    private List<GanttAlert> _alerts = [];
+    /// <summary>見出しの下に表示する、要対応の件数の要約。プロジェクトを選択していない間は空。</summary>
+    private string _summaryText = string.Empty;
+    private List<DailyLoad> _dailyLoads = [];
+    private List<AssigneeLoad> _assigneeLoads = [];
+    private string _loadPeriodLabel = string.Empty;
+
+    #endregion
+
+    #region モーダル状態
+
+    private bool _isHolidayModalOpen;
+    private bool _isAssigneeModalOpen;
+
+    /// <summary>
+    /// 初期表示時に担当者設定モーダルを開くかどうか（クエリ文字列 <c>assigneeSettings</c>）。
+    /// グローバル担当者詳細画面から戻ったときにモーダルを開き直すために使用する。
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "assigneeSettings")]
+    public bool OpenAssigneeSettings { get; set; }
+
+    #endregion
 
     private List<string> _assigneeFilterOptions = [];
     private string? _filterAssigneeName;
@@ -46,6 +84,8 @@ public partial class CrossProjectView
     /// <inheritdoc/>
     protected override async Task OnInitializedAsync()
     {
+        _isAssigneeModalOpen = OpenAssigneeSettings;
+
         // 完了プロジェクトは選択対象から除外する（保存済みの選択IDは消さず、表示対象の絞り込みのみ行う）
         var projects = await ProjectRepo.GetAllAsync();
         _allProjects = projects.Where(p => p.Status != ProjectStatus.Completed).ToList();
@@ -59,11 +99,7 @@ public partial class CrossProjectView
         _selectedProjectIds = savedIds;
         _selectedProjectIds.IntersectWith(_allProjects.Select(p => p.Id));
 
-        var holidays = await GlobalHolidayRepo.GetAllAsync();
-        _globalHolidays = holidays
-            .Select(h => h.Date)
-            .ToHashSet();
-
+        await LoadGlobalHolidaysAsync();
         await ReloadAsync();
     }
 
@@ -85,7 +121,16 @@ public partial class CrossProjectView
 
     #region データ読み込み
 
-    /// <summary>選択中プロジェクトのタスクツリー・担当者名・チャート期間を読み込み直す。</summary>
+    /// <summary>全体休日を読み込む。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task LoadGlobalHolidaysAsync()
+        => _globalHolidays = (await GlobalHolidayRepo.GetAllAsync()).Select(h => h.Date).ToHashSet();
+
+    /// <summary>
+    /// 選択中プロジェクトのタスクツリー・担当者・個人休日・チャート期間を読み込み直す。
+    /// 折りたたんでいた親タスクは折りたたんだままにする。
+    /// </summary>
+    /// <returns>非同期処理のタスク。</returns>
     private async Task ReloadAsync()
     {
         if (_selectedProjectIds.Count == 0)
@@ -93,8 +138,15 @@ public partial class CrossProjectView
             _groups = [];
             _assigneeNames = [];
             _barColors = [];
+            _assigneeHolidays = [];
+            _personIds = [];
+            _assigneeColors = [];
             _assigneeFilterOptions = [];
+            _filterAssigneeName = null;
             _chartColumns = [];
+            _projectProgresses = [];
+            _alerts = [];
+            _summaryText = string.Empty;
             return;
         }
 
@@ -102,13 +154,26 @@ public partial class CrossProjectView
         var assignees = await AssigneeRepo.GetByProjectsAsync(_selectedProjectIds);
         _assigneeNames = assignees.ToDictionary(a => a.Id, a => a.Name);
         _assigneeFilterOptions = assignees.Select(a => a.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
-        var colorByName = AssigneeColorHelper.BuildColors(_assigneeFilterOptions.Select((name, i) => (i, name)))
+        var personIdByName = assignees.GroupBy(a => a.Name).ToDictionary(g => g.Key, g => g.Min(a => a.Id));
+        _personIds = assignees.ToDictionary(a => a.Id, a => personIdByName[a.Name]);
+        _assigneeColors = AssigneeColorHelper.BuildColors(_assigneeFilterOptions.Select(name => (personIdByName[name], name)));
+        var colorByPersonId = _assigneeColors
             .Where(c => c.AssigneeId is not null)
-            .ToDictionary(c => c.Name, c => c.Color);
-        _barColors = assignees.ToDictionary(a => a.Id, a => colorByName[a.Name]);
+            .ToDictionary(c => c.AssigneeId!.Value, c => c.Color);
+        _barColors = assignees.ToDictionary(a => a.Id, a => colorByPersonId[_personIds[a.Id]]);
+
+        _assigneeHolidays = [];
+        foreach (var assignee in assignees)
+            _assigneeHolidays[assignee.Id] = (await AssigneeHolidayRepo.GetEffectiveDatesByAssigneeAsync(assignee.Id)).ToHashSet();
+
         if (_filterAssigneeName is not null && !_assigneeFilterOptions.Contains(_filterAssigneeName))
             _filterAssigneeName = null;
 
+        var collapsedIds = _groups
+            .SelectMany(g => TaskTreeHelper.GetAllNodesInDisplayOrder(g.Roots))
+            .Where(n => !n.IsExpanded)
+            .Select(n => n.Task.Id)
+            .ToHashSet();
         var tasksByProject = tasks.GroupBy(t => t.ProjectId).ToDictionary(g => g.Key, g => g.ToList());
         _groups = _allProjects
             .Where(p => _selectedProjectIds.Contains(p.Id))
@@ -118,9 +183,58 @@ public partial class CrossProjectView
                 return new ProjectGroup(p, projectTasks, TaskTreeHelper.BuildTree(projectTasks));
             })
             .ToList();
+        foreach (var node in _groups.SelectMany(g => TaskTreeHelper.GetAllNodesInDisplayOrder(g.Roots)))
+            if (collapsedIds.Contains(node.Task.Id))
+                node.IsExpanded = false;
 
         CalculateChartPeriod(tasks);
+        BuildColumns();
+    }
+
+    /// <summary>現在のスケールと表示期間でチャートの列を作り直し、負荷・警告の表示データも列に合わせて更新する。</summary>
+    private void BuildColumns()
+    {
         _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
+        UpdateInsights();
+    }
+
+    /// <summary>
+    /// 選択中の全プロジェクトを合計して、予定の重複・要対応・日ごとの負荷・担当者の負荷・プロジェクトの進捗を計算し直す。
+    /// 同じ名前の担当者は同一人物として合算する。
+    /// </summary>
+    private void UpdateInsights()
+    {
+        var leafTasksByGroup = _groups
+            .Select(g => (g.Project, Tasks: TaskSummaryHelper.GetLeafTasks(g.Roots)))
+            .ToList();
+        var leafTasks = leafTasksByGroup.SelectMany(x => x.Tasks).ToList();
+
+        // 稼働日は各プロジェクトの担当者の個人休日で求め、その後で同じ名前の担当者にまとめる
+        var allocations = WorkloadHelper.BuildAllocations(leafTasks, _globalHolidays, _assigneeHolidays)
+            .Where(a => _personIds.ContainsKey(a.AssigneeId))
+            .Select(a => a with { AssigneeId = _personIds[a.AssigneeId] })
+            .ToList();
+        var counts = WorkloadHelper.CountByDay(allocations);
+        var projectNames = _groups.ToDictionary(g => g.Project.Id, g => g.Project.Name);
+
+        _overlapDays = WorkloadHelper.BuildOverlapDays(allocations, counts);
+        _alerts = WorkloadHelper.BuildAlerts(
+            leafTasks, allocations, counts, _assigneeColors, _assigneeNames, _today, projectNames);
+        _summaryText = WorkloadHelper.BuildSummaryText(leafTasks, _alerts.Count, _today);
+        _dailyLoads = _scale == ChartScale.Day
+            ? WorkloadHelper.BuildDailyLoads(_chartColumns, counts, _assigneeColors)
+            : [];
+
+        var personHolidays = _assigneeHolidays
+            .GroupBy(h => _personIds[h.Key])
+            .ToDictionary(g => g.Key, IReadOnlySet<DateOnly> (g) => g.SelectMany(h => h.Value).ToHashSet());
+        var window = WorkloadHelper.BuildLoadWindow(_today, _globalHolidays);
+        _assigneeLoads = WorkloadHelper.BuildAssigneeLoads(window, counts, _assigneeColors, personHolidays);
+        _loadPeriodLabel = WorkloadHelper.FormatLoadPeriod(window);
+
+        _projectProgresses = leafTasksByGroup
+            .Select(x => new ProgressItem(x.Project.Name, (int)Math.Round(TaskSummaryHelper.CalcProgress(x.Tasks) ?? 0)))
+            .ToList();
     }
 
     /// <summary>チャートの表示期間を、選択中プロジェクトの開始日とタスクの終了日から算出する。</summary>
@@ -234,7 +348,8 @@ public partial class CrossProjectView
     private void SetScale(ChartScale scale)
     {
         _scale = scale;
-        _chartColumns = GanttChartLayoutHelper.BuildColumns(_scale, _chartStart, _chartEnd, _globalHolidays);
+        if (_selectedProjectIds.Count > 0)
+            BuildColumns();
     }
 
     /// <summary>担当者フィルターを変更する。</summary>
@@ -245,8 +360,23 @@ public partial class CrossProjectView
     /// <param name="node">対象ノード。</param>
     private static void ToggleExpand(TaskNode node) => node.IsExpanded = !node.IsExpanded;
 
-    /// <summary>プロジェクト一覧画面に戻る。</summary>
-    private void GoBack() => Nav.NavigateTo("/");
+    /// <summary>休日設定モーダルを閉じ、変更後の全体休日で表示を更新する。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task HandleHolidayModalClose()
+    {
+        _isHolidayModalOpen = false;
+        await LoadGlobalHolidaysAsync();
+        if (_selectedProjectIds.Count > 0)
+            BuildColumns();
+    }
+
+    /// <summary>担当者設定モーダルを閉じ、変更後の担当者で表示を更新する。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task HandleAssigneeModalClose()
+    {
+        _isAssigneeModalOpen = false;
+        await ReloadAsync();
+    }
 
     #endregion
 
