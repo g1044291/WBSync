@@ -4,17 +4,18 @@ using WBSync.Models;
 
 namespace WBSync.Components.Pages;
 
-/// <summary>未着手・進行中の全プロジェクトの実績を担当者ごとに合算して表示する稼働時間カレンダーのコードビハインド。読み取り専用。</summary>
+/// <summary>全プロジェクトの実績を担当者ごとに合算して表示する稼働時間カレンダーのコードビハインド。読み取り専用。</summary>
+/// <remarks>表示する日付の範囲は未着手・進行中のプロジェクトで決め、その範囲内の実績は完了プロジェクトの分も合算する。</remarks>
 public partial class CrossProjectWorkloadCalendar
 {
     private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
 
     private List<WorkloadCalendarRow> _rows = [];
 
-    /// <summary>日付列。データの読み込みが終わるまで、および対象のプロジェクトがない間は空。</summary>
+    /// <summary>日付列。データの読み込みが終わるまで、および未着手・進行中のプロジェクトがない間は空。</summary>
     private List<ChartColumn> _days = [];
 
-    /// <summary>対象のプロジェクトがないときに表の代わりに表示するメッセージ。対象がある場合は <see langword="null"/>。</summary>
+    /// <summary>未着手・進行中のプロジェクトがないときに表の代わりに表示するメッセージ。ある場合は <see langword="null"/>。</summary>
     private string? _emptyMessage;
 
     private bool _isHolidayModalOpen;
@@ -23,7 +24,7 @@ public partial class CrossProjectWorkloadCalendar
     /// <inheritdoc/>
     protected override Task OnInitializedAsync() => ReloadAsync();
 
-    /// <summary>未着手・進行中の全プロジェクトの担当者・実績と全体休日を読み込み、行と日付列を作り直す。</summary>
+    /// <summary>全プロジェクトの担当者・実績と全体休日を読み込み、行と日付列を作り直す。</summary>
     /// <returns>非同期処理のタスク。</returns>
     private async Task ReloadAsync()
     {
@@ -37,13 +38,23 @@ public partial class CrossProjectWorkloadCalendar
             return;
         }
 
-        var projectIds = projects.Select(p => p.Id).ToList();
+        // 日付の範囲は未着手・進行中のプロジェクトだけで決める（古い完了プロジェクトで範囲が広がらないようにするため）
+        var projectIds = projects.Select(p => p.Id).ToHashSet();
         var tasks = await TaskRepo.GetByProjectsAsync(projectIds);
-        var assignees = await AssigneeRepo.GetByProjectsAsync(projectIds);
-        var workLogs = await WorkLogRepo.GetByProjectsAsync(projectIds);
+        var activeWorkLogs = await WorkLogRepo.GetByProjectsAsync(projectIds);
         var globalHolidays = (await GlobalHolidayRepo.GetAllAsync()).Select(h => h.Date).ToHashSet();
+        var (start, end) = WorkloadCalendarHelper.BuildDayRange(projects.Min(p => p.StartDate), tasks, activeWorkLogs);
 
-        var (start, end) = WorkloadCalendarHelper.BuildDayRange(projects.Min(p => p.StartDate), tasks, workLogs);
+        // 範囲内の実績は完了プロジェクトの分も合算する。完了プロジェクトの担当者は、範囲内に実績がある人だけを対象にする
+        var allProjectIds = allProjects.Select(p => p.Id).ToList();
+        var workLogs = (await WorkLogRepo.GetByProjectsAsync(allProjectIds))
+            .Where(w => w.Date >= start && w.Date <= end)
+            .ToList();
+        var loggedAssigneeIds = workLogs.Select(w => w.AssigneeId).ToHashSet();
+        var assignees = (await AssigneeRepo.GetByProjectsAsync(allProjectIds))
+            .Where(a => projectIds.Contains(a.ProjectId) || loggedAssigneeIds.Contains(a.Id))
+            .ToList();
+
         _rows = WorkloadCalendarHelper.BuildRowsByName(assignees, workLogs);
         _days = GanttChartLayoutHelper.BuildColumns(ChartScale.Day, start, end, globalHolidays);
     }
