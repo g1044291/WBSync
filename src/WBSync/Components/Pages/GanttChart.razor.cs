@@ -45,6 +45,8 @@ public partial class GanttChart
     private List<ProgressItem> _phases = [];
     /// <summary>同一担当者の別タスクと稼働日が重複しているタスクのIDと重複日数。</summary>
     private Dictionary<int, int> _overlapDays = [];
+    /// <summary>先行タスクの終了日以前に開始するタスクのIDと、その先行タスクの情報。</summary>
+    private Dictionary<int, PredecessorConflict> _predecessorConflicts = [];
     private List<GanttAlert> _alerts = [];
     /// <summary>プロジェクト名の下に表示する、要対応の件数の要約。</summary>
     private string _summaryText = string.Empty;
@@ -189,7 +191,7 @@ public partial class GanttChart
     #region 負荷・警告
 
     /// <summary>
-    /// 現在のタスクの日付から、予定の重複・要対応・日ごとの負荷・担当者の負荷・フェーズの進捗を計算し直す。
+    /// 現在のタスクの日付から、予定の重複・先行タスクとの前後関係・要対応・日ごとの負荷・担当者の負荷・フェーズの進捗を計算し直す。
     /// バーのドラッグ中にも呼ぶため、DB には触れない。
     /// </summary>
     private void UpdateInsights()
@@ -199,6 +201,7 @@ public partial class GanttChart
         var counts = WorkloadHelper.CountByDay(allocations);
 
         _overlapDays = WorkloadHelper.BuildOverlapDays(allocations, counts);
+        _predecessorConflicts = PredecessorConflictHelper.BuildConflicts(_taskRoots);
         _alerts = WorkloadHelper.BuildAlerts(leafTasks, allocations, counts, _assigneeColors, _assigneeNames, _today);
         _summaryText = WorkloadHelper.BuildSummaryText(leafTasks, _alerts.Count, _today);
         _dailyLoads = _scale == ChartScale.Day

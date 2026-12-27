@@ -36,6 +36,10 @@
                 {
                     <span class="row-badge" title="同一担当者の別タスクと稼働日が@(OverlapDays)日重複しています">重複@(OverlapDays)日</span>
                 }
+                @if (PredecessorConflict is not null)
+                {
+                    <span class="row-badge" title="@PredecessorConflict.Message">先行終了前</span>
+                }
                 @if (ShowWorkDaysOverflowWarning && Node.HasWorkDaysOverflow)
                 {
                     <span class="warn-icon" title="@GetWorkDaysOverflowTooltip()">⚠</span>

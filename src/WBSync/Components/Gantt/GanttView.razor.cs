@@ -43,12 +43,15 @@ public partial class GanttView : IAsyncDisposable
     [Parameter] public IReadOnlyDictionary<int, List<string>>? TaskTags { get; set; }
 
     /// <summary>
-    /// 警告（担当者の稼働日重複・期限超過・子タスクの見積工数超過）を表示するか。
+    /// 警告（担当者の稼働日重複・期限超過・先行タスクの終了日以前の開始・子タスクの見積工数超過）を表示するか。
     /// </summary>
     [Parameter] public bool ShowWarnings { get; set; }
 
     /// <summary>同一担当者の別タスクと稼働日が重複しているタスクのIDと重複日数。<see cref="ShowWarnings"/> のときのみ使う。</summary>
     [Parameter] public IReadOnlyDictionary<int, int>? OverlapDays { get; set; }
+
+    /// <summary>先行タスクの終了日以前に開始するタスクのIDと、その先行タスクの情報。<see cref="ShowWarnings"/> のときのみ使う。</summary>
+    [Parameter] public IReadOnlyDictionary<int, PredecessorConflict>? PredecessorConflicts { get; set; }
 
     /// <summary>担当者IDから表示色（CSS のカラー値）への対応表。ない担当者は「担当者なし」の色で表示する。</summary>
     [Parameter] public IReadOnlyDictionary<int, string> AssigneeColors { get; set; } = new Dictionary<int, string>();
@@ -351,6 +354,12 @@ public partial class GanttView : IAsyncDisposable
     /// <returns>超過日数。警告を表示しない設定・親タスク・期限内の場合は 0。</returns>
     private int GetOverdueDays(TaskNode node)
         => ShowWarnings && !node.HasChildren ? WorkloadHelper.GetOverdueDays(node.Task, Today) : 0;
+
+    /// <summary>先行タスクの終了日以前に開始する場合の、先行タスクの情報を返す。</summary>
+    /// <param name="node">対象タスクノード。</param>
+    /// <returns>先行タスクの情報。警告を表示しない設定・該当しない場合は <see langword="null"/>。</returns>
+    private PredecessorConflict? GetPredecessorConflict(TaskNode node)
+        => ShowWarnings ? PredecessorConflicts?.GetValueOrDefault(node.Task.Id) : null;
 
     /// <summary>行の担当者の個人休日を返す。</summary>
     /// <param name="node">対象タスクノード。</param>
