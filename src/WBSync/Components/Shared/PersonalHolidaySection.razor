@@ -1,0 +1,48 @@
+<section class="holiday-section">
+    <div class="section-header">
+        <span class="section-title">個人休日</span>
+        @if (!_isAdding)
+        {
+            <Button Variant="primary" OnClick="StartAdding"><i class="bi bi-plus-lg" aria-hidden="true"></i>追加</Button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(Note))
+    {
+        <p class="section-note">@Note</p>
+    }
+
+    @if (_isAdding)
+    {
+        <div class="add-form">
+            <div class="add-form-fields">
+                <DatePicker Value="_newDate" ValueChanged="d => _newDate = d" />
+                <input class="memo-input" type="text" placeholder="メモ（例：有給休暇）" @bind="_newMemo" />
+            </div>
+            <div class="add-form-actions">
+                <Button Variant="secondary" OnClick="CancelAdding">取消</Button>
+                <Button Variant="primary" OnClick="AddHoliday" Disabled="_disableAdd">保存</Button>
+            </div>
+        </div>
+    }
+
+    @if (_status is { } status)
+    {
+        <p class="error-message">@status.Message</p>
+    }
+
+    <div class="holiday-list">
+        @foreach (var h in Holidays)
+        {
+            <div class="holiday-row">
+                <span class="holiday-date">@FormatDate(h.Date)</span>
+                <span class="holiday-memo">@h.Memo</span>
+                <Button Variant="danger" OnClick="() => DeleteHoliday(h.Id)">削除</Button>
+            </div>
+        }
+        @if (Holidays.Count == 0)
+        {
+            <p class="empty-message">個人休日が登録されていません</p>
+        }
+    </div>
+</section>

@@ -16,9 +16,6 @@ public partial class GlobalAssigneeSettingsModal
     /// <summary>グローバル担当者リポジトリ。</summary>
     [Parameter, EditorRequired] public IGlobalAssigneeRepository GlobalAssigneeRepo { get; set; } = null!;
 
-    /// <summary>横断ビューから開いているか。詳細画面の「戻る」で横断ビューに戻れるようにする。</summary>
-    [Parameter] public bool IsFromCrossProject { get; set; }
-
     private List<GlobalAssignee> _assignees = [];
 
     private bool _isAdding;
@@ -32,6 +29,9 @@ public partial class GlobalAssigneeSettingsModal
     private decimal _editCoefficient = 1.0m;
     private bool _disableEdit;
     private StatusMessage? _editStatus;
+
+    /// <summary>詳細モーダルを表示中のグローバル担当者ID。<see langword="null"/> の場合は一覧を表示する。</summary>
+    private int? _detailId;
 
     /// <summary>モーダルが開かれたときにマスタ一覧を読み込む。</summary>
     protected override async Task OnParametersSetAsync()
@@ -151,9 +151,22 @@ public partial class GlobalAssigneeSettingsModal
 
     #region 詳細
 
-    /// <summary>グローバル担当者詳細画面へ遷移する。</summary>
+    /// <summary>一覧に代えてグローバル担当者詳細モーダルを表示する。入力中の追加・編集フォームは破棄する。</summary>
     /// <param name="id">グローバル担当者ID。</param>
-    private void OpenDetail(int id) => Nav.NavigateTo($"/global-assignees/{id}{(IsFromCrossProject ? "?fromCrossProject=true" : "")}");
+    private void OpenDetail(int id)
+    {
+        CancelAdding();
+        CancelEditing();
+        _detailId = id;
+    }
+
+    /// <summary>グローバル担当者詳細モーダルを閉じ、変更後の内容で一覧を表示し直す。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task CloseDetail()
+    {
+        _assignees = await GlobalAssigneeRepo.GetAllAsync();
+        _detailId = null;
+    }
 
     #endregion
 

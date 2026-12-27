@@ -1,6 +1,4 @@
-@inject NavigationManager Nav
-
-<Modal IsOpen="IsOpen" Title="担当者設定" OnClose="HandleClose">
+<Modal IsOpen="IsOpen && _detailId is null" Title="担当者設定" OnClose="HandleClose">
     <ChildContent>
         <div class="section-header">
             <span class="section-title">グローバル担当者マスタ</span>
@@ -66,3 +64,8 @@
         </div>
     </ChildContent>
 </Modal>
+
+@if (IsOpen && _detailId is { } detailId)
+{
+    <GlobalAssigneeDetailModal GlobalAssigneeId="detailId" OnClose="CloseDetail" />
+}
