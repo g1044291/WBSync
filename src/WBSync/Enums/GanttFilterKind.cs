@@ -1,12 +1,12 @@
 namespace WBSync.Enums;
 
-/// <summary>ガントチャートの列見出しから指定する絞り込みの種類。</summary>
+/// <summary>ガントチャートの絞り込みの種類。</summary>
 public enum GanttFilterKind
 {
     /// <summary>タスク名。</summary>
     TaskName,
 
-    /// <summary>タグ。タスク名列のフィルター内で指定する。</summary>
+    /// <summary>タグ。列見出しではタスク名列のフィルター内で指定する。</summary>
     Tag,
 
     /// <summary>進捗率。</summary>

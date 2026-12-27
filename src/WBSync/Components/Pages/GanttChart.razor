@@ -54,6 +54,7 @@
                 break;
             default:
                 <GanttFilterBar Conditions="BuildFilterConditions()"
+                                OnOpen="OpenFilterModal"
                                 OnClear="kind => _filter = _filter.Clear(kind)"
                                 OnClearAll="() => _filter = new GanttColumnFilter()" />
                 <GanttView Rows="BuildRows()"
@@ -138,6 +139,13 @@
                OnClose="HandleTaskModalClose"
                OnSaved="HandleTaskSaved"
                OnDeleted="HandleTaskDeleted" />
+
+<GanttFilterModal IsOpen="_isFilterModalOpen"
+                  @bind-Filter="_filter"
+                  TaskRoots="_taskRoots"
+                  TagOptions="_tagOptions"
+                  AssigneeOptions="_assigneeOptions"
+                  OnClose="() => _isFilterModalOpen = false" />
 
 <AssigneeSettingsModal IsOpen="_isAssigneeModalOpen"
                        ProjectId="ProjectId"

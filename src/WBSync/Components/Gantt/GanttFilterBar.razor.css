@@ -11,6 +11,27 @@
     border-bottom: 1px solid var(--color-border);
 }
 
+/* 条件が多いときも隠れないよう、横にスクロールする条件の並びの外（左端）に置く */
+.filter-open {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    height: 26px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.filter-open:hover {
+    background: var(--color-hover);
+}
+
 .filter-bar-note {
     flex: none;
     font-size: 12px;

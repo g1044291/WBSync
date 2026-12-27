@@ -36,7 +36,7 @@ public partial class GanttChart
 
     #region 絞り込み
 
-    /// <summary>列見出しのフィルターで指定した絞り込み条件。</summary>
+    /// <summary>列見出しのフィルター、または絞り込みの設定モーダルで指定した絞り込み条件。</summary>
     private GanttColumnFilter _filter = new();
     /// <summary>フィルターを開いている列。開いていない場合は <see langword="null"/>。</summary>
     private GanttFilterKind? _openFilterColumn;
@@ -81,6 +81,8 @@ public partial class GanttChart
 
     #region モーダル状態
 
+    /// <summary>絞り込みの設定モーダルを表示中か。</summary>
+    private bool _isFilterModalOpen;
     /// <summary>担当者設定モーダルを表示中か。</summary>
     private bool _isAssigneeModalOpen;
     /// <summary>担当者・個人休日を変更した回数。ダッシュボード・工数管理・稼働カレンダーの <c>@key</c> に使い、変更後に作り直して最新のデータを読み込ませる。</summary>
@@ -286,7 +288,14 @@ public partial class GanttChart
 
     #endregion
 
-    #region 列のフィルター
+    #region 絞り込み条件
+
+    /// <summary>絞り込みの設定モーダルを開く。列見出しのフィルターを開いている場合は閉じる。</summary>
+    private void OpenFilterModal()
+    {
+        _openFilterColumn = null;
+        _isFilterModalOpen = true;
+    }
 
     /// <summary>タスク・タグ・担当者の変更後に、存在しなくなった選択肢を絞り込み条件から取り除く。</summary>
     private void NormalizeFilter()

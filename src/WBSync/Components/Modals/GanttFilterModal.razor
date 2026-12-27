@@ -1,0 +1,27 @@
+<Modal IsOpen="IsOpen" Title="絞り込み" OnClose="OnClose">
+    <ChildContent>
+        <div class="filter-sections">
+            @foreach (var kind in SectionKinds)
+            {
+                <section class="filter-section @(kind == GanttFilterKind.TaskName ? "is-wide" : "")" @key="kind" aria-label="@kind.ToDisplayName()">
+                    <div class="filter-section-header">
+                        <span class="filter-section-title">@kind.ToDisplayName()</span>
+                        <button type="button" class="filter-section-clear" aria-label="@(kind.ToDisplayName())の絞り込みをクリア"
+                                @onclick="() => ClearAsync(kind)">クリア</button>
+                    </div>
+                    <GanttFilterEditor @ref="_editors[kind]"
+                                       Kind="kind"
+                                       Filter="Filter"
+                                       FilterChanged="FilterChanged"
+                                       TaskRoots="TaskRoots"
+                                       TagOptions="TagOptions"
+                                       AssigneeOptions="AssigneeOptions" />
+                </section>
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <Button Variant="secondary" OnClick="ClearAllAsync">すべて解除</Button>
+        <Button Variant="primary" OnClick="OnClose">閉じる</Button>
+    </Footer>
+</Modal>
