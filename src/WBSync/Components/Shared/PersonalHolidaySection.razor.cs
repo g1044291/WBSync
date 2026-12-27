@@ -49,6 +49,7 @@ public partial class PersonalHolidaySection
     {
         _status = null;
         if (_newDate is not { } date) { _status = StatusMessage.Error("日付を入力してください"); return; }
+        if (Holidays.Any(h => h.Date == date)) { _status = StatusMessage.Error("同じ日付がすでに登録されています"); return; }
 
         _disableAdd = true;
         try
