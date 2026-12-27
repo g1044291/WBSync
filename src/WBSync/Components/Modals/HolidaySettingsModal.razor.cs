@@ -64,14 +64,15 @@ public partial class HolidaySettingsModal
     private async Task AddHoliday()
     {
         _addStatus = null;
-        if (_newDate is null) { _addStatus = StatusMessage.Error("日付を入力してください"); return; }
+        if (_newDate is not { } date) { _addStatus = StatusMessage.Error("日付を入力してください"); return; }
+        if (_holidays.Any(h => h.Date == date)) { _addStatus = StatusMessage.Error("同じ日付がすでに登録されています"); return; }
 
         _disableAdd = true;
         try
         {
             await HolidayRepo.CreateAsync(new GlobalHoliday
             {
-                Date = _newDate.Value,
+                Date = date,
                 Name = string.IsNullOrWhiteSpace(_newName) ? null : _newName.Trim()
             });
             _isAdding = false;
