@@ -169,12 +169,19 @@ function fitBarLabels(root) {
     placeDragTip(root);
 }
 
-/** ドラッグ中の吹き出しが表示領域の下端（日ごとの負荷の上端）に隠れる場合は、バーの上に出す。 */
+/**
+ * ドラッグ中の吹き出しを表示領域に収める。下端（日ごとの負荷の上端）に隠れる場合はバーの上に出し、
+ * 右端からはみ出す場合はその分だけ左へずらす。
+ */
 function placeDragTip(root) {
     const tip = root.querySelector('.task-bar-tip');
     if (!tip) return;
     const bar = tip.parentElement;
     const limit = (root.querySelector('.gantt-load-row') ?? root.querySelector('.gantt-hscroll')).getBoundingClientRect().top;
+    const barLeft = bar.getBoundingClientRect().left;
+    const scroll = root.querySelector('.gantt-scroll');
+    const right = scroll.getBoundingClientRect().left + scroll.clientWidth - 8;
+    tip.style.left = Math.min(0, right - barLeft - tip.offsetWidth) + 'px';
     bar.classList.toggle('is-tip-above', bar.getBoundingClientRect().bottom + 6 + tip.offsetHeight > limit);
 }
 
