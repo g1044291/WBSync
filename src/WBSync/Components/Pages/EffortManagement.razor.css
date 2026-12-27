@@ -1,9 +1,8 @@
 .effort-page {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
-    font-family: sans-serif;
-    background: #fff;
+    flex: 1;
+    min-height: 0;
 }
 
 /* ===== Page error banner ===== */
@@ -30,62 +29,13 @@
     line-height: 1;
 }
 
-/* ===== Header ===== */
-
-.effort-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    height: 52px;
-    background: #fff;
-    border-bottom: 1px solid #e5e7eb;
-    flex-shrink: 0;
-}
-
-.effort-header-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-}
-
-.effort-header-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-shrink: 0;
-}
-
-.back-btn {
-    background: none;
-    border: none;
-    color: #3b82f6;
-    font-size: 14px;
-    cursor: pointer;
-    white-space: nowrap;
-    padding: 4px 0;
-}
-
-.back-btn:hover {
-    text-decoration: underline;
-}
-
-.project-name {
-    font-size: 15px;
-    font-weight: 600;
-    color: #111827;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 /* ===== Filter bar ===== */
 
 .filter-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 20px;
+    gap: 8px 20px;
     padding: 10px 16px;
     background: #f9fafb;
     border-bottom: 1px solid #e5e7eb;
@@ -108,7 +58,15 @@
 
 .effort-table {
     flex: 1;
-    overflow-y: auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* タスク名の最小幅と固定列の合計。カードがこれより狭いときは .effort-table を横スクロールする */
+.effort-row,
+.log-panel {
+    box-sizing: border-box;
+    min-width: 1210px;
 }
 
 .effort-row {

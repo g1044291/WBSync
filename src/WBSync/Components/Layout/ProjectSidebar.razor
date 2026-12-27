@@ -2,9 +2,12 @@
 
 <Sidebar ProgressTitle="フェーズの進捗" Progresses="Phases">
     <Items>
-        <button class="sidebar-item is-current" aria-current="page">ガントチャート</button>
-        <button class="sidebar-item" @onclick='() => Nav.NavigateTo($"/dashboard/{ProjectId}")'>ダッシュボード</button>
-        <button class="sidebar-item" @onclick='() => Nav.NavigateTo($"/effort/{ProjectId}")'>工数管理</button>
+        @foreach (var view in _views)
+        {
+            <button class="sidebar-item @(view == CurrentView ? "is-current" : "")"
+                    aria-current="@(view == CurrentView ? "page" : null)"
+                    @onclick="() => CurrentViewChanged.InvokeAsync(view)">@view.ToDisplayName()</button>
+        }
         <button class="sidebar-item" @onclick='() => Nav.NavigateTo($"/assignees/{ProjectId}")'>担当者設定</button>
         <button class="sidebar-item" @onclick="OnMilestones">マイルストーン</button>
     </Items>

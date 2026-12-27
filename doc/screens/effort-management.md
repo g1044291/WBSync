@@ -8,15 +8,14 @@ resource: ../../src/WBSync/Components/Pages/EffortManagement.razor
 
 # 工数管理
 
+[ガントチャート](gantt-chart.md#レイアウト)画面の中央のカードに表示する。左メニューの「工数管理」で切り替える。
+
 ## 要素
 
-ヘッダー、フィルター・並び替えの行、タスク一覧の順に上から並べる。
+フィルター・並び替えの行、タスク一覧の順に上から並べる。タスク一覧の全列がカードの幅に収まらないときは、タスク一覧だけを横スクロールする。
 
 | 要素 | 説明 |
 |------|------|
-| 戻るボタン | [ガントチャート](gantt-chart.md) へ戻る |
-| 稼働カレンダーボタン | [担当者別稼働時間カレンダー](assignee-workload-calendar.md) へ遷移 |
-| ダッシュボードボタン | 表示中プロジェクトの[ダッシュボード](dashboard.md) へ遷移 |
 | 担当者フィルター | プロジェクト内の担当者で絞り込み。「すべて」が既定 |
 | 遅れフィルター | 「すべて / 遅れあり / 遅れなし」。[前倒し/遅れ](../requirements/effort-management.md#前倒し遅れ工数ベース)がプラスのタスクを「遅れあり」とする |
 | タグフィルター | プロジェクト内のタグ（名前順）から1つ選んで絞り込み。「すべて」が既定。一致判定は後述 |
@@ -85,5 +84,5 @@ resource: ../../src/WBSync/Components/Pages/EffortManagement.razor
 
 * 要件: [../requirements/effort-management.md](../requirements/effort-management.md)
 * テーブル: [tasks](../tables/tasks.md), [work_logs](../tables/work_logs.md), [assignees](../tables/assignees.md)
-* 呼び出し元: [ガントチャート](gantt-chart.md)
-* 遷移先: [タスク編集モーダル](task-edit-modal.md), [担当者別稼働時間カレンダー](assignee-workload-calendar.md)
+* 表示元: [ガントチャート](gantt-chart.md)
+* 遷移先: [タスク編集モーダル](task-edit-modal.md)

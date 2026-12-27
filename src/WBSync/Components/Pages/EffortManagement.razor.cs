@@ -6,13 +6,15 @@ using WBSync.Models;
 
 namespace WBSync.Components.Pages;
 
-/// <summary>工数管理画面のコードビハインド。</summary>
+/// <summary>工数管理のコードビハインド。ガントチャート画面の中央のカードに表示する。</summary>
 public partial class EffortManagement
 {
     /// <summary>表示するプロジェクトID。</summary>
-    [Parameter] public int ProjectId { get; set; }
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
 
-    private string _projectName = string.Empty;
+    /// <summary>タスク編集モーダルでタスクが保存・削除されたときに呼ばれる。</summary>
+    [Parameter] public EventCallback OnTasksChanged { get; set; }
+
     private List<WbsTask> _allTasks = [];
     private List<TaskNode> _taskRoots = [];
     private List<WbsTask> _allTasksWbsOrdered = [];
@@ -81,15 +83,7 @@ public partial class EffortManagement
     #region Lifecycle
 
     /// <inheritdoc/>
-    protected override async Task OnInitializedAsync()
-    {
-        var projects = await ProjectRepo.GetAllAsync();
-        var project = projects.FirstOrDefault(p => p.Id == ProjectId);
-        if (project is null) { Nav.NavigateTo("/"); return; }
-        _projectName = project.Name;
-
-        await ReloadAllAsync();
-    }
+    protected override async Task OnInitializedAsync() => await ReloadAllAsync();
 
     #endregion
 
@@ -223,20 +217,22 @@ public partial class EffortManagement
     /// <summary>タスク編集モーダルを閉じる。</summary>
     private void HandleTaskModalClose() => _isTaskModalOpen = false;
 
-    /// <summary>タスク保存完了時に全データを再読み込みする。</summary>
+    /// <summary>タスク保存完了時に全データを再読み込みし、<see cref="OnTasksChanged"/> を通知する。</summary>
     /// <param name="_">保存されたタスク（未使用）。</param>
     private async Task HandleTaskSaved(WbsTask _)
     {
         _isTaskModalOpen = false;
         await ReloadAllAsync();
+        await OnTasksChanged.InvokeAsync();
     }
 
-    /// <summary>タスク削除完了時に全データを再読み込みする。</summary>
+    /// <summary>タスク削除完了時に全データを再読み込みし、<see cref="OnTasksChanged"/> を通知する。</summary>
     /// <param name="_">削除されたタスクID（未使用）。</param>
     private async Task HandleTaskDeleted(int _)
     {
         _isTaskModalOpen = false;
         await ReloadAllAsync();
+        await OnTasksChanged.InvokeAsync();
     }
 
     #endregion
@@ -401,19 +397,6 @@ public partial class EffortManagement
             _pageStatus = StatusMessage.Error($"削除に失敗しました: {ex.InnerException?.Message ?? ex.Message}");
         }
     }
-
-    #endregion
-
-    #region ナビゲーション
-
-    /// <summary>ガントチャート画面に戻る。</summary>
-    private void GoBack() => Nav.NavigateTo($"/gantt/{ProjectId}");
-
-    /// <summary>担当者別稼働時間カレンダー画面に遷移する。</summary>
-    private void GoToWorkloadCalendar() => Nav.NavigateTo($"/workload-calendar/{ProjectId}");
-
-    /// <summary>ダッシュボード画面に遷移する。</summary>
-    private void GoToDashboard() => Nav.NavigateTo($"/dashboard/{ProjectId}");
 
     #endregion
 }

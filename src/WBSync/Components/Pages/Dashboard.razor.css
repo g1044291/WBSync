@@ -1,52 +1,9 @@
 .dashboard-page {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
-    font-family: sans-serif;
-    background: #fff;
-}
-
-/* ===== Header ===== */
-
-.dashboard-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    height: 52px;
-    background: #fff;
-    border-bottom: 1px solid #e5e7eb;
-    flex-shrink: 0;
-}
-
-.dashboard-header-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-}
-
-.back-btn {
-    background: none;
-    border: none;
-    color: #3b82f6;
-    font-size: 14px;
-    cursor: pointer;
-    white-space: nowrap;
-    padding: 4px 0;
-}
-
-.back-btn:hover {
-    text-decoration: underline;
-}
-
-.project-name {
-    font-size: 15px;
-    font-weight: 600;
-    color: #111827;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
 }
 
 /* ===== 集計カード ===== */
@@ -61,8 +18,8 @@
     flex-shrink: 0;
 }
 
-/* 幅が狭いと列が収まらないため、1列に並べる */
-@media (max-width: 860px) {
+/* 幅が狭いと列が収まらないため、1列に並べる（カードの幅が約860px以下。左メニューと余白の分を足した幅で判定する） */
+@media (max-width: 1090px) {
     .dashboard-summary {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -200,8 +157,9 @@
 /* ===== Table ===== */
 
 .dashboard-table {
-    flex: 1;
-    overflow-y: auto;
+    flex: 1 0 auto;
+    /* 担当者名の最小幅と固定列の合計。カードがこれより狭いときは .dashboard-page を横スクロールする */
+    min-width: 822px;
 }
 
 /* 担当者行・ヘッダー行・合計行と、展開したタスクツリー行は同じ列クラス（.col-*）を

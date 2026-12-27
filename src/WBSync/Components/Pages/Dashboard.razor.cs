@@ -4,13 +4,12 @@ using WBSync.Models;
 
 namespace WBSync.Components.Pages;
 
-/// <summary>ダッシュボード画面のコードビハインド。</summary>
+/// <summary>ダッシュボードのコードビハインド。ガントチャート画面の中央のカードに表示する。</summary>
 public partial class Dashboard
 {
     /// <summary>表示するプロジェクトID。</summary>
-    [Parameter] public int ProjectId { get; set; }
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
 
-    private string _projectName = string.Empty;
     private List<WbsTask> _allTasks = [];
     private List<WorkLog> _allWorkLogs = [];
     private List<Assignee> _allAssignees = [];
@@ -81,11 +80,6 @@ public partial class Dashboard
     /// <inheritdoc/>
     protected override async Task OnInitializedAsync()
     {
-        var projects = await ProjectRepo.GetAllAsync();
-        var project = projects.FirstOrDefault(p => p.Id == ProjectId);
-        if (project is null) { Nav.NavigateTo("/"); return; }
-        _projectName = project.Name;
-
         _allTasks = await TaskRepo.GetByProjectAsync(ProjectId);
         _allWorkLogs = await WorkLogRepo.GetByProjectAsync(ProjectId);
         _allAssignees = await AssigneeRepo.GetByProjectAsync(ProjectId);
@@ -260,7 +254,4 @@ public partial class Dashboard
         < 0 => $"{PersonDayHelper.FormatWorkDays(delayWorkDays)}人日（前倒し）",
         _ => "0人日"
     };
-
-    /// <summary>ガントチャート画面に戻る。</summary>
-    private void GoBack() => Nav.NavigateTo($"/gantt/{ProjectId}");
 }
