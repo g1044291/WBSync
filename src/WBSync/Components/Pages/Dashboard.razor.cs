@@ -15,7 +15,7 @@ public partial class Dashboard
     private List<Assignee> _allAssignees = [];
     private List<WorkLog> _effectiveWorkLogs = [];
     private List<AssigneeSummary> _summaries = [];
-    private AssigneeSummaryTotal _total = new(null, null, null, null, 0, null, null);
+    private AssigneeSummaryTotal _total = new(null, null, null, null, 0, null, null, null);
     private readonly Dictionary<int, List<AssigneeTaskRow>> _taskRowsByAssigneeId = [];
     private readonly HashSet<int> _expandedAssigneeIds = [];
 

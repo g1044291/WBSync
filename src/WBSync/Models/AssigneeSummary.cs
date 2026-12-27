@@ -9,6 +9,7 @@ namespace WBSync.Models;
 /// <param name="PlannedWorkDays">対象タスクの予定工数合計（人日）。集計期間指定時は <see langword="null"/>。</param>
 /// <param name="ActualPersonDays">対象タスクの実績合計（人日）。集計期間指定時は期間内に記録された実績のみの合計。</param>
 /// <param name="RemainingWorkDays">残工数（予定工数合計 − 実績合計）。集計期間指定時は <see langword="null"/>。</param>
+/// <param name="RemainingEffortWorkDays">現在の担当リーフタスクの残作業工数の合計（人日）。予定工数未設定のタスクは集計対象外。集計期間指定時は <see langword="null"/>。</param>
 /// <param name="DelayWorkDays">
 /// 前倒し/遅れ（プラス＝遅れ、マイナス＝前倒し）。現在の担当リーフタスクのうち予定工数が設定されたタスクごとの前倒し/遅れ（<see cref="AssigneeTaskRow.DelayWorkDays"/>）の合計。
 /// 予定工数未設定のタスクは集計対象外。集計期間指定時は <see langword="null"/>。
@@ -22,4 +23,5 @@ internal sealed record AssigneeSummary(
     double? PlannedWorkDays,
     double ActualPersonDays,
     double? RemainingWorkDays,
+    double? RemainingEffortWorkDays,
     double? DelayWorkDays);

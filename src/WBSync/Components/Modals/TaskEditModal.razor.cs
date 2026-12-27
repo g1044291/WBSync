@@ -59,6 +59,10 @@ public partial class TaskEditModal
     private WbsTask? _predecessor;
     private WbsTaskStatus _status = WbsTaskStatus.NotStarted;
     private int _progress;
+
+    /// <summary>進捗率の入力欄に表示中の値（確定前の入力途中を含む）。残作業工数の表示だけに使う。空欄・範囲外の場合は <see langword="null"/>。</summary>
+    private int? _progressInput;
+
     private string _notes = string.Empty;
     private List<string> _selectedTags = [];
     private string _tagInput = string.Empty;
@@ -127,6 +131,7 @@ public partial class TaskEditModal
             _progress = Task.Progress;
             _notes = Task.Notes ?? string.Empty;
         }
+        _progressInput = _progress;
 
         await LoadTagsAsync();
     }
@@ -409,6 +414,37 @@ public partial class TaskEditModal
             out var wd) ? wd : null;
     }
 
+    /// <summary>進捗率の入力中に、残作業工数の表示へ入力途中の値を反映する。</summary>
+    /// <remarks>入力途中の値でステータスが切り替わらないよう、進捗率の確定は <see cref="HandleProgressChanged"/> で行う。</remarks>
+    /// <param name="e">入力イベント。</param>
+    private void HandleProgressInput(ChangeEventArgs e)
+        => _progressInput = int.TryParse(e.Value?.ToString(), out var progress) && progress is >= 0 and <= 100
+            ? progress
+            : null;
+
+    /// <summary>入力中の予定工数・進捗率・ステータスから残作業工数を算出し、表示用にフォーマットする。</summary>
+    /// <returns>単位付きの残作業工数。算出できない場合は "-"。子タスクを持つ親タスクは子孫リーフタスクの合計。</returns>
+    private string FormatRemainingEffort()
+    {
+        double? remainingEffort;
+        if (_isParent)
+        {
+            var descendantIds = GetDescendantIds(Task!.Id);
+            var parentIds = AllTasks.Where(t => t.ParentId.HasValue).Select(t => t.ParentId!.Value).ToHashSet();
+            remainingEffort = RemainingEffortHelper.Sum(AllTasks
+                .Where(t => descendantIds.Contains(t.Id) && !parentIds.Contains(t.Id))
+                .Select(RemainingEffortHelper.Calc));
+        }
+        else
+        {
+            remainingEffort = _progressInput is { } progress
+                ? RemainingEffortHelper.Calc(ParsePlannedWorkDays(), progress, _status)
+                : null;
+        }
+
+        return remainingEffort.HasValue ? $"{PersonDayHelper.FormatWorkDays(remainingEffort)}人日" : "-";
+    }
+
     /// <summary>進捗率変更時にフォームを更新する。100 に変更した場合はステータスを「完了」に切り替える。</summary>
     /// <remarks>100 未満に変更した場合、ステータスは変更しない。</remarks>
     /// <param name="e">変更イベント。</param>
@@ -429,7 +465,10 @@ public partial class TaskEditModal
     {
         _status = Enum.TryParse<WbsTaskStatus>(e.Value?.ToString(), out var status) ? status : WbsTaskStatus.NotStarted;
         if (_status == WbsTaskStatus.Completed)
+        {
             _progress = 100;
+            _progressInput = 100;
+        }
         _isDirty = true;
     }
 

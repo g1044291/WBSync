@@ -30,6 +30,7 @@ resource: ../../src/WBSync/Components/Modals/TaskEditModal.razor
 | 先行タスク | ドロップダウン | プロジェクト内タスクから選択（自分自身・子孫と、循環を防ぐため自分の後続タスクは除外）。空欄も可。選択すると、先行タスクの終了日の翌稼働日を開始日に、予定工数から求めた日を終了日に入力する（予定工数が未設定なら終了日は空欄にする。先行タスクの終了日が未設定の場合は変更しない）。開始日が先行タスクの終了日以前になる間は、欄の下に先行タスク名と終了日を示す警告を表示する（保存はできる。判定は[スケジュール計算: 依存関係](../requirements/schedule-calculation.md#依存関係fs)を参照） |
 | ステータス | ドロップダウン | 未着手 / 進行中 / 完了 / 保留。「完了」に変更すると進捗率を100に切り替える（後述） |
 | 進捗率 | 数値入力 | 0〜100。100に変更するとステータスを「完了」に切り替える（後述） |
+| 残作業工数 | 表示のみ | 進捗率の入力欄の直下に表示する。進捗率の入力中にリアルタイムで更新する（後述） |
 | タグ | チップ表示＋テキスト入力（候補付き）＋追加ボタン | 任意・複数可。親タスク・リーフタスクのどちらにも付与できる。詳細は後述 |
 | 備考 | テキストエリア | 任意 |
 | 削除ボタン | ボタン（危険色） | 編集モードのみ表示。確認ダイアログ（[common-rules.md](common-rules.md) 参照）後に削除 |
@@ -44,6 +45,17 @@ resource: ../../src/WBSync/Components/Modals/TaskEditModal.razor
 * 切り替わった後に手動で変更した値を優先する。保存時は補正せず、表示中の値をそのまま登録する（例：進捗率100・ステータス「保留」でも保存できる）
 * モーダルを開いただけでは補正しない（例：進捗率100・ステータス「進行中」の既存タスクはそのまま表示する）
 
+## 残作業工数の表示
+
+残りの作業量を見ながら進捗率を決められるように、保存前の入力値から[残作業工数](../requirements/effort-management.md#残作業工数)を計算して表示する。
+
+* 進捗率は、入力欄からフォーカスを外さなくても1文字入力するごとに反映する
+* 予定工数・ステータスは、値を確定したときに反映する（見積工数・担当者の変更で予定工数が自動計算された場合も含む）
+* 予定工数が未設定、または進捗率が空欄・0〜100の範囲外の間は「-」を表示する
+* [進捗率とステータスの連動](#進捗率とステータスの連動)は入力の確定時に行う（入力途中の100でステータスが「完了」に切り替わるのを防ぐため）
+* ステータスが「完了」の間は、進捗率を100未満に変更しても 0人日のままになる
+* 子タスクを持つ親タスクでは、保存済みの子孫リーフタスクの合計を表示する。親自身の予定工数・進捗率・ステータスを変更しても値は変わらない
+
 ## タグ入力
 
 * 付与済みのタグは入力欄の上にチップで表示する。チップの右端のアイコンでそのタグを外す
@@ -55,6 +67,6 @@ resource: ../../src/WBSync/Components/Modals/TaskEditModal.razor
 
 ## 関連
 
-* 要件: [../requirements/task-management.md](../requirements/task-management.md), [../requirements/schedule-calculation.md](../requirements/schedule-calculation.md)
+* 要件: [../requirements/task-management.md](../requirements/task-management.md), [../requirements/effort-management.md](../requirements/effort-management.md), [../requirements/schedule-calculation.md](../requirements/schedule-calculation.md)
 * テーブル: [tasks](../tables/tasks.md), [tags](../tables/tags.md), [task_tags](../tables/task_tags.md)
 * 呼び出し元: [ガントチャート](gantt-chart.md), [工数管理](effort-management.md)

@@ -65,6 +65,13 @@
     flex-shrink: 0;
 }
 
+.remaining-effort {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #374151;
+    font-variant-numeric: tabular-nums;
+}
+
 .form-error {
     margin-top: 10px;
     font-size: 13px;

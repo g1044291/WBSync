@@ -56,6 +56,7 @@
             <div class="col col-planned">予定工数</div>
             <div class="col col-actual">実績</div>
             <div class="col col-remaining">残工数</div>
+            <div class="col col-remaining-effort">残作業工数</div>
             <div class="col col-delay">前倒し/遅れ</div>
         </div>
 
@@ -101,6 +102,7 @@
                 <div class="col col-remaining @(agg?.RemainingWorkDays is < 0 ? "value-negative" : "")">
                     @FormatWorkDays(agg?.RemainingWorkDays)
                 </div>
+                <div class="col col-remaining-effort">@FormatWorkDays(agg?.RemainingEffortWorkDays)</div>
                 <div class="col col-delay @(agg?.DelayWorkDays is > 0 ? "value-negative" : "")">
                     @FormatDelayWorkDays(agg?.DelayWorkDays)
                 </div>
