@@ -1,0 +1,31 @@
+<div class="filter-bar">
+    @if (Conditions.Count == 0)
+    {
+        <span class="filter-bar-note">絞り込みなし（列見出しをクリックして指定）</span>
+    }
+    else
+    {
+        <span class="filter-bar-note">絞り込み中</span>
+        <div class="filter-chips">
+            @foreach (var condition in Conditions)
+            {
+                <span class="filter-chip" @key="condition.Value">
+                    <span class="filter-chip-text" title="@condition.Label">@condition.Label</span>
+                    <button type="button" aria-label="@(condition.Value.ToDisplayName())の絞り込みを解除" @onclick="() => OnClear.InvokeAsync(condition.Value)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </span>
+            }
+        </div>
+        <button type="button" class="filter-clear-all" @onclick="OnClearAll">すべて解除</button>
+    }
+</div>
+
+@code {
+    /// <summary>絞り込み中の条件の種類と内容（表示順）。</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<FilterOption<GanttFilterKind>> Conditions { get; set; } = [];
+
+    /// <summary>条件の解除ボタンが押されたときに呼ばれる。</summary>
+    [Parameter] public EventCallback<GanttFilterKind> OnClear { get; set; }
+
+    /// <summary>「すべて解除」が押されたときに呼ばれる。</summary>
+    [Parameter] public EventCallback OnClearAll { get; set; }
+}

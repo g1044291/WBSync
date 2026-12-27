@@ -40,14 +40,6 @@
             </div>
         }
     </Banner>
-    <Filter>
-        <label class="filter-label">
-            タグ
-            <Dropdown TValue="Tag" Items="_projectTags" DisplayText="t => t.Name"
-                      Value="_filterTag" ValueChanged="SetFilterTag"
-                      AllowEmpty="true" EmptyLabel="すべて" />
-        </label>
-    </Filter>
     <ChildContent>
         @switch (_currentView)
         {
@@ -61,6 +53,9 @@
                 <AssigneeWorkloadCalendar @key="_assigneeVersion" ProjectId="ProjectId" ProjectStartDate="_projectStartDate" />
                 break;
             default:
+                <GanttFilterBar Conditions="BuildFilterConditions()"
+                                OnClear="kind => _filter = _filter.Clear(kind)"
+                                OnClearAll="() => _filter = new GanttColumnFilter()" />
                 <GanttView Rows="BuildRows()"
                            Columns="_chartColumns"
                            Scale="_scale"
@@ -84,7 +79,18 @@
                            OnSortOrderChanged="OnSortOrderChanged"
                            OnBarDragging="HandleBarDragging"
                            OnBarDropped="HandleBarDropped"
-                           OnBarDragCanceled="HandleBarDragCanceled" />
+                           OnBarDragCanceled="HandleBarDragCanceled"
+                           FilteredColumns="GetFilteredColumns()"
+                           @bind-OpenFilterColumn="_openFilterColumn">
+                    <FilterMenu Context="column">
+                        <GanttColumnFilterMenu Column="column"
+                                               @bind-Filter="_filter"
+                                               TaskRoots="_taskRoots"
+                                               TagOptions="_tagOptions"
+                                               AssigneeOptions="_assigneeOptions"
+                                               OnClose="() => _openFilterColumn = null" />
+                    </FilterMenu>
+                </GanttView>
                 break;
         }
     </ChildContent>

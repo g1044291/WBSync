@@ -107,6 +107,20 @@ public partial class GanttView : IAsyncDisposable
     /// </summary>
     [Parameter] public IReadOnlyList<Milestone>? Milestones { get; set; }
 
+    /// <summary>
+    /// 列見出しから開くフィルターの中身（引数は開いた列）。<see langword="null"/> の場合は列見出しをボタンにしない。
+    /// </summary>
+    [Parameter] public RenderFragment<GanttFilterKind>? FilterMenu { get; set; }
+
+    /// <summary>絞り込み中の列。見出しの見た目を変える。</summary>
+    [Parameter] public IReadOnlySet<GanttFilterKind> FilteredColumns { get; set; } = new HashSet<GanttFilterKind>();
+
+    /// <summary>フィルターを開いている列。開いていない場合は <see langword="null"/>。</summary>
+    [Parameter] public GanttFilterKind? OpenFilterColumn { get; set; }
+
+    /// <summary>フィルターを開いている列が変わったときに呼ばれる。</summary>
+    [Parameter] public EventCallback<GanttFilterKind?> OpenFilterColumnChanged { get; set; }
+
     /// <summary>時間軸ヘッダー上段のセル一覧。<see cref="Columns"/> と <see cref="Scale"/> から構築する。</summary>
     private List<ChartHeaderGroup> HeaderGroups { get; set; } = [];
 
@@ -212,6 +226,21 @@ public partial class GanttView : IAsyncDisposable
                           + GanttChartLayoutHelper.GetColumnWidth(Scale) / 2;
         await _module.InvokeVoidAsync("centerTimeline", _scrollElement, todayOffset);
     }
+
+    #endregion
+
+    #region 列のフィルター
+
+    /// <summary>列見出しが押されたときに、その列のフィルターを開く。開いている列の場合は閉じる。</summary>
+    /// <param name="column">対象の列。</param>
+    /// <returns>非同期処理のタスク。</returns>
+    private Task ToggleFilterMenuAsync(GanttFilterKind column)
+        => OpenFilterColumnChanged.InvokeAsync(OpenFilterColumn == column ? null : column);
+
+    /// <summary>フィルターの外側が押されたとき・Esc キーが押されたときに JS から呼ばれ、フィルターを閉じる。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    [JSInvokable]
+    public Task NotifyFilterMenuClosed() => OpenFilterColumnChanged.InvokeAsync(null);
 
     #endregion
 
