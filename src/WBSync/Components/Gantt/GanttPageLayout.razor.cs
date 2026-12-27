@@ -23,6 +23,15 @@ public partial class GanttPageLayout
     /// <summary>要対応があるか。<see cref="Summary"/> を警告の色で表示する。</summary>
     [Parameter] public bool HasAlerts { get; set; }
 
+    /// <summary>中央のカードの見出し。</summary>
+    [Parameter] public string CardTitle { get; set; } = "スケジュール";
+
+    /// <summary>
+    /// ガントチャート専用の要素（凡例・<see cref="Filter"/>・スケールの切り替え・<see cref="SidePanel"/>）を表示するか。
+    /// カードにガントチャート以外を表示するときは <see langword="false"/> にする。
+    /// </summary>
+    [Parameter] public bool ShowsGanttTools { get; set; } = true;
+
     /// <summary>凡例に表示する担当者の表示色（表示順）。「担当者なし」は表示しない。</summary>
     [Parameter] public IReadOnlyList<AssigneeColor> AssigneeColors { get; set; } = [];
 
@@ -44,7 +53,7 @@ public partial class GanttPageLayout
     /// <summary>凡例とスケールの切り替えの間に置く絞り込み。</summary>
     [Parameter] public RenderFragment? Filter { get; set; }
 
-    /// <summary>ガント本体のカードの中身。</summary>
+    /// <summary>中央のカードの中身。</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>ガント本体の右側に置くパネル。</summary>

@@ -13,27 +13,33 @@
         @Banner
 
         <div class="gantt-body">
-            <section class="gantt-card" aria-label="スケジュール">
+            <section class="gantt-card" aria-label="@CardTitle">
                 <div class="gantt-toolbar">
-                    <h2 class="gantt-card-title">スケジュール</h2>
-                    <div class="gantt-legend">
-                        @foreach (var color in AssigneeColors.Where(c => c.AssigneeId is not null))
-                        {
-                            <span class="legend-item"><span class="legend-mark" style="--bar-color:@color.Color"></span>@color.Name</span>
-                        }
-                    </div>
-                    @Filter
-                    <div class="scale-switcher">
-                        @foreach (var (scale, label) in _scales)
-                        {
-                            <button class="scale-btn @(Scale == scale ? "scale-btn-active" : "")"
-                                    @onclick="() => ScaleChanged.InvokeAsync(scale)">@label</button>
-                        }
-                    </div>
+                    <h2 class="gantt-card-title">@CardTitle</h2>
+                    @if (ShowsGanttTools)
+                    {
+                        <div class="gantt-legend">
+                            @foreach (var color in AssigneeColors.Where(c => c.AssigneeId is not null))
+                            {
+                                <span class="legend-item"><span class="legend-mark" style="--bar-color:@color.Color"></span>@color.Name</span>
+                            }
+                        </div>
+                        @Filter
+                        <div class="scale-switcher">
+                            @foreach (var (scale, label) in _scales)
+                            {
+                                <button class="scale-btn @(Scale == scale ? "scale-btn-active" : "")"
+                                        @onclick="() => ScaleChanged.InvokeAsync(scale)">@label</button>
+                            }
+                        </div>
+                    }
                 </div>
                 @ChildContent
             </section>
-            @SidePanel
+            @if (ShowsGanttTools)
+            {
+                @SidePanel
+            }
         </div>
     </main>
 </div>

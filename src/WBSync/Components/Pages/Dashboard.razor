@@ -1,21 +1,11 @@
-@page "/dashboard/{ProjectId:int}"
-@inject IProjectRepository ProjectRepo
 @inject ITaskRepository TaskRepo
 @inject IAssigneeRepository AssigneeRepo
 @inject IWorkLogRepository WorkLogRepo
 @inject IGlobalHolidayRepository GlobalHolidayRepo
 @inject IAssigneeHolidayRepository AssigneeHolidayRepo
 @inject ITagRepository TagRepo
-@inject NavigationManager Nav
 
 <div class="dashboard-page">
-    <header class="dashboard-header">
-        <div class="dashboard-header-left">
-            <button class="back-btn" @onclick="GoBack">← 戻る</button>
-            <span class="project-name">@_projectName - ダッシュボード</span>
-        </div>
-    </header>
-
     <section class="dashboard-chart">
         <div class="chart-title">予実推移<span class="chart-title-note">（@PeriodRangeText）</span></div>
         @if (_chartPoints.Count == 0)

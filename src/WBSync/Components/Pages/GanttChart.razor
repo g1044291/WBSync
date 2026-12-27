@@ -12,18 +12,24 @@
 <GanttPageLayout Title="@_projectName"
                  Summary="@_summaryText"
                  HasAlerts="_alerts.Count > 0"
+                 CardTitle="@(_currentView == ProjectView.Gantt ? "スケジュール" : _currentView.ToDisplayName())"
+                 ShowsGanttTools="_currentView == ProjectView.Gantt"
                  AssigneeColors="_assigneeColors"
                  Scale="_scale"
                  ScaleChanged="SetScale">
     <Sidebar>
         <ProjectSidebar ProjectId="ProjectId"
+                        @bind-CurrentView="_currentView"
                         ProjectStatus="_projectStatus"
                         Phases="_phases"
                         OnMilestones="() => _isMilestoneModalOpen = true"
                         OnChangeStatus="() => _showStatusConfirm = true" />
     </Sidebar>
     <HeaderActions>
-        <button class="add-task-btn" @onclick="AddTask">＋ タスクを追加</button>
+        @if (_currentView == ProjectView.Gantt)
+        {
+            <button class="add-task-btn" @onclick="AddTask">＋ タスクを追加</button>
+        }
     </HeaderActions>
     <Banner>
         @if (_pageStatus is { } pageStatus)
@@ -43,30 +49,44 @@
         </label>
     </Filter>
     <ChildContent>
-        <GanttView Rows="BuildRows()"
-                   Columns="_chartColumns"
-                   Scale="_scale"
-                   ChartStart="_chartStart"
-                   Today="_today"
-                   AssigneeNames="_assigneeNames"
-                   AssigneeColors="_barColors"
-                   TaskTags="_taskTags"
-                   ShowWarnings="true"
-                   OverlapDays="_overlapDays"
-                   PredecessorConflicts="_predecessorConflicts"
-                   DailyLoads="_dailyLoads"
-                   AssigneeCount="_allAssignees.Count"
-                   AssigneeHolidays="_assigneeHolidays"
-                   Milestones="_milestones"
-                   Editable="true"
-                   DragTip="_dragTip"
-                   OnRowDoubleClick="OnTaskRowDoubleClick"
-                   OnRowContextMenu="ShowContextMenu"
-                   OnToggleExpand="ToggleExpand"
-                   OnSortOrderChanged="OnSortOrderChanged"
-                   OnBarDragging="HandleBarDragging"
-                   OnBarDropped="HandleBarDropped"
-                   OnBarDragCanceled="HandleBarDragCanceled" />
+        @switch (_currentView)
+        {
+            case ProjectView.Dashboard:
+                <Dashboard ProjectId="ProjectId" />
+                break;
+            case ProjectView.Effort:
+                <EffortManagement ProjectId="ProjectId" OnTasksChanged="ReloadTasksAsync" />
+                break;
+            case ProjectView.WorkloadCalendar:
+                <AssigneeWorkloadCalendar ProjectId="ProjectId" ProjectStartDate="_projectStartDate" />
+                break;
+            default:
+                <GanttView Rows="BuildRows()"
+                           Columns="_chartColumns"
+                           Scale="_scale"
+                           ChartStart="_chartStart"
+                           Today="_today"
+                           AssigneeNames="_assigneeNames"
+                           AssigneeColors="_barColors"
+                           TaskTags="_taskTags"
+                           ShowWarnings="true"
+                           OverlapDays="_overlapDays"
+                           PredecessorConflicts="_predecessorConflicts"
+                           DailyLoads="_dailyLoads"
+                           AssigneeCount="_allAssignees.Count"
+                           AssigneeHolidays="_assigneeHolidays"
+                           Milestones="_milestones"
+                           Editable="true"
+                           DragTip="_dragTip"
+                           OnRowDoubleClick="OnTaskRowDoubleClick"
+                           OnRowContextMenu="ShowContextMenu"
+                           OnToggleExpand="ToggleExpand"
+                           OnSortOrderChanged="OnSortOrderChanged"
+                           OnBarDragging="HandleBarDragging"
+                           OnBarDropped="HandleBarDropped"
+                           OnBarDragCanceled="HandleBarDragCanceled" />
+                break;
+        }
     </ChildContent>
     <SidePanel>
         <GanttSidePanel Alerts="_alerts" Loads="_assigneeLoads" PeriodLabel="@_loadPeriodLabel" />

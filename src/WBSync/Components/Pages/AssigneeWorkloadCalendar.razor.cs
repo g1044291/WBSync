@@ -6,13 +6,15 @@ using WBSync.Models;
 
 namespace WBSync.Components.Pages;
 
-/// <summary>担当者別稼働時間カレンダー画面のコードビハインド。</summary>
+/// <summary>担当者別稼働時間カレンダーのコードビハインド。ガントチャート画面の中央のカードに表示する。</summary>
 public partial class AssigneeWorkloadCalendar
 {
     /// <summary>表示するプロジェクトID。</summary>
-    [Parameter] public int ProjectId { get; set; }
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
 
-    private string _projectName = string.Empty;
+    /// <summary>プロジェクト開始日。表示する日付範囲の算出に使う。</summary>
+    [Parameter, EditorRequired] public DateOnly ProjectStartDate { get; set; }
+
     private List<Assignee> _allAssignees = [];
     private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
     private List<ChartColumn> _days = [];
@@ -30,11 +32,6 @@ public partial class AssigneeWorkloadCalendar
     /// <inheritdoc/>
     protected override async Task OnInitializedAsync()
     {
-        var projects = await ProjectRepo.GetAllAsync();
-        var project = projects.FirstOrDefault(p => p.Id == ProjectId);
-        if (project is null) { Nav.NavigateTo("/"); return; }
-        _projectName = project.Name;
-
         var tasks = await TaskRepo.GetByProjectAsync(ProjectId);
         _allAssignees = await AssigneeRepo.GetByProjectAsync(ProjectId);
         var workLogs = await WorkLogRepo.GetByProjectAsync(ProjectId);
@@ -43,7 +40,7 @@ public partial class AssigneeWorkloadCalendar
             .Select(h => h.Date)
             .ToHashSet();
 
-        var (start, end) = BuildDayRange(project.StartDate, tasks, workLogs);
+        var (start, end) = BuildDayRange(ProjectStartDate, tasks, workLogs);
         _days = GanttChartLayoutHelper.BuildColumns(ChartScale.Day, start, end, globalHolidays);
         _minutesByAssigneeDate = BuildMinutesByAssigneeDate(workLogs);
     }
@@ -158,13 +155,6 @@ public partial class AssigneeWorkloadCalendar
         if (col.IsWeekend || col.IsHoliday) return "col-weekend";
         return string.Empty;
     }
-
-    #endregion
-
-    #region ナビゲーション
-
-    /// <summary>工数管理画面に戻る。</summary>
-    private void GoBack() => Nav.NavigateTo($"/effort/{ProjectId}");
 
     #endregion
 }

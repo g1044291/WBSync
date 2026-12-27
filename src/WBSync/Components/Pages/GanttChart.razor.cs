@@ -6,12 +6,14 @@ using WBSync.Services;
 
 namespace WBSync.Components.Pages;
 
-/// <summary>ガントチャート画面のコードビハインド。</summary>
+/// <summary>ガントチャート画面のコードビハインド。中央のカードは、ダッシュボード・工数管理・稼働カレンダーにも切り替えられる。</summary>
 public partial class GanttChart
 {
     /// <summary>表示するプロジェクトID。</summary>
     [Parameter] public int ProjectId { get; set; }
 
+    /// <summary>中央のカードに表示中の内容。</summary>
+    private ProjectView _currentView = ProjectView.Gantt;
     private string _projectName = string.Empty;
     private DateOnly _projectStartDate;
     /// <summary>プロジェクトのステータス。メニュー項目の切り替えに使う。</summary>
@@ -572,7 +574,11 @@ public partial class GanttChart
         await ReloadTasksAsync();
     }
 
-    /// <summary>タスク一覧・チャート列を再読み込みする。</summary>
+    /// <summary>
+    /// タスク一覧・チャート列を再読み込みする。
+    /// 工数管理でタスクが変更されたときにも呼び、ガントチャート・左メニューの進捗・見出しの要約に反映する。
+    /// </summary>
+    /// <returns>非同期処理のタスク。</returns>
     private async Task ReloadTasksAsync()
     {
         SetTasks(await TaskRepo.GetByProjectAsync(ProjectId));
