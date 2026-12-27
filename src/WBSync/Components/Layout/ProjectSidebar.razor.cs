@@ -4,15 +4,12 @@ using WBSync.Models;
 
 namespace WBSync.Components.Layout;
 
-/// <summary>中央のカードの表示の切り替え・プロジェクト内の各画面への移動・フェーズの進捗を表示する左メニュー。ガントチャート画面で使う。</summary>
+/// <summary>中央のカードの表示の切り替え・プロジェクトの設定・フェーズの進捗を表示する左メニュー。ガントチャート画面で使う。</summary>
 public partial class ProjectSidebar
 {
     /// <summary>中央のカードの表示を切り替える項目（表示順）。</summary>
     private static readonly ProjectView[] _views =
         [ProjectView.Gantt, ProjectView.Dashboard, ProjectView.Effort, ProjectView.WorkloadCalendar];
-
-    /// <summary>表示中のプロジェクトID。</summary>
-    [Parameter, EditorRequired] public int ProjectId { get; set; }
 
     /// <summary>中央のカードに表示中の内容。該当する項目を強調表示する。</summary>
     [Parameter] public ProjectView CurrentView { get; set; }
@@ -25,6 +22,9 @@ public partial class ProjectSidebar
 
     /// <summary>フェーズごとの進捗（WBS順）。空の場合は進捗の欄を表示しない。</summary>
     [Parameter] public IReadOnlyList<ProgressItem> Phases { get; set; } = [];
+
+    /// <summary>「担当者設定」が押されたときに呼ばれる。</summary>
+    [Parameter] public EventCallback OnAssigneeSettings { get; set; }
 
     /// <summary>「マイルストーン」が押されたときに呼ばれる。</summary>
     [Parameter] public EventCallback OnMilestones { get; set; }

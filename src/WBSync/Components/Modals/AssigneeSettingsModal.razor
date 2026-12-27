@@ -1,0 +1,96 @@
+@inject IAssigneeRepository AssigneeRepo
+@inject IGlobalAssigneeRepository GlobalAssigneeRepo
+
+<Modal IsOpen="IsOpen && _detailId is null" Title="担当者設定" OnClose="HandleClose">
+    <ChildContent>
+        <div class="section-header">
+            <span class="section-title">プロジェクトの担当者</span>
+            @if (!_isAdding)
+            {
+                <Button Variant="primary" OnClick="StartAdding"><i class="bi bi-plus-lg" aria-hidden="true"></i>追加</Button>
+            }
+        </div>
+
+        @if (_isAdding)
+        {
+            <div class="add-form">
+                <div class="add-mode-tabs">
+                    <button class="add-mode-tab @(_addFromGlobal ? "active" : "")" @onclick="() => SetAddMode(true)">
+                        グローバルから選択
+                    </button>
+                    <button class="add-mode-tab @(!_addFromGlobal ? "active" : "")" @onclick="() => SetAddMode(false)">
+                        プロジェクト専用で追加
+                    </button>
+                </div>
+
+                @if (!_addFromGlobal)
+                {
+                    <div class="add-form-fields">
+                        <input class="name-input" type="text" placeholder="担当者名を入力" @bind="_newName" />
+                        <input class="coefficient-input" type="number" step="0.01" min="0.01" placeholder="係数（例: 1.0）" @bind="_newCoefficient" />
+                    </div>
+                }
+                else if (_globalAssignees.Count == 0)
+                {
+                    <p class="empty-message">グローバル担当者が登録されていません。プロジェクト一覧画面のマスタから追加してください。</p>
+                }
+                else
+                {
+                    <div class="global-select-list">
+                        @foreach (var g in _globalAssignees)
+                        {
+                            var alreadyAdded = IsAlreadyAdded(g.Id);
+                            <label class="global-select-row @(alreadyAdded ? "disabled" : "")">
+                                <input type="radio" name="global_assignee" value="@g.Id"
+                                       disabled="@alreadyAdded"
+                                       checked="@(_selectedGlobalId == g.Id)"
+                                       @onchange="() => _selectedGlobalId = g.Id" />
+                                <span>@g.Name</span>
+                                @if (alreadyAdded)
+                                {
+                                    <span class="badge-added">追加済み</span>
+                                }
+                            </label>
+                        }
+                    </div>
+                }
+
+                <div class="add-form-actions">
+                    <Button Variant="secondary" OnClick="CancelAdding">取消</Button>
+                    <Button Variant="primary" OnClick="AddAssignee" Disabled="_disableAdd">保存</Button>
+                </div>
+            </div>
+            @if (_addStatus is { } addStatus)
+            {
+                <p class="error-message">@addStatus.Message</p>
+            }
+        }
+
+        <div class="assignee-settings-list">
+            @foreach (var a in _assignees)
+            {
+                <div class="assignee-settings-row">
+                    <span class="assignee-name">@a.Name</span>
+                    @if (a.GlobalAssigneeId.HasValue)
+                    {
+                        <span class="badge-global">グローバル</span>
+                    }
+                    <span class="assignee-coefficient">×@a.ProductivityCoefficient.ToString("0.##")</span>
+                    <Button Variant="secondary" OnClick="() => OpenDetail(a.Id)">詳細</Button>
+                </div>
+            }
+            @if (_assignees.Count == 0)
+            {
+                <p class="empty-message">担当者が登録されていません</p>
+            }
+        </div>
+    </ChildContent>
+</Modal>
+
+@if (IsOpen && _detailId is { } detailId)
+{
+    <AssigneeDetailModal ProjectId="ProjectId"
+                         AssigneeId="detailId"
+                         OnChanged="() => _hasChanges = true"
+                         OnClose="CloseDetail" />
+}
