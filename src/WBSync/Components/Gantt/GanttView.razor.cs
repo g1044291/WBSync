@@ -147,6 +147,9 @@ public partial class GanttView : IAsyncDisposable
     /// <summary>「日ごとの負荷」の1人日分の高さ（px）。最も高い日と上限線が収まるように決める。</summary>
     private int LoadUnitHeight { get; set; } = LoadUnitMaxHeight;
 
+    /// <summary>タスク一覧をタスク名だけの表示にしているか。</summary>
+    private bool _isNameOnly;
+
     private ElementReference _rootElement;
     private ElementReference _scrollElement;
     private ElementReference _rowsElement;
@@ -225,6 +228,22 @@ public partial class GanttView : IAsyncDisposable
         var todayOffset = GanttChartLayoutHelper.GetPixelOffset(Scale, ChartStart, Today)
                           + GanttChartLayoutHelper.GetColumnWidth(Scale) / 2;
         await _module.InvokeVoidAsync("centerTimeline", _scrollElement, todayOffset);
+    }
+
+    #endregion
+
+    #region タスク名だけの表示
+
+    /// <summary>
+    /// タスク一覧を、タスク名だけの表示と通常の表示とで切り替える。列の表示と幅の変更は JS 側で行う。
+    /// JS モジュールの読み込み前の場合は何もしない。
+    /// </summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task ToggleNameOnlyAsync()
+    {
+        if (_module is null) return;
+        _isNameOnly = !_isNameOnly;
+        await _module.InvokeVoidAsync("setNameOnly", _rootElement, _isNameOnly);
     }
 
     #endregion

@@ -14,7 +14,15 @@
         <div class="gantt-grid" style="@GetGridStyle()">
             <div class="gantt-header-row">
                 <div class="gantt-task-cells gantt-corner">
-                    <div class="col col-name">@ColumnHeader(GanttFilterKind.TaskName)</div>
+                    <div class="col col-name">
+                        @ColumnHeader(GanttFilterKind.TaskName)
+                        <button type="button" class="gantt-columns-toggle" aria-expanded="@(_isNameOnly ? "false" : "true")"
+                                aria-label="タスク名以外の列の表示を切り替え"
+                                title="@(_isNameOnly ? "タスク名以外の列を表示" : "タスク名だけを表示")"
+                                @onclick="ToggleNameOnlyAsync">
+                            <i class="bi @(_isNameOnly ? "bi-chevron-double-right" : "bi-chevron-double-left")" aria-hidden="true"></i>
+                        </button>
+                    </div>
                     <div class="col col-progress">@ColumnHeader(GanttFilterKind.Progress)</div>
                     <div class="col col-assignee">@ColumnHeader(GanttFilterKind.Assignee)</div>
                     <div class="col col-start">@ColumnHeader(GanttFilterKind.StartDate)</div>
