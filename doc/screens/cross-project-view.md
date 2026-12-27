@@ -19,6 +19,7 @@ resource: ../../src/WBSync/Components/Pages/CrossProjectView.razor
 | 項目 | 動作 |
 |------|------|
 | 横断ビュー | 現在の画面（選択中の表示） |
+| 横断稼働カレンダー | [横断稼働時間カレンダー](cross-project-workload-calendar.md)へ遷移する |
 | 休日設定 | [休日設定モーダル](holiday-settings-modal.md)を開く。閉じると、変更後の休日で列の色分けと負荷を更新する |
 | 担当者設定 | [担当者設定モーダル](global-assignee-settings-modal.md)（[プロジェクト一覧](project-list.md)と同じもの）を開く。「詳細」で[グローバル担当者詳細モーダル](global-assignee-detail.md)を表示する。担当者設定モーダルを閉じると、変更後の個人休日で表示を更新する |
 | プロジェクトの進捗 | 選択中のプロジェクトごとに、進捗率とバーを表示する。算出方法は[ダッシュボード](dashboard.md)の集計カードと同じ（予定工数で重み付け）。タスクのないプロジェクトは 0% |

@@ -1,4 +1,3 @@
-using Microsoft.Maui.Storage;
 using WBSync.Components.Gantt;
 using WBSync.Helpers;
 using WBSync.Enums;
@@ -9,18 +8,9 @@ namespace WBSync.Components.Pages;
 /// <summary>複数プロジェクトを横断して表示するWBS画面のコードビハインド。読み取り専用。</summary>
 public partial class CrossProjectView
 {
-    private const string SelectedProjectIdsPreferenceKey = "CrossProjectView.SelectedProjectIds";
-
     private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+    private readonly ProjectSelection _selection = new("CrossProjectView.SelectedProjectIds");
 
-    private List<Project> _allProjects = [];
-    private HashSet<int> _selectedProjectIds = [];
-
-    /// <summary>保存済みの選択IDのうち、完了プロジェクトのため選択肢から除外しているもの。保存時に書き戻し、再開時に選択状態を復元できるようにする。</summary>
-    private HashSet<int> _hiddenSelectedProjectIds = [];
-
-    /// <summary>完了プロジェクトが1件以上存在するか（空データ時のメッセージ切り替えに使用）。</summary>
-    private bool _hasCompletedProjects;
     private List<ProjectGroup> _groups = [];
     private Dictionary<int, string> _assigneeNames = [];
     /// <summary>担当者IDからバーの色への対応表。同じ名前の担当者はプロジェクトが違っても同じ色にする。</summary>
@@ -78,19 +68,7 @@ public partial class CrossProjectView
     /// <inheritdoc/>
     protected override async Task OnInitializedAsync()
     {
-        // 完了プロジェクトは選択対象から除外する（保存済みの選択IDは消さず、表示対象の絞り込みのみ行う）
-        var projects = await ProjectRepo.GetAllAsync();
-        _allProjects = projects.Where(p => p.Status != ProjectStatus.Completed).ToList();
-        _hasCompletedProjects = projects.Count > _allProjects.Count;
-
-        var savedIds = LoadSelectedProjectIds();
-        _hiddenSelectedProjectIds = projects
-            .Where(p => p.Status == ProjectStatus.Completed && savedIds.Contains(p.Id))
-            .Select(p => p.Id)
-            .ToHashSet();
-        _selectedProjectIds = savedIds;
-        _selectedProjectIds.IntersectWith(_allProjects.Select(p => p.Id));
-
+        _selection.Restore(await ProjectRepo.GetAllAsync());
         await LoadGlobalHolidaysAsync();
         await ReloadAsync();
     }
@@ -125,7 +103,7 @@ public partial class CrossProjectView
     /// <returns>非同期処理のタスク。</returns>
     private async Task ReloadAsync()
     {
-        if (_selectedProjectIds.Count == 0)
+        if (_selection.SelectedIds.Count == 0)
         {
             _groups = [];
             _assigneeNames = [];
@@ -142,8 +120,8 @@ public partial class CrossProjectView
             return;
         }
 
-        var tasks = await TaskRepo.GetByProjectsAsync(_selectedProjectIds);
-        var assignees = await AssigneeRepo.GetByProjectsAsync(_selectedProjectIds);
+        var tasks = await TaskRepo.GetByProjectsAsync(_selection.SelectedIds);
+        var assignees = await AssigneeRepo.GetByProjectsAsync(_selection.SelectedIds);
         _assigneeNames = assignees.ToDictionary(a => a.Id, a => a.Name);
         _assigneeFilterOptions = assignees.Select(a => a.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
         var personIdByName = assignees.GroupBy(a => a.Name).ToDictionary(g => g.Key, g => g.Min(a => a.Id));
@@ -167,8 +145,8 @@ public partial class CrossProjectView
             .Select(n => n.Task.Id)
             .ToHashSet();
         var tasksByProject = tasks.GroupBy(t => t.ProjectId).ToDictionary(g => g.Key, g => g.ToList());
-        _groups = _allProjects
-            .Where(p => _selectedProjectIds.Contains(p.Id))
+        _groups = _selection.Projects
+            .Where(p => _selection.SelectedIds.Contains(p.Id))
             .Select(p =>
             {
                 var projectTasks = tasksByProject.GetValueOrDefault(p.Id, []);
@@ -327,14 +305,10 @@ public partial class CrossProjectView
 
     #region 操作
 
-    /// <summary>プロジェクトの選択状態を切り替え、選択内容を保存してから再読み込みする。再描画後に今日の位置へ中央スクロールし直す。</summary>
-    /// <param name="projectId">対象プロジェクトID。</param>
-    private async Task ToggleProject(int projectId)
+    /// <summary>プロジェクトの選択が変わったときに再読み込みする。再描画後に今日の位置へ中央スクロールし直す。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private async Task HandleSelectionChanged()
     {
-        if (!_selectedProjectIds.Remove(projectId))
-            _selectedProjectIds.Add(projectId);
-
-        SaveSelectedProjectIds();
         await ReloadAsync();
         _needsRecenter = true;
     }
@@ -344,7 +318,7 @@ public partial class CrossProjectView
     private void SetScale(ChartScale scale)
     {
         _scale = scale;
-        if (_selectedProjectIds.Count > 0)
+        if (_selection.SelectedIds.Count > 0)
             BuildColumns();
     }
 
@@ -366,7 +340,7 @@ public partial class CrossProjectView
     {
         _isHolidayModalOpen = false;
         await LoadGlobalHolidaysAsync();
-        if (_selectedProjectIds.Count > 0)
+        if (_selection.SelectedIds.Count > 0)
             BuildColumns();
     }
 
@@ -377,27 +351,6 @@ public partial class CrossProjectView
         _isAssigneeModalOpen = false;
         await ReloadAsync();
     }
-
-    #endregion
-
-    #region 選択状態の永続化
-
-    /// <summary>前回保存された選択プロジェクトID一覧を読み込む。</summary>
-    /// <returns>選択プロジェクトIDの集合。保存がない場合は空集合。</returns>
-    private static HashSet<int> LoadSelectedProjectIds()
-    {
-        var saved = Preferences.Default.Get(SelectedProjectIdsPreferenceKey, string.Empty);
-        return saved
-            .Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => int.TryParse(s, out var id) ? id : (int?)null)
-            .Where(id => id.HasValue)
-            .Select(id => id!.Value)
-            .ToHashSet();
-    }
-
-    /// <summary>選択プロジェクトID一覧を保存する。選択肢から除外中の完了プロジェクトの選択IDも併せて保存する。</summary>
-    private void SaveSelectedProjectIds()
-        => Preferences.Default.Set(SelectedProjectIdsPreferenceKey, string.Join(",", _selectedProjectIds.Union(_hiddenSelectedProjectIds)));
 
     #endregion
 

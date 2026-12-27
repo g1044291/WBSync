@@ -2,7 +2,12 @@
 
 <Sidebar ProgressTitle="プロジェクトの進捗" Progresses="Projects">
     <Items>
-        <button class="sidebar-item is-current" aria-current="page">横断ビュー</button>
+        @foreach (var target in _pages)
+        {
+            <button class="sidebar-item @(target == CurrentPage ? "is-current" : "")"
+                    aria-current="@(target == CurrentPage ? "page" : null)"
+                    @onclick="() => GoTo(target)">@target.ToDisplayName()</button>
+        }
         <button class="sidebar-item" @onclick="OnHolidaySettings">休日設定</button>
         <button class="sidebar-item" @onclick="OnAssigneeSettings">担当者設定</button>
     </Items>

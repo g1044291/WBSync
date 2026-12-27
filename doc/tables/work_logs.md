@@ -33,5 +33,5 @@ resource: ../../src/WBSync/Models/WorkLog.cs
 
 * 親テーブル: [tasks](tasks.md), [assignees](assignees.md)
 * 要件: [../requirements/effort-management.md](../requirements/effort-management.md)
-* 画面: [工数管理](../screens/effort-management.md), [ダッシュボード](../screens/dashboard.md), [担当者別稼働時間カレンダー](../screens/assignee-workload-calendar.md)
+* 画面: [工数管理](../screens/effort-management.md), [ダッシュボード](../screens/dashboard.md), [担当者別稼働時間カレンダー](../screens/assignee-workload-calendar.md), [横断稼働時間カレンダー](../screens/cross-project-workload-calendar.md)
 * テーブル一覧・ER図: [index.md](index.md)

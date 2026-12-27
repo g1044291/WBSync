@@ -1,14 +1,14 @@
 ---
 type: Screen
 title: 担当者設定モーダル
-description: アプリ全体で共有するグローバル担当者マスタの一覧・追加・編集・削除を行うモーダル。プロジェクト一覧・横断ビューから開く。
+description: アプリ全体で共有するグローバル担当者マスタの一覧・追加・編集・削除を行うモーダル。プロジェクト一覧・横断ビュー・横断稼働時間カレンダーから開く。
 tags: [ui, assignee]
 resource: ../../src/WBSync/Components/Modals/GlobalAssigneeSettingsModal.razor
 ---
 
 # 担当者設定モーダル
 
-[プロジェクト一覧](project-list.md) のフッター、または[横断ビュー](cross-project-view.md) の左メニューの「担当者設定」から開く。プロジェクト内の担当者を管理する[プロジェクトの担当者設定モーダル](assignee-list.md)とは別のモーダル。
+[プロジェクト一覧](project-list.md) のフッター、または[横断ビュー](cross-project-view.md)・[横断稼働時間カレンダー](cross-project-workload-calendar.md) の左メニューの「担当者設定」から開く。プロジェクト内の担当者を管理する[プロジェクトの担当者設定モーダル](assignee-list.md)とは別のモーダル。
 
 ## 要素
 

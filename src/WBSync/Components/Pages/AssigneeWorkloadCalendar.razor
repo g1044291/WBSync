@@ -2,37 +2,8 @@
 @inject IAssigneeRepository AssigneeRepo
 @inject IWorkLogRepository WorkLogRepo
 @inject IGlobalHolidayRepository GlobalHolidayRepo
-@inject IJSRuntime JS
 
-<div class="workload-calendar-page">
-    <div class="unit-note">各セルは実績時間の合計（分）</div>
-
-    <div id="calendar-scroll" class="calendar-scroll">
-        <div class="calendar-table">
-            <div class="calendar-row calendar-header-row">
-                <div class="cell cell-corner cell-assignee">担当者</div>
-                @foreach (var day in _days)
-                {
-                    <div class="cell cell-day-header @GetDayClass(day)">@day.Label</div>
-                }
-            </div>
-
-            @foreach (var assignee in _allAssignees)
-            {
-                <div @key="assignee.Id" class="calendar-row">
-                    <div class="cell cell-assignee">@assignee.Name</div>
-                    @foreach (var day in _days)
-                    {
-                        var minutes = GetMinutes(assignee.Id, day.Date);
-                        <div class="cell cell-value @GetDayClass(day)">@(minutes > 0 ? minutes.ToString() : "")</div>
-                    }
-                </div>
-            }
-
-            @if (!_allAssignees.Any())
-            {
-                <p class="empty-assignees">担当者が登録されていません</p>
-            }
-        </div>
-    </div>
-</div>
+@if (_days.Count > 0)
+{
+    <WorkloadCalendarGrid Rows="_rows" Days="_days" Today="_today" />
+}

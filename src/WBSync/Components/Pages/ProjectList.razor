@@ -23,10 +23,16 @@
     </header>
 
     <main class="page-main">
-        <button class="cross-project-link" @onclick="GoToCrossProjectView">
-            <span class="cross-project-name">横断ビュー</span>
-            <span class="cross-project-note">複数のプロジェクトをまとめて表示</span>
-        </button>
+        <div class="cross-project-links">
+            <button class="cross-project-link" @onclick="() => Nav.NavigateTo(CrossProjectPage.Gantt.ToUrl())">
+                <span class="cross-project-name">横断ビュー</span>
+                <span class="cross-project-note">複数のプロジェクトをまとめて表示</span>
+            </button>
+            <button class="cross-project-link" @onclick="() => Nav.NavigateTo(CrossProjectPage.WorkloadCalendar.ToUrl())">
+                <span class="cross-project-name">横断稼働時間カレンダー</span>
+                <span class="cross-project-note">複数のプロジェクトの実績時間を担当者ごとに合計して表示</span>
+            </button>
+        </div>
 
         <h2 class="section-title">プロジェクト</h2>
         @if (_projects.Count == 0)

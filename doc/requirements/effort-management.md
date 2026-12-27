@@ -250,11 +250,19 @@ tags: [requirements, task, worklog]
 * 行はプロジェクトに登録された全担当者（実績の有無に関わらず表示。[担当者別集計](#担当者別集計ダッシュボード)と同様、絞り込みは行わない）
 * 列は日単位の日付（ガントチャートと同様に日付を横軸に並べる）
 * 各セルは、当該担当者・当該日の [work_logs](../tables/work_logs.md) の `minutes` 合計を分単位で表示する（人日換算は行わない）
-* 稼働日/休日による色分けなどの強調表示は行わない（数値表示のみ）
+* 今日と土日・全体共通休日の列を色分けする（個人休日による色分けは行わない）
+
+## 横断稼働時間カレンダー
+
+[横断稼働時間カレンダー画面](../screens/cross-project-workload-calendar.md)で、複数プロジェクトの実績を人ごとに合算し、[担当者別稼働時間カレンダー](#担当者別稼働時間カレンダー)と同じ形式で表示する。複数のプロジェクトを掛け持ちする人の1日の合計稼働時間を1画面で確認するため。
+
+* 表示するプロジェクトは、未着手・進行中のプロジェクトからチェックボックスで選択する。選択内容は次回表示時に復元する
+* 担当者は**担当者名の一致**で同一人物とみなし、選択中プロジェクトの `minutes` を合算して1行で表示する
+* プロジェクト別の内訳は表示しない
 
 ## 関連
 
 * テーブル: [tasks](../tables/tasks.md), [work_logs](../tables/work_logs.md), [tags](../tables/tags.md)
-* 画面: [工数管理](../screens/effort-management.md), [ダッシュボード](../screens/dashboard.md), [担当者別稼働時間カレンダー](../screens/assignee-workload-calendar.md)
+* 画面: [工数管理](../screens/effort-management.md), [ダッシュボード](../screens/dashboard.md), [担当者別稼働時間カレンダー](../screens/assignee-workload-calendar.md), [横断稼働時間カレンダー](../screens/cross-project-workload-calendar.md)
 * 稼働日判定: [holiday-settings.md](holiday-settings.md)
 * 工数と期間の考え方: [schedule-calculation.md](schedule-calculation.md)

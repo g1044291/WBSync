@@ -1,14 +1,14 @@
 ---
 type: Screen
 title: 休日設定モーダル
-description: アプリ全体の休日（祝日等）を登録・管理するモーダル。プロジェクト一覧・横断ビューからモーダルで開く。
+description: アプリ全体の休日（祝日等）を登録・管理するモーダル。プロジェクト一覧・横断ビュー・横断稼働時間カレンダーからモーダルで開く。
 tags: [ui, holiday]
 resource: ../../src/WBSync/Components/Modals/HolidaySettingsModal.razor
 ---
 
 # 休日設定モーダル
 
-[プロジェクト一覧](project-list.md) のフッター、または[横断ビュー](cross-project-view.md) の左メニューの「休日設定」からモーダルとして開く。ページ遷移は発生しない。
+[プロジェクト一覧](project-list.md) のフッター、または[横断ビュー](cross-project-view.md)・[横断稼働時間カレンダー](cross-project-workload-calendar.md) の左メニューの「休日設定」からモーダルとして開く。ページ遷移は発生しない。
 
 ## 要素
 

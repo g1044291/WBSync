@@ -5,7 +5,7 @@ using WBSync.Models;
 namespace WBSync.Components.Gantt;
 
 /// <summary>
-/// ガントチャート画面と横断ビューに共通の画面レイアウト（左メニュー・見出し・ガント本体のカード・右パネル）。
+/// ガントチャート画面・横断ビュー・横断稼働時間カレンダーに共通の画面レイアウト（左メニュー・見出し・ガント本体のカード・右パネル）。
 /// 画面ごとに異なる部分だけを各パラメーターで渡す。
 /// </summary>
 public partial class GanttPageLayout

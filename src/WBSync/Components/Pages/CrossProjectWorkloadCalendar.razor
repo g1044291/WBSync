@@ -1,0 +1,33 @@
+@page "/cross-project-workload"
+@inject IProjectRepository ProjectRepo
+@inject ITaskRepository TaskRepo
+@inject IAssigneeRepository AssigneeRepo
+@inject IWorkLogRepository WorkLogRepo
+@inject IGlobalHolidayRepository GlobalHolidayRepo
+@inject IGlobalAssigneeRepository GlobalAssigneeRepo
+
+<HolidaySettingsModal IsOpen="_isHolidayModalOpen"
+                      HolidayRepo="GlobalHolidayRepo"
+                      OnClose="HandleHolidayModalClose" />
+
+<GlobalAssigneeSettingsModal IsOpen="_isAssigneeModalOpen"
+                             GlobalAssigneeRepo="GlobalAssigneeRepo"
+                             OnClose="HandleAssigneeModalClose" />
+
+<GanttPageLayout Title="横断稼働時間カレンダー"
+                 CardTitle="稼働カレンダー"
+                 ShowsGanttTools="false">
+    <Sidebar>
+        <CrossProjectSidebar CurrentPage="CrossProjectPage.WorkloadCalendar"
+                             OnHolidaySettings="() => _isHolidayModalOpen = true"
+                             OnAssigneeSettings="() => _isAssigneeModalOpen = true" />
+    </Sidebar>
+    <ChildContent>
+        <ProjectSelectionPanel Selection="_selection" OnChanged="HandleSelectionChanged">
+            @if (_days.Count > 0)
+            {
+                <WorkloadCalendarGrid @ref="_grid" Rows="_rows" Days="_days" Today="_today" />
+            }
+        </ProjectSelectionPanel>
+    </ChildContent>
+</GanttPageLayout>
