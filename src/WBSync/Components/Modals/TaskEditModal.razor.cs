@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using WBSync.Enums;
+using WBSync.Helpers;
 using WBSync.Models;
 
 namespace WBSync.Components.Modals;
@@ -328,6 +329,20 @@ public partial class TaskEditModal
 
         _startDate = startDate;
         _endDate = endDate;
+    }
+
+    /// <summary>
+    /// 入力中の開始日が、選択中の先行タスクの終了日以前かどうかを判定する。保存は妨げず、警告の表示にだけ使う。
+    /// 親タスクの日付は、ガントチャートの表示と同じく子タスクから計算した値を使う。
+    /// </summary>
+    /// <returns>先行タスクの情報。該当しない場合は <see langword="null"/>。</returns>
+    private PredecessorConflict? FindPredecessorConflict()
+    {
+        if (_predecessor is null) return null;
+
+        var nodes = TaskTreeHelper.GetAllNodesInDisplayOrder(TaskTreeHelper.BuildTree(AllTasks)).ToList();
+        var start = _isParent ? nodes.FirstOrDefault(n => n.Task.Id == Task!.Id)?.DisplayStartDate : _startDate;
+        return PredecessorConflictHelper.Find(start, nodes.FirstOrDefault(n => n.Task.Id == _predecessor.Id));
     }
 
     /// <summary>

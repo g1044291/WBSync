@@ -42,6 +42,8 @@ public partial class CrossProjectView
     private List<ProgressItem> _projectProgresses = [];
     /// <summary>同一担当者の別タスク（他のプロジェクトを含む）と稼働日が重複しているタスクのIDと重複日数。</summary>
     private Dictionary<int, int> _overlapDays = [];
+    /// <summary>先行タスクの終了日以前に開始するタスクのIDと、その先行タスクの情報。</summary>
+    private Dictionary<int, PredecessorConflict> _predecessorConflicts = [];
     private List<GanttAlert> _alerts = [];
     /// <summary>見出しの下に表示する、要対応の件数の要約。プロジェクトを選択していない間は空。</summary>
     private string _summaryText = string.Empty;
@@ -199,7 +201,7 @@ public partial class CrossProjectView
     }
 
     /// <summary>
-    /// 選択中の全プロジェクトを合計して、予定の重複・要対応・日ごとの負荷・担当者の負荷・プロジェクトの進捗を計算し直す。
+    /// 選択中の全プロジェクトを合計して、予定の重複・先行タスクとの前後関係・要対応・日ごとの負荷・担当者の負荷・プロジェクトの進捗を計算し直す。
     /// 同じ名前の担当者は同一人物として合算する。
     /// </summary>
     private void UpdateInsights()
@@ -218,6 +220,10 @@ public partial class CrossProjectView
         var projectNames = _groups.ToDictionary(g => g.Project.Id, g => g.Project.Name);
 
         _overlapDays = WorkloadHelper.BuildOverlapDays(allocations, counts);
+        // 先行後続関係はプロジェクト単位で閉じているため、プロジェクトごとに求めてまとめる
+        _predecessorConflicts = _groups
+            .SelectMany(g => PredecessorConflictHelper.BuildConflicts(g.Roots))
+            .ToDictionary(c => c.Key, c => c.Value);
         _alerts = WorkloadHelper.BuildAlerts(
             leafTasks, allocations, counts, _assigneeColors, _assigneeNames, _today, projectNames);
         _summaryText = WorkloadHelper.BuildSummaryText(leafTasks, _alerts.Count, _today);

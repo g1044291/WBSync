@@ -45,6 +45,9 @@ public partial class GanttTaskRow
     /// <summary>終了日を過ぎても完了していない場合の超過日数。0 の場合は警告を表示しない。</summary>
     [Parameter] public int OverdueDays { get; set; }
 
+    /// <summary>先行タスクの終了日以前に開始する場合の、先行タスクの情報。<see langword="null"/> の場合は警告を表示しない。</summary>
+    [Parameter] public PredecessorConflict? PredecessorConflict { get; set; }
+
     /// <summary>この行のバーをドラッグしている間に表示する吹き出し。ドラッグ中でない場合は <see langword="null"/>。</summary>
     [Parameter] public GanttBarDragTip? DragTip { get; set; }
 

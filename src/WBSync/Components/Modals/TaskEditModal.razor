@@ -88,6 +88,10 @@
             <Dropdown TValue="WbsTask" Items="_predecessorCandidates" DisplayText="GetDisplayName"
                       Value="_predecessor" ValueChanged="HandlePredecessorChanged"
                       AllowEmpty="true" EmptyLabel="（なし）" />
+            @if (FindPredecessorConflict() is { } conflict)
+            {
+                <p class="form-warning" role="status">⚠ @conflict.Message</p>
+            }
         </div>
 
         <div class="form-group">
