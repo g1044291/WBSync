@@ -20,17 +20,6 @@ resource: ../../src/WBSync/Models/Tag.cs
 * `project_id` → `projects.id` ON DELETE CASCADE（プロジェクト削除時にタグも削除）
 * `(project_id, name)` UNIQUE（同一プロジェクト内でタグ名は重複不可。大文字・小文字は区別する）
 
-## DDL
-
-```sql
-CREATE TABLE IF NOT EXISTS tags (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    name       TEXT    NOT NULL,
-    created_at TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime'))
-);
-```
-
 ## インデックス
 
 | インデックス名 | カラム | 用途 |
@@ -49,4 +38,4 @@ CREATE TABLE IF NOT EXISTS tags (
 * 中間テーブル: [task_tags](task_tags.md)
 * 要件: [../requirements/task-management.md](../requirements/task-management.md)
 * 画面: [タスク編集モーダル](../screens/task-edit-modal.md), [ガントチャート](../screens/gantt-chart.md)
-* DDL・ER図: [index.md](index.md)
+* テーブル一覧・ER図: [index.md](index.md)

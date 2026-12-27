@@ -7,7 +7,7 @@ tags: [overview]
 
 # WBSync 設計ドキュメント
 
-工数（人日）ベースでスケジュールを自動生成するWBS作成機能と、日々の実績（work_logs）を記録して予定との差分・遅延を可視化する工数管理機能を併せ持つデスクトップアプリ。単一ユーザー、Windows専用、〜100タスク規模を前提とした軽量ツール。
+WBSync の要件・DB・画面の設計書。アプリの概要は[概要・コンセプト](requirements/overview.md)を参照。
 
 ## 設計思想
 
@@ -36,7 +36,7 @@ OKFが定める3原則をこのリポジトリでは次のように適用して�
 | ディレクトリ | 内容 |
 |------|------|
 | [requirements/](requirements/index.md) | 機能要件・非機能要件 |
-| [tables/](tables/index.md) | DBテーブル定義・ER図（DDL・インデックスは各テーブルファイルに記載） |
+| [tables/](tables/index.md) | DBテーブル定義・ER図（カラム・制約・インデックスは各テーブルファイルに記載） |
 | [screens/](screens/index.md) | 画面レイアウト・画面遷移・共通ルール |
 
 ## 読み方

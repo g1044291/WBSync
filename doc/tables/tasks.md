@@ -38,31 +38,6 @@ resource: ../../src/WBSync/Models/WbsTask.cs
 
 `status` はアプリ側では enum `WbsTaskStatus`（[src/WBSync/Enums/WbsTaskStatus.cs](../../src/WBSync/Enums/WbsTaskStatus.cs)、`NotStarted` / `InProgress` / `Completed` / `OnHold`）として扱い、EF Core の値変換（`HasConversion`）で DB には上記の日本語文字列を保存する。画面の表示名も同じ日本語文字列（`ToDisplayName()`）で一元的に取得する。
 
-## DDL
-
-```sql
-CREATE TABLE IF NOT EXISTS tasks (
-    id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    project_id     INTEGER NOT NULL  REFERENCES projects(id)  ON DELETE CASCADE,
-    parent_id      INTEGER           REFERENCES tasks(id)     ON DELETE CASCADE,
-    predecessor_id INTEGER           REFERENCES tasks(id)     ON DELETE SET NULL,
-    assignee_id    INTEGER           REFERENCES assignees(id) ON DELETE SET NULL,
-    name           TEXT    NOT NULL,
-    work_days      REAL,
-    planned_work_days REAL,
-    start_date     TEXT,
-    end_date       TEXT,
-    status         TEXT    NOT NULL DEFAULT '未着手'
-                           CHECK (status IN ('未着手', '進行中', '完了', '保留')),
-    progress       INTEGER NOT NULL DEFAULT 0
-                           CHECK (progress >= 0 AND progress <= 100),
-    notes          TEXT,
-    sort_order     INTEGER NOT NULL DEFAULT 0,
-    created_at     TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime')),
-    updated_at     TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime'))
-);
-```
-
 ## インデックス
 
 | インデックス名 | カラム | 用途 |
@@ -114,4 +89,4 @@ CREATE TABLE IF NOT EXISTS tasks (
 * 参照元: [work_logs](work_logs.md)（`task_id` で参照）, [task_tags](task_tags.md)（`task_id` で参照。タグの付与情報）
 * 要件: [../requirements/task-management.md](../requirements/task-management.md), [../requirements/schedule-calculation.md](../requirements/schedule-calculation.md), [../requirements/effort-management.md](../requirements/effort-management.md)
 * 画面: [ガントチャート](../screens/gantt-chart.md), [タスク編集モーダル](../screens/task-edit-modal.md), [工数管理](../screens/effort-management.md), [横断ビュー](../screens/cross-project-view.md)
-* DDL・ER図・インデックス: [index.md](index.md)
+* テーブル一覧・ER図: [index.md](index.md)

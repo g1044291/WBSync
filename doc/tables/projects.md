@@ -37,25 +37,10 @@ resource: ../../src/WBSync/Models/Project.cs
 
 マイグレーション `AddProjectStatus` 適用時、既存プロジェクトは「未着手」とし、実績が1件以上記録されているプロジェクトのみ「進行中」に設定する。
 
-## DDL
-
-```sql
-CREATE TABLE IF NOT EXISTS projects (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    name         TEXT    NOT NULL,
-    start_date   TEXT    NOT NULL,
-    status       TEXT    NOT NULL DEFAULT '未着手'
-                         CHECK (status IN ('未着手', '進行中', '完了')),
-    completed_at TEXT,
-    created_at   TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime')),
-    updated_at   TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime'))
-);
-```
-
 ## 関連
 
 * ステータス自動遷移の契機: [work_logs](work_logs.md)
 * 子テーブル: [assignees](assignees.md)（`project_id` で参照、ON DELETE CASCADE）, [tasks](tasks.md)（`project_id` で参照、ON DELETE CASCADE）, [tags](tags.md)（`project_id` で参照、ON DELETE CASCADE）, [milestones](milestones.md)（`project_id` で参照、ON DELETE CASCADE）
 * 要件: [../requirements/project-management.md](../requirements/project-management.md)
 * 画面: [プロジェクト一覧](../screens/project-list.md), [プロジェクト作成モーダル](../screens/project-create-modal.md), [横断ビュー](../screens/cross-project-view.md)
-* DDL・ER図: [index.md](index.md)
+* テーブル一覧・ER図: [index.md](index.md)

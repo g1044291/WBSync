@@ -20,18 +20,8 @@ resource: ../../src/WBSync/Models/GlobalHoliday.cs
 
 > 土曜・日曜はアプリケーションロジックで固定休日として扱い、このテーブルには登録しない。
 
-## DDL
-
-```sql
-CREATE TABLE IF NOT EXISTS global_holidays (
-    id   INTEGER PRIMARY KEY AUTOINCREMENT,
-    date TEXT    NOT NULL UNIQUE,
-    name TEXT
-);
-```
-
 ## 関連
 
 * 要件: [../requirements/holiday-settings.md](../requirements/holiday-settings.md)（CSVインポート仕様・稼働日判定の優先順序）
 * 画面: [休日設定モーダル](../screens/holiday-settings-modal.md)
-* DDL・ER図: [index.md](index.md)
+* テーブル一覧・ER図: [index.md](index.md)
