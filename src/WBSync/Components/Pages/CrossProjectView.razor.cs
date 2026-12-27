@@ -348,6 +348,10 @@ public partial class CrossProjectView
             BuildColumns();
     }
 
+    /// <summary>「今日」ボタンが押されたときに、今日の列がタイムラインの中央に来るよう横スクロールする。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private Task ScrollToTodayAsync() => _ganttView?.CenterTodayAsync() ?? Task.CompletedTask;
+
     /// <summary>担当者フィルターを変更する。</summary>
     /// <param name="assigneeName">絞り込む担当者名。<see langword="null"/> の場合は絞り込まない。</param>
     private void OnFilterAssigneeChanged(string? assigneeName) => _filterAssigneeName = assigneeName;

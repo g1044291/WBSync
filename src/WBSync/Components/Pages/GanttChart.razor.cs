@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using WBSync.Components.Gantt;
 using WBSync.Helpers;
 using WBSync.Enums;
 using WBSync.Models;
@@ -115,6 +116,9 @@ public partial class GanttChart
     private DateOnly _chartEnd;
     private List<ChartColumn> _chartColumns = [];
 
+    /// <summary>ガントチャート本体。</summary>
+    private GanttView? _ganttView;
+
     #endregion
 
     #region Lifecycle
@@ -155,6 +159,10 @@ public partial class GanttChart
         _scale = scale;
         BuildColumns();
     }
+
+    /// <summary>「今日」ボタンが押されたときに、今日の列がタイムラインの中央に来るよう横スクロールする。</summary>
+    /// <returns>非同期処理のタスク。</returns>
+    private Task ScrollToTodayAsync() => _ganttView?.CenterTodayAsync() ?? Task.CompletedTask;
 
     #endregion
 

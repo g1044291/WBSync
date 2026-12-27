@@ -27,7 +27,7 @@ public partial class GanttPageLayout
     [Parameter] public string CardTitle { get; set; } = "スケジュール";
 
     /// <summary>
-    /// ガントチャート専用の要素（凡例・<see cref="Filter"/>・スケールの切り替え・<see cref="SidePanel"/>）を表示するか。
+    /// ガントチャート専用の要素（凡例・<see cref="Filter"/>・「今日」ボタン・スケールの切り替え・<see cref="SidePanel"/>）を表示するか。
     /// カードにガントチャート以外を表示するときは <see langword="false"/> にする。
     /// </summary>
     [Parameter] public bool ShowsGanttTools { get; set; } = true;
@@ -41,6 +41,9 @@ public partial class GanttPageLayout
     /// <summary>スケールの切り替えボタンが押されたときに呼ばれる。</summary>
     [Parameter] public EventCallback<ChartScale> ScaleChanged { get; set; }
 
+    /// <summary>「今日」ボタンが押されたときに呼ばれる。</summary>
+    [Parameter] public EventCallback OnToday { get; set; }
+
     /// <summary>左メニュー。</summary>
     [Parameter] public RenderFragment? Sidebar { get; set; }
 
@@ -50,7 +53,7 @@ public partial class GanttPageLayout
     /// <summary>見出しとガント本体の間に表示するエラー等のメッセージ。</summary>
     [Parameter] public RenderFragment? Banner { get; set; }
 
-    /// <summary>凡例とスケールの切り替えの間に置く絞り込み。</summary>
+    /// <summary>凡例と「今日」ボタンの間に置く絞り込み。</summary>
     [Parameter] public RenderFragment? Filter { get; set; }
 
     /// <summary>中央のカードの中身。</summary>

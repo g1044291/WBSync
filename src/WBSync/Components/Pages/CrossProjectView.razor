@@ -19,7 +19,8 @@
                  HasAlerts="_alerts.Count > 0"
                  AssigneeColors="_assigneeColors"
                  Scale="_scale"
-                 ScaleChanged="SetScale">
+                 ScaleChanged="SetScale"
+                 OnToday="ScrollToTodayAsync">
     <Sidebar>
         <CrossProjectSidebar Projects="_projectProgresses"
                              OnHolidaySettings="() => _isHolidayModalOpen = true"

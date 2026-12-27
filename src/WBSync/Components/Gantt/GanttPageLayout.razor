@@ -25,6 +25,7 @@
                             }
                         </div>
                         @Filter
+                        <button type="button" class="today-btn" title="今日の位置へ移動" @onclick="OnToday">今日</button>
                         <div class="scale-switcher">
                             @foreach (var (scale, label) in _scales)
                             {
