@@ -1,0 +1,39 @@
+@inject IGlobalAssigneeRepository GlobalAssigneeRepo
+@inject IGlobalAssigneeHolidayRepository HolidayRepo
+
+<Modal IsOpen="true" Title="グローバル担当者詳細" OnClose="OnClose">
+    <ChildContent>
+        @if (_globalAssignee is not null)
+        {
+            <section class="field-section">
+                <label class="field-label">担当者名</label>
+                <div class="field-row">
+                    <input class="field-input" type="text" @bind="_editName" />
+                    <Button Variant="primary" OnClick="SaveName" Disabled="_disableSaveName">保存</Button>
+                </div>
+                @if (_nameStatus is { } nameStatus)
+                {
+                    <p class="@(nameStatus.IsError ? "form-error" : "save-success")">@nameStatus.Message</p>
+                }
+            </section>
+
+            <section class="field-section">
+                <label class="field-label">生産性係数</label>
+                <div class="field-row">
+                    <input class="field-input" type="number" step="0.01" min="0.01" @bind="_editCoefficient" />
+                    <Button Variant="primary" OnClick="SaveCoefficient" Disabled="_disableSaveCoefficient">保存</Button>
+                </div>
+                <p class="field-note">プロジェクトに担当者を追加するときの初期値として使用します。</p>
+                @if (_coefficientStatus is { } coefficientStatus)
+                {
+                    <p class="@(coefficientStatus.IsError ? "form-error" : "save-success")">@coefficientStatus.Message</p>
+                }
+            </section>
+
+            <PersonalHolidaySection Holidays="_holidays"
+                                    Note="ここで設定した休日は、この担当者と連携しているすべてのプロジェクトの担当者に反映されます。"
+                                    OnAdd="AddHoliday"
+                                    OnDelete="DeleteHoliday" />
+        }
+    </ChildContent>
+</Modal>

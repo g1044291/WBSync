@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using Microsoft.Maui.Storage;
 using WBSync.Components.Gantt;
 using WBSync.Helpers;
@@ -58,13 +57,6 @@ public partial class CrossProjectView
     private bool _isHolidayModalOpen;
     private bool _isAssigneeModalOpen;
 
-    /// <summary>
-    /// 初期表示時に担当者設定モーダルを開くかどうか（クエリ文字列 <c>assigneeSettings</c>）。
-    /// グローバル担当者詳細画面から戻ったときにモーダルを開き直すために使用する。
-    /// </summary>
-    [SupplyParameterFromQuery(Name = "assigneeSettings")]
-    public bool OpenAssigneeSettings { get; set; }
-
     #endregion
 
     private List<string> _assigneeFilterOptions = [];
@@ -86,8 +78,6 @@ public partial class CrossProjectView
     /// <inheritdoc/>
     protected override async Task OnInitializedAsync()
     {
-        _isAssigneeModalOpen = OpenAssigneeSettings;
-
         // 完了プロジェクトは選択対象から除外する（保存済みの選択IDは消さず、表示対象の絞り込みのみ行う）
         var projects = await ProjectRepo.GetAllAsync();
         _allProjects = projects.Where(p => p.Status != ProjectStatus.Completed).ToList();

@@ -41,8 +41,17 @@ public class GlobalAssigneeRepository(AppDbContext db) : IGlobalAssigneeReposito
         if (tracked != null)
             tracked.State = EntityState.Detached;
         db.GlobalAssignees.Update(globalAssignee);
-        await db.SaveChangesAsync();
-        return globalAssignee;
+        try
+        {
+            await db.SaveChangesAsync();
+            return globalAssignee;
+        }
+        catch
+        {
+            // 追跡したままにすると、次に別のデータを保存するときに失敗した変更まで再送される
+            db.Entry(globalAssignee).State = EntityState.Detached;
+            throw;
+        }
     }
 
     /// <summary>グローバル担当者を削除する。</summary>
