@@ -15,8 +15,8 @@ resource: ../../src/WBSync/Models/Project.cs
 | start_date | TEXT | NOT NULL | - | 開始日（YYYY-MM-DD） |
 | status | TEXT | NOT NULL | '未着手' | ステータス（後述のCHECK制約参照） |
 | completed_at | TEXT | NULL | - | 完了日時（YYYY-MM-DD HH:MM:SS）。ステータスが完了のときのみ値を持つ |
-| created_at | TEXT | NOT NULL | DATETIME('now') | 作成日時 |
-| updated_at | TEXT | NOT NULL | DATETIME('now') | 更新日時 |
+| created_at | TEXT | NOT NULL | DATETIME('now', 'localtime') | 作成日時 |
+| updated_at | TEXT | NOT NULL | DATETIME('now', 'localtime') | 更新日時 |
 
 ## 制約
 

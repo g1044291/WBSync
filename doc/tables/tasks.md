@@ -16,15 +16,16 @@ resource: ../../src/WBSync/Models/WbsTask.cs
 | predecessor_id | INTEGER | NULL | - | FK → tasks.id。依存タスク（FS）。NULL = 依存なし |
 | assignee_id | INTEGER | NULL | - | FK → [assignees](assignees.md).id。親タスクにも設定可（未設定時のみ NULL、後述） |
 | name | TEXT | NOT NULL | - | タスク名 |
-| work_days | REAL | NULL | - | 工数（人日）。親タスクにも設定可（未設定時のみ NULL、後述） |
+| work_days | REAL | NULL | - | 見積工数（人日）。親タスクにも設定可（未設定時のみ NULL、後述） |
+| planned_work_days | REAL | NULL | - | 予定工数（人日）。見積工数 ÷ 担当者の生産性係数で自動計算し、手動変更もできる。スケジュール計算・工数管理の基準値。親タスクにも設定可（未設定時のみ NULL、後述） |
 | start_date | TEXT | NULL | - | 開始日（YYYY-MM-DD）。親タスクは NULL（後述） |
 | end_date | TEXT | NULL | - | 終了日（YYYY-MM-DD）。親タスクは NULL（後述） |
 | status | TEXT | NOT NULL | '未着手' | ステータス（後述のCHECK制約参照） |
 | progress | INTEGER | NOT NULL | 0 | 進捗率（0〜100） |
 | notes | TEXT | NULL | - | 備考 |
 | sort_order | INTEGER | NOT NULL | 0 | 同一階層内での表示順 |
-| created_at | TEXT | NOT NULL | DATETIME('now') | 作成日時 |
-| updated_at | TEXT | NOT NULL | DATETIME('now') | 更新日時 |
+| created_at | TEXT | NOT NULL | DATETIME('now', 'localtime') | 作成日時 |
+| updated_at | TEXT | NOT NULL | DATETIME('now', 'localtime') | 更新日時 |
 
 ## 制約
 
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     assignee_id    INTEGER           REFERENCES assignees(id) ON DELETE SET NULL,
     name           TEXT    NOT NULL,
     work_days      REAL,
+    planned_work_days REAL,
     start_date     TEXT,
     end_date       TEXT,
     status         TEXT    NOT NULL DEFAULT '未着手'
@@ -100,7 +102,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 
 1. 変更されたタスクの `predecessor_id` を持つタスクを `idx_tasks_predecessor_id` で検索
 2. 該当タスクの `start_date` を「前タスクの `end_date` の翌稼働日」に更新
-3. 該当タスクに既存の `start_date` / `end_date` がある場合、その期間（日数）を維持したまま `end_date` をずらす（`work_days` からの再計算は行わない）。既存の日付がない場合のみ、新 `start_date` + `work_days`（稼働日カウント）で `end_date` を算出する
+3. 該当タスクに既存の `start_date` / `end_date` がある場合、その期間（日数）を維持したまま `end_date` をずらす（`work_days` からの再計算は行わない）。既存の日付がない場合のみ、新 `start_date` + `planned_work_days`（未設定なら `work_days`。稼働日カウント）で `end_date` を算出する
 4. そのタスクを前タスクとして持つタスクに再帰的に同処理を適用
 
 稼働日判定の優先順序は [../requirements/holiday-settings.md](../requirements/holiday-settings.md) を参照。

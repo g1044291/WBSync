@@ -29,8 +29,9 @@ resource: ../../src/WBSync/Components
 | [ダッシュボード](dashboard.md) | 担当者別に工数の予定・実績・遅れを集計して一覧表示 |
 | [タスク編集モーダル](task-edit-modal.md) | タスクの新規作成・編集を行うポップアップ |
 | [休日設定モーダル](holiday-settings-modal.md) | アプリ全体の休日（祝日等）を登録・管理。プロジェクト一覧からモーダルで開く |
+| [担当者設定モーダル](global-assignee-settings-modal.md) | グローバル担当者マスタの一覧・追加・編集・削除。プロジェクト一覧・横断ビューから開く |
 | [担当者一覧](assignee-list.md) | プロジェクトに登録された担当者の一覧 |
-| [担当者詳細](assignee-detail.md) | 担当者名と個人休日を設定 |
+| [担当者詳細](assignee-detail.md) | 担当者名・生産性係数・個人休日を設定、グローバル担当者との連携を解除 |
 | [グローバル担当者詳細](global-assignee-detail.md) | グローバル担当者の名前・生産性係数・個人休日を設定（休日は連携プロジェクトに合算） |
 | [プロジェクト作成モーダル](project-create-modal.md) | プロジェクトの新規作成を行うポップアップ |
 

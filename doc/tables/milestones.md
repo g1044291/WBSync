@@ -14,8 +14,8 @@ resource: ../../src/WBSync/Models/Milestone.cs
 | project_id | INTEGER | NOT NULL | - | FK → [projects](projects.md).id |
 | name | TEXT | NOT NULL | - | マイルストーン名（前後の空白は除去して保存。空欄不可） |
 | date | TEXT | NOT NULL | - | マイルストーンの日付（`YYYY-MM-DD`） |
-| created_at | TEXT | NOT NULL | DATETIME('now') | 作成日時 |
-| updated_at | TEXT | NOT NULL | DATETIME('now') | 更新日時 |
+| created_at | TEXT | NOT NULL | DATETIME('now', 'localtime') | 作成日時 |
+| updated_at | TEXT | NOT NULL | DATETIME('now', 'localtime') | 更新日時 |
 
 ## 制約
 
