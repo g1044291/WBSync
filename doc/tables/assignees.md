@@ -14,9 +14,10 @@ resource: ../../src/WBSync/Models/Assignee.cs
 | project_id | INTEGER | NOT NULL | - | FK → [projects](projects.md).id |
 | global_assignee_id | INTEGER | NULL | - | FK → [global_assignees](global_assignees.md).id。NULL = プロジェクト専用 |
 | name | TEXT | NOT NULL | - | 担当者名 |
+| productivity_coefficient | TEXT | NOT NULL | '0.0' | 生産性係数（decimal）。アプリ側で必ず値を設定する（初期値 1.0）。予定工数の自動計算に使う（見積工数 ÷ 係数）。グローバル担当者から追加した場合はその値をコピーする。以後はプロジェクト側で独立して編集する |
 | sort_order | INTEGER | NOT NULL | 0 | 担当者一覧の表示順 |
-| created_at | TEXT | NOT NULL | DATETIME('now') | 作成日時 |
-| updated_at | TEXT | NOT NULL | DATETIME('now') | 更新日時 |
+| created_at | TEXT | NOT NULL | DATETIME('now', 'localtime') | 作成日時 |
+| updated_at | TEXT | NOT NULL | DATETIME('now', 'localtime') | 更新日時 |
 
 ## 制約
 
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS assignees (
     project_id         INTEGER NOT NULL REFERENCES projects(id)         ON DELETE CASCADE,
     global_assignee_id INTEGER          REFERENCES global_assignees(id) ON DELETE SET NULL,
     name               TEXT    NOT NULL,
+    productivity_coefficient TEXT NOT NULL DEFAULT '0.0',
     sort_order         INTEGER NOT NULL DEFAULT 0,
     created_at         TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime')),
     updated_at         TEXT    NOT NULL DEFAULT (DATETIME('now', 'localtime'))
@@ -41,7 +43,8 @@ CREATE TABLE IF NOT EXISTS assignees (
 
 | インデックス名 | カラム | 用途 |
 |---------------|--------|------|
-| idx_assignees_project_id | project_id | プロジェクト別担当者取得 |
+| IX_assignees_project_id | project_id | プロジェクト別担当者取得 |
+| IX_assignees_global_assignee_id | global_assignee_id | グローバル担当者との連携の参照 |
 
 ## 関連
 

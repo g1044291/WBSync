@@ -13,7 +13,7 @@ resource: ../../src/WBSync/Models/Tag.cs
 | id | INTEGER | NOT NULL | AUTOINCREMENT | PK |
 | project_id | INTEGER | NOT NULL | - | FK → [projects](projects.md).id |
 | name | TEXT | NOT NULL | - | タグ名（前後の空白は除去して保存） |
-| created_at | TEXT | NOT NULL | DATETIME('now') | 作成日時 |
+| created_at | TEXT | NOT NULL | DATETIME('now', 'localtime') | 作成日時 |
 
 ## 制約
 

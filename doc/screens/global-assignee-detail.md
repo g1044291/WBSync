@@ -14,7 +14,7 @@ resource: ../../src/WBSync/Components/Pages/GlobalAssigneeDetail.razor
 
 | 要素 | 説明 |
 |------|------|
-| 戻るボタン | 遷移元の画面（[プロジェクト一覧](project-list.md) または [横断ビュー](cross-project-view.md)）へ戻り、担当者設定モーダルを開いた状態で表示する |
+| 戻るボタン | 遷移元の画面（[プロジェクト一覧](project-list.md) または [横断ビュー](cross-project-view.md)）へ戻り、[担当者設定モーダル](global-assignee-settings-modal.md)を開いた状態で表示する |
 | 担当者名 | テキスト入力で編集可能。保存ボタンで確定。空欄・既存名との重複はエラー表示 |
 | 生産性係数 | 数値入力で編集可能。保存ボタンで確定。0 以下はエラー表示。プロジェクト側の担当者作成時にコピーされる初期値であり、保存しても既存のプロジェクト内担当者の係数は変わらない。初期値として使うことを入力欄の下に注記する |
 | 個人休日リスト | 登録済みの休日を日付順・メモ付きで一覧表示。連携しているすべてのプロジェクトの担当者に反映されることを一覧の上に注記する |
@@ -27,7 +27,7 @@ resource: ../../src/WBSync/Components/Pages/GlobalAssigneeDetail.razor
 
 ## 遷移元
 
-* [プロジェクト一覧](project-list.md) または [横断ビュー](cross-project-view.md) の担当者設定モーダル → 各行の「詳細」ボタン
+* [プロジェクト一覧](project-list.md) または [横断ビュー](cross-project-view.md) の[担当者設定モーダル](global-assignee-settings-modal.md) → 各行の「詳細」ボタン
 
 ## 関連
 
