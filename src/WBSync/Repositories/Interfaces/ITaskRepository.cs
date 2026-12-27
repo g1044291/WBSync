@@ -33,4 +33,10 @@ public interface ITaskRepository
     /// <param name="id">タスクID。</param>
     /// <param name="sortOrder">新しい表示順。</param>
     Task UpdateSortOrderAsync(int id, int sortOrder);
+
+    /// <summary>タスクのステータスが未着手であれば進行中に変更する。</summary>
+    /// <param name="id">タスクID。</param>
+    /// <returns>進行中に変更した場合は <see langword="true"/>。未着手以外で何もしなかった場合は <see langword="false"/>。</returns>
+    /// <remarks>実績の追加時に呼び出す。親タスクのステータスは変更しない。</remarks>
+    Task<bool> StartIfNotStartedAsync(int id);
 }
