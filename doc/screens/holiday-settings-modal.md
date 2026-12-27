@@ -8,7 +8,7 @@ resource: ../../src/WBSync/Components/Modals/HolidaySettingsModal.razor
 
 # 休日設定モーダル
 
-[プロジェクト一覧](project-list.md) の☰メニュー、または[横断ビュー](cross-project-view.md) の左メニューの「休日設定」からモーダルとして開く。ページ遷移は発生しない。
+[プロジェクト一覧](project-list.md) のフッター、または[横断ビュー](cross-project-view.md) の左メニューの「休日設定」からモーダルとして開く。ページ遷移は発生しない。
 
 ## 要素
 

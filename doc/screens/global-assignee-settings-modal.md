@@ -8,7 +8,7 @@ resource: ../../src/WBSync/Components/Modals/GlobalAssigneeSettingsModal.razor
 
 # 担当者設定モーダル
 
-[プロジェクト一覧](project-list.md) の☰メニュー、または[横断ビュー](cross-project-view.md) の左メニューの「担当者設定」から開く。プロジェクト内の担当者を管理する[担当者一覧](assignee-list.md)とは別の画面。
+[プロジェクト一覧](project-list.md) のフッター、または[横断ビュー](cross-project-view.md) の左メニューの「担当者設定」から開く。プロジェクト内の担当者を管理する[担当者一覧](assignee-list.md)とは別の画面。
 
 ## 要素
 

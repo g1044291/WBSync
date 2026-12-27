@@ -20,22 +20,15 @@
 <div class="page-project-list">
     <header class="page-header">
         <span class="app-title">WBSync</span>
-        <div class="header-actions">
-            <button class="hamburger-btn" @onclick="ToggleMenu" aria-label="メニュー" aria-expanded="@(_menuOpen ? "true" : "false")">☰</button>
-        </div>
     </header>
 
-    @if (_menuOpen)
-    {
-        <div class="menu-overlay" @onclick="CloseMenu"></div>
-        <div class="menu-panel">
-            <button class="menu-item" @onclick="HandleMenuCrossProjectView">横断ビュー</button>
-            <button class="menu-item" @onclick="HandleMenuHoliday">休日設定</button>
-            <button class="menu-item" @onclick="HandleMenuAssignee">担当者設定</button>
-        </div>
-    }
-
     <main class="page-main">
+        <button class="cross-project-link" @onclick="GoToCrossProjectView">
+            <span class="cross-project-name">横断ビュー</span>
+            <span class="cross-project-note">複数のプロジェクトをまとめて表示</span>
+        </button>
+
+        <h2 class="section-title">プロジェクト</h2>
         @if (_projects.Count == 0)
         {
             <p class="empty-message">プロジェクトが登録されていません。「新規登録」からプロジェクトを作成してください。</p>
@@ -84,10 +77,16 @@
     </main>
 
     <footer class="page-footer">
-        <Button Variant="primary" OnClick="OpenCreateModal">新規登録</Button>
-        @if (_isDebug)
-        {
-            <Button Variant="secondary" OnClick="GoToDev">開発メニュー</Button>
-        }
+        <div class="footer-group">
+            <Button Variant="secondary" OnClick="OpenHolidayModal">休日設定</Button>
+            <Button Variant="secondary" OnClick="OpenAssigneeModal">担当者設定</Button>
+        </div>
+        <div class="footer-group">
+            <Button Variant="primary" OnClick="OpenCreateModal">新規登録</Button>
+            @if (_isDebug)
+            {
+                <Button Variant="secondary" OnClick="GoToDev">開発メニュー</Button>
+            }
+        </div>
     </footer>
 </div>
