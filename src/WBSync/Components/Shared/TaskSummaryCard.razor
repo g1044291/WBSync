@@ -24,7 +24,7 @@
                 <td>@row.InProgressCount</td>
                 <td>@row.NotStartedCount</td>
                 <td>@FormatProgress(row.Progress)</td>
-                <td class="@DelayClass(row.DelayWorkDays)">@FormatDelay(row.DelayWorkDays)</td>
+                <td class="@DelayHelper.GetCssClass(row.DelayWorkDays)">@FormatDelay(row.DelayWorkDays)</td>
             </text>;
 
             <div class="summary-card-scroll">

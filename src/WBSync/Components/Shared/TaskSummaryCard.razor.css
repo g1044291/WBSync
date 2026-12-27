@@ -95,12 +95,12 @@
     font-weight: 600;
 }
 
-.value-negative {
+.value-delayed {
     color: #dc2626;
     font-weight: 600;
 }
 
-.value-positive {
+.value-ahead {
     color: #16a34a;
     font-weight: 600;
 }

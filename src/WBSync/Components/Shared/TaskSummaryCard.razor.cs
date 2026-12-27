@@ -40,17 +40,7 @@ public partial class TaskSummaryCard
 
     /// <summary>前倒し/遅れ（人日）を表示用にフォーマットする。</summary>
     /// <param name="delayWorkDays">前倒し/遅れ（人日）。</param>
-    /// <returns>前倒しは「+n人日」、遅れは「-n人日」、0は「0人日」。</returns>
+    /// <returns>遅れは「+n人日」、前倒しは「-n人日」、0は「0人日」。</returns>
     private static string FormatDelay(double delayWorkDays)
         => $"{(delayWorkDays > 0 ? "+" : "")}{PersonDayHelper.FormatWorkDays(delayWorkDays)}人日";
-
-    /// <summary>前倒し/遅れの文字色用 CSS クラスを返す。</summary>
-    /// <param name="delayWorkDays">前倒し/遅れ（人日）。</param>
-    /// <returns>前倒しは <c>value-positive</c>、遅れは <c>value-negative</c>、0は空文字。</returns>
-    private static string DelayClass(double delayWorkDays) => delayWorkDays switch
-    {
-        > 0 => "value-positive",
-        < 0 => "value-negative",
-        _ => string.Empty
-    };
 }

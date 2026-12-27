@@ -132,7 +132,7 @@
                     <div class="col col-remaining @(summary.RemainingWorkDays is < 0 ? "value-negative" : "")">
                         @FormatWorkDays(summary.RemainingWorkDays)
                     </div>
-                    <div class="col col-delay @(summary.DelayWorkDays switch { > 0 => "value-positive", < 0 => "value-negative", _ => "" })">
+                    <div class="col col-delay @(DelayHelper.GetCssClass(summary.DelayWorkDays))">
                         @FormatDelay(summary.DelayWorkDays)
                     </div>
                 }
@@ -162,7 +162,7 @@
                             @if (!PeriodSpecified)
                             {
                                 <span class="col col-remaining @(row.RemainingWorkDays is < 0 ? "value-negative" : "")">@FormatWorkDays(row.RemainingWorkDays)</span>
-                                <span class="col col-delay @(row.DelayWorkDays switch { > 0 => "value-positive", < 0 => "value-negative", _ => "" })">
+                                <span class="col col-delay @(DelayHelper.GetCssClass(row.DelayWorkDays))">
                                     @FormatDelay(row.DelayWorkDays)
                                 </span>
                             }
@@ -189,7 +189,7 @@
                     <div class="col col-remaining @(_total.RemainingWorkDays is < 0 ? "value-negative" : "")">
                         @FormatWorkDays(_total.RemainingWorkDays)
                     </div>
-                    <div class="col col-delay @(_total.DelayWorkDays switch { > 0 => "value-positive", < 0 => "value-negative", _ => "" })">
+                    <div class="col col-delay @(DelayHelper.GetCssClass(_total.DelayWorkDays))">
                         @FormatDelay(_total.DelayWorkDays)
                     </div>
                 }

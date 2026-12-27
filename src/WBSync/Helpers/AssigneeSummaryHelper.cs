@@ -89,7 +89,7 @@ internal static class AssigneeSummaryHelper
 
                 var estimate = ownedLeafTasks.Sum(t => t.WorkDays ?? 0);
                 var planned = ownedLeafTasks.Sum(t => t.PlannedWorkDays ?? 0);
-                var delay = ownedLeafTasks.Sum(t => CalcTaskDelayWorkDays(t, actualTotalByTaskId.GetValueOrDefault(t.Id)) ?? 0);
+                var delay = ownedLeafTasks.Sum(t => DelayHelper.CalcDelayWorkDays(t, actualTotalByTaskId.GetValueOrDefault(t.Id)) ?? 0);
                 return new AssigneeSummary(a.Id, a.Name, start, end, estimate, planned, actual, planned - actual, delay);
             })
             .ToList();
@@ -97,7 +97,7 @@ internal static class AssigneeSummaryHelper
 
     /// <summary>
     /// 担当者別集計一覧の合計行を算出する。前倒し/遅れは各担当者の（判定条件適用済み）値の単純合計とし、
-    /// 予定工数合計 − 実績合計とは一致しない場合がある（前倒しゲートで 0 に落ちたタスク、予定工数未設定のタスクがあるため）。
+    /// 実績合計 − 予定工数合計とは一致しない場合がある（前倒しゲートで 0 に落ちたタスク、予定工数未設定のタスクがあるため）。
     /// </summary>
     /// <param name="summaries">担当者別集計結果の一覧。</param>
     /// <param name="includePlanned">見積工数・予定工数・残工数・前倒し/遅れを合算する場合は <see langword="true"/>（既定）。集計期間指定時は <see langword="false"/>（これらは <see langword="null"/>）。</param>
@@ -113,22 +113,6 @@ internal static class AssigneeSummaryHelper
         var remaining = summaries.Sum(s => s.RemainingWorkDays ?? 0);
         var delay = summaries.Sum(s => s.DelayWorkDays ?? 0);
         return new AssigneeSummaryTotal(start, end, estimate, planned, actual, remaining, delay);
-    }
-
-    /// <summary>
-    /// リーフタスク1件の前倒し/遅れ工数（予定工数 − 実績）に判定条件を適用して算出する。
-    /// マイナス（実績が予定を超過＝遅れ）はそのまま、プラス（前倒し）はステータスが「完了」の場合のみそのまま、それ以外は 0 とする。
-    /// </summary>
-    /// <param name="task">対象のリーフタスク。</param>
-    /// <param name="actualPersonDays">タスクの実績合計（人日）。</param>
-    /// <returns>判定条件適用後の前倒し/遅れ工数（人日）。予定工数が未設定の場合は <see langword="null"/>（集計対象外）。</returns>
-    internal static double? CalcTaskDelayWorkDays(WbsTask task, double actualPersonDays)
-    {
-        if (!task.PlannedWorkDays.HasValue) return null;
-        var delayWorkDays = task.PlannedWorkDays.Value - actualPersonDays;
-        return delayWorkDays < 0 ? delayWorkDays
-             : delayWorkDays > 0 && task.Status == WbsTaskStatus.Completed ? delayWorkDays
-             : 0;
     }
 
     /// <summary>
@@ -203,7 +187,7 @@ internal static class AssigneeSummaryHelper
                     var estimate = node.Task.WorkDays ?? 0;
                     var planned = node.Task.PlannedWorkDays ?? 0;
                     var remaining = node.Task.PlannedWorkDays.HasValue ? planned - actual : (double?)null;
-                    var delay = CalcTaskDelayWorkDays(node.Task, actual);
+                    var delay = DelayHelper.CalcDelayWorkDays(node.Task, actual);
                     rows.Add(new AssigneeTaskRow(node.Task.Id, node.Task.Name, node.Level, false, true,
                         node.Task.StartDate, node.Task.EndDate, node.Task.Status, estimate, planned, actual, remaining, delay));
                 }

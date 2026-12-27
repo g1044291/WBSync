@@ -8,7 +8,7 @@ namespace WBSync.Models;
 /// <param name="NotStartedCount">ステータス「未着手」の件数。</param>
 /// <param name="OnHoldCount">ステータス「保留」の件数。</param>
 /// <param name="Progress">進捗率（0〜100）。対象タスクがない場合は <see langword="null"/>。</param>
-/// <param name="DelayWorkDays">前倒し/遅れ（人日）。マイナス＝遅れ、プラス＝前倒し。予定工数未設定のタスクは含まない。</param>
+/// <param name="DelayWorkDays">前倒し/遅れ（人日）。プラス＝遅れ、マイナス＝前倒し。予定工数未設定のタスクは含まない。</param>
 public sealed record TaskSummaryRow(
     string Name,
     int TotalCount,

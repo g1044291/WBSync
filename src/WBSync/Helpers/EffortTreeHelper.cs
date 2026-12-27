@@ -46,7 +46,7 @@ internal static class EffortTreeHelper
             var planned = node.Task.PlannedWorkDays ?? 0;
             var actual = actualPersonDaysByTaskId.GetValueOrDefault(node.Task.Id);
             var remaining = node.Task.PlannedWorkDays.HasValue ? planned - actual : (double?)null;
-            var delay = CalcDelayWorkDays(node.Task.PlannedWorkDays, actual, node.Task.Status);
+            var delay = DelayHelper.CalcDelayWorkDays(node.Task, actual);
             aggregate = new EffortAggregate(estimate, planned, actual, remaining, delay);
         }
         else
@@ -73,25 +73,6 @@ internal static class EffortTreeHelper
 
         result[node.Task.Id] = aggregate;
         return aggregate;
-    }
-
-    /// <summary>
-    /// リーフタスクの前倒し/遅れ工数（人日、実績－予定工数）を算出する。
-    /// 実績が予定工数を超過した場合はその超過分（プラス＝遅れ）、
-    /// 超過しておらずステータスが「完了」の場合はその差（マイナス＝前倒し）、
-    /// いずれにも該当しない場合は 0 とする。
-    /// </summary>
-    /// <param name="plannedWorkDays">タスク自身の予定工数（人日）。未設定の場合は算出不可。</param>
-    /// <param name="actualPersonDays">タスクの実績合計（人日）。</param>
-    /// <param name="status">タスクのステータス。</param>
-    /// <returns>前倒し/遅れ工数（人日）。予定工数が未設定の場合は <see langword="null"/>。</returns>
-    private static double? CalcDelayWorkDays(double? plannedWorkDays, double actualPersonDays, WbsTaskStatus status)
-    {
-        if (!plannedWorkDays.HasValue) return null;
-
-        var diff = actualPersonDays - plannedWorkDays.Value;
-        if (diff > 0) return diff;              // 実績が予定工数を超過＝遅れ
-        return status == WbsTaskStatus.Completed ? diff : 0;     // 前倒しは完了タスクのみ算出
     }
 
     /// <summary>
