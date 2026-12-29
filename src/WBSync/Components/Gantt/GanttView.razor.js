@@ -479,10 +479,76 @@ function fitDragGhost(row) {
 }
 
 /**
+ * 並び替えでドラッグ中の行が、子を持つ兄弟タスクの行の直後（親と子の間）に入ったとき、その配下の最後の行の後ろへ移す。
+ * SortableJS は行を親子関係のない平らな一覧として扱い、重なった行の直後に入れるため。
+ * @param {HTMLElement} row ドラッグしている行
+ */
+function moveBelowSubtree(row) {
+    const sibling = row.previousElementSibling;
+    if (!sibling || (sibling.dataset.parentId ?? '') !== (row.dataset.parentId ?? '')) return;
+
+    const subtreeIds = new Set([sibling.dataset.taskId]);
+    let last = null;
+    for (let next = row.nextElementSibling; next && subtreeIds.has(next.dataset.parentId); next = next.nextElementSibling) {
+        subtreeIds.add(next.dataset.taskId);
+        last = next;
+    }
+    last?.after(row);
+}
+
+/**
+ * DOM の順序は変えずに、兄弟タスクを配下の行ごと指定の順序で並べて見せる（CSS の order を使う）。
+ * order は行ごとに持つため、Blazor が DOM を同じ順序に並べ替えても見た目は変わらない。
+ * @param {HTMLElement} rows 行の一覧のコンテナ
+ * @param {string} parentId 並べ替える兄弟タスクの親のID（最上位なら空文字）
+ * @param {number[]} taskIds 兄弟タスクIDの新しい順序
+ */
+function showSiblingOrder(rows, parentId, taskIds) {
+    const before = [];
+    const after = [];
+    /** 兄弟タスクのIDごとの、その行と配下の行。 */
+    const blocks = new Map(taskIds.map(id => [String(id), []]));
+    const subtreeIds = new Set();
+    let block = null;
+    for (const row of rows.children) {
+        const { taskId, parentId: rowParentId } = row.dataset;
+        if (rowParentId === parentId) {
+            block = blocks.get(taskId);
+        } else if (!subtreeIds.has(rowParentId)) {
+            (block ? after : before).push(row);
+            continue;
+        }
+        subtreeIds.add(taskId);
+        block.push(row);
+    }
+
+    [...before, ...[...blocks.values()].flat(), ...after].forEach((row, i) => { row.style.order = i; });
+    rows.style.display = 'flex';
+    rows.style.flexDirection = 'column';
+}
+
+/**
+ * {@link showSiblingOrder} で付けた見た目の順序を取り除き、DOM の順序での表示に戻す。
+ * @param {HTMLElement} rows 行の一覧のコンテナ
+ */
+function clearSiblingOrder(rows) {
+    for (const row of rows.children) row.style.order = '';
+    rows.style.display = '';
+    rows.style.flexDirection = '';
+}
+
+/**
  * タスク一覧のセルをつかんで行う、同一階層内のみの D&D 並び替えを有効にする。
  * @returns {() => void} 後始末処理
  */
 function initSortable(scroll, rows, dotNetRef) {
+    /** ドラッグ開始時に、ドラッグする行の直前にあったノード（Blazor のコメントノードを含む）。先頭なら null。 */
+    let previousNode = null;
+
+    // 指定した親を持つ行のタスクIDを、画面上の順に返す
+    const getSiblingIds = (parentId) =>
+        Array.from(rows.querySelectorAll(`[data-task-id][data-parent-id="${parentId}"]`), el => parseInt(el.dataset.taskId, 10));
+
     const sortable = new Sortable(rows, {
         animation: 150,
         draggable: '[data-task-id]',
@@ -495,6 +561,7 @@ function initSortable(scroll, rows, dotNetRef) {
         // 左端に固定したタスク一覧をつかむと、少し左へ動かすだけで横にもスクロールしてしまうため
         scrollFn: (_offsetX, offsetY, _event, _touchEvent, target) => { target.scrollTop += offsetY; },
         onStart: (evt) => {
+            previousNode = evt.item.previousSibling;
             scroll.classList.add('is-dragging');
             fitDragGhost(evt.item);
         },
@@ -505,15 +572,36 @@ function initSortable(scroll, rows, dotNetRef) {
             const relatedParent = evt.related.dataset.parentId ?? '';
             return draggedParent === relatedParent;
         },
+        onChange: (evt) => moveBelowSubtree(evt.item),
         onEnd: (evt) => {
             scroll.classList.remove('is-dragging');
             // ドロップ後、同一 parent-id のすべての兄弟を順番に列挙して Blazor へ通知
-            const draggedParentId = evt.item.dataset.parentId ?? '';
-            const siblings = Array.from(rows.querySelectorAll(`[data-task-id][data-parent-id="${draggedParentId}"]`));
-            const taskIds = siblings.map(el => parseInt(el.dataset.taskId, 10));
-            dotNetRef.invokeMethodAsync('NotifySortOrderChanged', taskIds);
+            const parentId = evt.item.dataset.parentId ?? '';
+            const taskIds = getSiblingIds(parentId);
+
+            // 行を元の位置へ戻し、並べ替えは Blazor の再描画に任せる。
+            // SortableJS が動かしたままにすると、Blazor が把握している DOM とずれて、再描画後の並びが崩れるため
+            if (previousNode) previousNode.after(evt.item);
+            else rows.prepend(evt.item);
+            previousNode = null;
+
+            const isChanged = getSiblingIds(parentId).some((id, i) => id !== taskIds[i]);
+            if (isChanged) saveOrder(parentId, taskIds);
         }
     });
+
+    // 保存と再描画が終わるまでの間も、ドロップした瞬間から新しい並びで見せる。
+    // その間に次の並び替えを始めると、見た目と DOM の順序が違うまま動くため、受け付けない
+    const saveOrder = async (parentId, taskIds) => {
+        showSiblingOrder(rows, parentId, taskIds);
+        sortable.option('disabled', true);
+        try {
+            await dotNetRef.invokeMethodAsync('NotifySortOrderChanged', taskIds);
+        } finally {
+            clearSiblingOrder(rows);
+            sortable.option('disabled', false);
+        }
+    };
     return () => sortable.destroy();
 }
 
