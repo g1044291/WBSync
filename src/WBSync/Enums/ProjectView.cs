@@ -30,4 +30,16 @@ public static class ProjectViewExtensions
         ProjectView.WorkloadCalendar => "稼働カレンダー",
         _ => throw new ArgumentOutOfRangeException(nameof(view), view, null),
     };
+
+    /// <summary>左メニューに表示するアイコンの名前を取得する。</summary>
+    /// <param name="view">表示内容。</param>
+    /// <returns>Bootstrap Icons の <c>bi-</c> を除いた名前。</returns>
+    public static string ToIconName(this ProjectView view) => view switch
+    {
+        ProjectView.Gantt => "bar-chart-steps",
+        ProjectView.Dashboard => "speedometer2",
+        ProjectView.Effort => "clock-history",
+        ProjectView.WorkloadCalendar => "calendar3",
+        _ => throw new ArgumentOutOfRangeException(nameof(view), view, null),
+    };
 }

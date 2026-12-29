@@ -1,20 +1,27 @@
 @inject NavigationManager Nav
 
-<Sidebar ProgressTitle="フェーズの進捗" Progresses="Phases">
-    <Items>
+<SidebarLayout>
+    <TopItems>
         @foreach (var view in _views)
         {
-            <button class="sidebar-item @(view == CurrentView ? "is-current" : "")"
-                    aria-current="@(view == CurrentView ? "page" : null)"
-                    @onclick="() => CurrentViewChanged.InvokeAsync(view)">@view.ToDisplayName()</button>
+            <SidebarItem Icon="@view.ToIconName()" Label="@view.ToDisplayName()" IsCurrent="view == CurrentView"
+                         OnClick="() => CurrentViewChanged.InvokeAsync(view)" />
         }
-        <button class="sidebar-item" @onclick="OnAssigneeSettings">担当者設定</button>
-        <button class="sidebar-item" @onclick="OnMilestones">マイルストーン</button>
-    </Items>
-    <Footer>
-        <button class="sidebar-item" @onclick="OnChangeStatus">
-            @(ProjectStatus == ProjectStatus.Completed ? "プロジェクトを再開する" : "プロジェクトを完了にする")
-        </button>
-        <button class="sidebar-item" @onclick='() => Nav.NavigateTo("/")'><i class="bi bi-arrow-left" aria-hidden="true"></i> プロジェクト一覧</button>
-    </Footer>
-</Sidebar>
+        <SidebarItem Icon="people" Label="担当者設定" OnClick="OnAssigneeSettings" />
+        <SidebarItem Icon="flag" Label="マイルストーン" OnClick="OnMilestones" />
+    </TopItems>
+    <Progress>
+        <SidebarProgressList Title="フェーズの進捗" Items="PhaseProgresses" />
+    </Progress>
+    <BottomItems>
+        @if (ProjectStatus == ProjectStatus.Completed)
+        {
+            <SidebarItem Icon="arrow-counterclockwise" Label="プロジェクトを再開する" HideWhenCollapsed OnClick="OnChangeStatus" />
+        }
+        else
+        {
+            <SidebarItem Icon="check-circle" Label="プロジェクトを完了にする" HideWhenCollapsed OnClick="OnChangeStatus" />
+        }
+        <SidebarItem Icon="arrow-left" Label="プロジェクト一覧" OnClick='() => Nav.NavigateTo("/")' />
+    </BottomItems>
+</SidebarLayout>

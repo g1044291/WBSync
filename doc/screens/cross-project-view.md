@@ -14,7 +14,7 @@ resource: ../../src/WBSync/Components/Pages/CrossProjectView.razor
 
 ## 左メニュー
 
-`Components/Layout/CrossProjectSidebar`。プロジェクト単位の画面（ダッシュボード・工数管理・プロジェクト内の担当者設定・マイルストーン・プロジェクトの完了／再開）への項目は置かない。
+`Components/Layout/CrossProjectSidebar`。プロジェクト単位の画面（ダッシュボード・工数管理・プロジェクト内の担当者設定・マイルストーン・プロジェクトの完了／再開）への項目は置かない。開閉の動作は[ガントチャート](gantt-chart.md#左メニュー)と同じで、閉じた状態では「プロジェクトの進捗」を表示しない。
 
 | 項目 | 動作 |
 |------|------|

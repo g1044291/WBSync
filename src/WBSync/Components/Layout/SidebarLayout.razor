@@ -1,0 +1,29 @@
+<nav class="sidebar @(_isExpanded ? "" : "is-collapsed")" aria-label="メニュー">
+    <div class="sidebar-header">
+        @if (_isExpanded)
+        {
+            <div class="sidebar-title">WBSync</div>
+        }
+        <button type="button"
+                class="sidebar-toggle"
+                title="@ToggleLabel"
+                aria-label="@ToggleLabel"
+                aria-expanded="@(_isExpanded ? "true" : "false")"
+                @onclick="ToggleExpanded">
+            <i class="bi @(_isExpanded ? "bi-chevron-double-left" : "bi-chevron-double-right")" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <CascadingValue Name="@IsExpandedCascadeName" Value="_isExpanded">
+        @TopItems
+
+        @if (_isExpanded)
+        {
+            @Progress
+        }
+
+        <div class="sidebar-bottom">
+            @BottomItems
+        </div>
+    </CascadingValue>
+</nav>

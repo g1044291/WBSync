@@ -1,17 +1,19 @@
 @inject NavigationManager Nav
 
-<Sidebar ProgressTitle="プロジェクトの進捗" Progresses="Projects">
-    <Items>
+<SidebarLayout>
+    <TopItems>
         @foreach (var target in _pages)
         {
-            <button class="sidebar-item @(target == CurrentPage ? "is-current" : "")"
-                    aria-current="@(target == CurrentPage ? "page" : null)"
-                    @onclick="() => GoTo(target)">@target.ToDisplayName()</button>
+            <SidebarItem Icon="@target.ToIconName()" Label="@target.ToDisplayName()" IsCurrent="target == CurrentPage"
+                         OnClick="() => GoTo(target)" />
         }
-        <button class="sidebar-item" @onclick="OnHolidaySettings">休日設定</button>
-        <button class="sidebar-item" @onclick="OnAssigneeSettings">担当者設定</button>
-    </Items>
-    <Footer>
-        <button class="sidebar-item" @onclick='() => Nav.NavigateTo("/")'><i class="bi bi-arrow-left" aria-hidden="true"></i> プロジェクト一覧</button>
-    </Footer>
-</Sidebar>
+        <SidebarItem Icon="calendar-x" Label="休日設定" OnClick="OnHolidaySettings" />
+        <SidebarItem Icon="people" Label="担当者設定" OnClick="OnAssigneeSettings" />
+    </TopItems>
+    <Progress>
+        <SidebarProgressList Title="プロジェクトの進捗" Items="ProjectProgresses" />
+    </Progress>
+    <BottomItems>
+        <SidebarItem Icon="arrow-left" Label="プロジェクト一覧" OnClick='() => Nav.NavigateTo("/")' />
+    </BottomItems>
+</SidebarLayout>

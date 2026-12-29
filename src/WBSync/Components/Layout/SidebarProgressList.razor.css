@@ -1,0 +1,45 @@
+.progress-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 14px 10px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.progress-list-title {
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.progress-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.progress-percent {
+    flex: none;
+    color: var(--color-text-muted);
+}
+
+.progress-track {
+    height: 4px;
+    overflow: hidden;
+    background: var(--color-track);
+    border-radius: 2px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--color-accent);
+    border-radius: 2px;
+}

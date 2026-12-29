@@ -1,0 +1,102 @@
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: none;
+    box-sizing: border-box;
+    width: 212px;
+    padding: 10px;
+    overflow-y: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+}
+
+/* 閉じた状態。スクロールバーの幅でアイコンが欠けないよう、バーは表示しない */
+.sidebar.is-collapsed {
+    width: 56px;
+    padding: 10px 7px;
+    scrollbar-width: none;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: none;
+    margin-bottom: 4px;
+}
+
+.sidebar-title {
+    padding-left: 10px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.sidebar-toggle {
+    width: 40px;
+    height: 36px;
+    padding: 0;
+    font: inherit;
+    color: var(--color-text-muted);
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+    color: var(--color-text);
+    background: var(--color-hover);
+}
+
+.sidebar ::deep .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    min-height: 40px;
+    padding: 0 10px;
+    font: inherit;
+    white-space: nowrap;
+    text-align: left;
+    color: var(--color-text-muted);
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.sidebar ::deep .sidebar-item:hover {
+    color: var(--color-text);
+    background: var(--color-hover);
+}
+
+.sidebar ::deep .sidebar-item.is-current {
+    font-weight: 700;
+    color: var(--color-text);
+    background: var(--color-track);
+}
+
+.sidebar ::deep .sidebar-item .bi {
+    flex: none;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.sidebar.is-collapsed ::deep .sidebar-item {
+    justify-content: center;
+    padding: 0;
+}
+
+.sidebar.is-collapsed ::deep .sidebar-item .bi {
+    font-size: 18px;
+}
+
+.sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    margin-top: auto;
+    padding-top: 12px;
+    font-size: 12px;
+}

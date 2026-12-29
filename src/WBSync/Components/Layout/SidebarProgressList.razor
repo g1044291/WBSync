@@ -1,0 +1,16 @@
+@if (Items.Count > 0)
+{
+    <div class="progress-list">
+        <div class="progress-list-title">@Title</div>
+        @foreach (var item in Items)
+        {
+            <div>
+                <div class="progress-label">
+                    <span class="progress-name" title="@item.Name">@item.Name</span>
+                    <span class="progress-percent">@item.Percent%</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:@item.Percent%"></div></div>
+            </div>
+        }
+    </div>
+}

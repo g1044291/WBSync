@@ -23,6 +23,7 @@ tags: [ui, common]
 | 用途 | アイコン |
 |------|----------|
 | 開閉（開いた状態 / 閉じた状態） | `chevron-down` / `chevron-right` |
+| 左メニューの開閉（開いた状態 / 閉じた状態） | `chevron-double-left` / `chevron-double-right` |
 | 警告 | `exclamation-triangle` |
 | 閉じる・タグを外す | `x-lg` |
 | 戻る | `arrow-left` |
