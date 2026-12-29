@@ -386,16 +386,33 @@
     -webkit-user-select: none;
 }
 
-.gantt-view ::deep .gantt-task-row.is-editable {
+/* 並び替えでつかめるのはタスク一覧のセルだけ */
+.gantt-view ::deep .gantt-task-row.is-editable .gantt-task-cells {
     cursor: grab;
 }
 
-/* SortableJS fallback モードでドラッグ中に付くクラス */
-.gantt-view ::deep .task-row-dragging {
-    opacity: 0.8;
-    background: var(--gantt-row-dragging-bg);
-    box-shadow: var(--gantt-row-dragging-shadow);
+.gantt-view ::deep .gantt-scroll.is-dragging,
+.gantt-view ::deep .gantt-scroll.is-dragging .gantt-task-row .gantt-task-cells {
     cursor: grabbing;
+}
+
+/*
+ * 並び替えのドラッグ中にポインターに付いてくる行（SortableJS が作る行の複製に付くクラス）。
+ * タスク一覧の部分だけを見せる。位置と幅は JS の fitDragGhost がタスク一覧に合わせる
+ */
+.gantt-view ::deep .task-row-dragging {
+    min-width: 0;
+    box-shadow: var(--gantt-row-dragging-shadow);
+}
+
+.gantt-view ::deep .task-row-dragging .gantt-timeline {
+    display: none;
+}
+
+/* 複製は画面に固定（position: fixed）されるため、横スクロールに対する固定（sticky）は外す */
+.gantt-view ::deep .task-row-dragging .gantt-task-cells {
+    position: static;
+    background: var(--gantt-row-dragging-bg);
 }
 
 .gantt-view ::deep .gantt-task-row .col {

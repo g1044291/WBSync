@@ -465,7 +465,21 @@ function initRowClick(scroll, rows) {
 }
 
 /**
- * 行全体を対象に、同一階層内のみの D&D 並び替えを有効にする。
+ * 並び替えのドラッグ中にポインターに付いてくる行（SortableJS が作る行の複製）を、表示中のタスク一覧の位置と幅に合わせる。
+ * SortableJS は行全体の位置（横スクロールした分だけ左にずれる）と幅を設定するため。タイムラインは CSS で隠す。
+ * @param {HTMLElement} row ドラッグしている行
+ */
+function fitDragGhost(row) {
+    const ghost = Sortable.ghost;
+    const cells = row.querySelector('.gantt-task-cells');
+    if (!ghost || !cells) return;
+    const rect = cells.getBoundingClientRect();
+    ghost.style.left = rect.left + 'px';
+    ghost.style.width = rect.width + 'px';
+}
+
+/**
+ * タスク一覧のセルをつかんで行う、同一階層内のみの D&D 並び替えを有効にする。
  * @returns {() => void} 後始末処理
  */
 function initSortable(scroll, rows, dotNetRef) {
@@ -475,10 +489,15 @@ function initSortable(scroll, rows, dotNetRef) {
         // WebView2 では HTML5 DnD が不安定なため SortableJS 独自実装を使用
         forceFallback: true,
         fallbackClass: 'task-row-dragging',
-        // バー上で押した場合は並び替えではなくバーのドラッグ（initBarDrag）として扱う
-        filter: '[data-drag-task-id]',
-        preventOnFilter: false,
-        onStart: () => { scroll.classList.add('is-dragging'); },
+        // タイムラインからは並び替えを始めない（バーの上は initBarDrag が扱う）
+        handle: '.gantt-task-cells',
+        // 端に近づけたときの自動スクロールは縦だけにする。並び替えは上下の操作で、
+        // 左端に固定したタスク一覧をつかむと、少し左へ動かすだけで横にもスクロールしてしまうため
+        scrollFn: (_offsetX, offsetY, _event, _touchEvent, target) => { target.scrollTop += offsetY; },
+        onStart: (evt) => {
+            scroll.classList.add('is-dragging');
+            fitDragGhost(evt.item);
+        },
         // 同一階層のみ許可：dragged と related の data-parent-id が一致しなければ移動不可
         onMove: (evt) => {
             if (!evt.related) return true;
