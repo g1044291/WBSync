@@ -1,25 +1,41 @@
-<nav class="sidebar" aria-label="メニュー">
-    <div class="sidebar-title">WBSync</div>
-    @Items
-
-    @if (Progresses.Count > 0)
-    {
-        <div class="sidebar-progresses">
-            <div class="sidebar-heading">@ProgressTitle</div>
-            @foreach (var item in Progresses)
-            {
-                <div class="progress-item">
-                    <div class="progress-label">
-                        <span class="progress-name" title="@item.Name">@item.Name</span>
-                        <span class="progress-percent">@item.Percent%</span>
-                    </div>
-                    <div class="progress-track"><div class="progress-fill" style="width:@item.Percent%"></div></div>
-                </div>
-            }
-        </div>
-    }
-
-    <div class="sidebar-footer">
-        @Footer
+<nav class="sidebar @(_isExpanded ? "" : "is-collapsed")" aria-label="メニュー">
+    <div class="sidebar-header">
+        @if (_isExpanded)
+        {
+            <div class="sidebar-title">WBSync</div>
+        }
+        <button type="button"
+                class="sidebar-toggle"
+                title="@ToggleLabel"
+                aria-label="@ToggleLabel"
+                aria-expanded="@(_isExpanded ? "true" : "false")"
+                @onclick="ToggleExpanded">
+            <i class="bi @(_isExpanded ? "bi-chevron-double-left" : "bi-chevron-double-right")" aria-hidden="true"></i>
+        </button>
     </div>
+
+    <CascadingValue Name="@IsExpandedCascadeName" Value="_isExpanded">
+        @Items
+
+        @if (_isExpanded && Progresses.Count > 0)
+        {
+            <div class="sidebar-progresses">
+                <div class="sidebar-heading">@ProgressTitle</div>
+                @foreach (var item in Progresses)
+                {
+                    <div class="progress-item">
+                        <div class="progress-label">
+                            <span class="progress-name" title="@item.Name">@item.Name</span>
+                            <span class="progress-percent">@item.Percent%</span>
+                        </div>
+                        <div class="progress-track"><div class="progress-fill" style="width:@item.Percent%"></div></div>
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="sidebar-footer">
+            @Footer
+        </div>
+    </CascadingValue>
 </nav>

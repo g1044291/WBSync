@@ -23,6 +23,16 @@ public static class CrossProjectPageExtensions
         _ => throw new ArgumentOutOfRangeException(nameof(page), page, null),
     };
 
+    /// <summary>左メニューに表示するアイコンの名前を取得する。</summary>
+    /// <param name="page">画面。</param>
+    /// <returns>Bootstrap Icons の <c>bi-</c> を除いた名前。</returns>
+    public static string ToIconName(this CrossProjectPage page) => page switch
+    {
+        CrossProjectPage.Gantt => "layers",
+        CrossProjectPage.WorkloadCalendar => "calendar3-range",
+        _ => throw new ArgumentOutOfRangeException(nameof(page), page, null),
+    };
+
     /// <summary>画面のURLを取得する。</summary>
     /// <param name="page">画面。</param>
     /// <returns>URL（各画面の <c>@page</c> と一致させる）。</returns>

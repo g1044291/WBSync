@@ -1,0 +1,15 @@
+@if (IsExpanded || !HideWhenCollapsed)
+{
+    <button type="button"
+            class="sidebar-item @(IsCurrent ? "is-current" : "")"
+            title="@(IsExpanded ? null : Label)"
+            aria-label="@Label"
+            aria-current="@(IsCurrent ? "page" : null)"
+            @onclick="OnClick">
+        <i class="bi bi-@Icon" aria-hidden="true"></i>
+        @if (IsExpanded)
+        {
+            <span>@Label</span>
+        }
+    </button>
+}
