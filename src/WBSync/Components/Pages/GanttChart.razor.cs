@@ -371,6 +371,16 @@ public partial class GanttChart
     private async Task OnSortOrderChanged(int[] taskIds)
     {
         var orderedIds = MergeSiblingOrder(taskIds);
+
+        // ドロップした行は JS が元の位置へ戻しているため、保存を待たずに新しい順序で描画する
+        foreach (var task in _allTasks)
+        {
+            var index = orderedIds.IndexOf(task.Id);
+            if (index >= 0) task.SortOrder = index;
+        }
+        SetTasks([.. _allTasks.OrderBy(t => t.SortOrder)]);
+        StateHasChanged();
+
         for (var i = 0; i < orderedIds.Count; i++)
             await TaskRepo.UpdateSortOrderAsync(orderedIds[i], i);
 

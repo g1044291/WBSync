@@ -479,10 +479,35 @@ function fitDragGhost(row) {
 }
 
 /**
+ * 並び替えでドラッグ中の行が、子を持つ兄弟タスクの行の直後（親と子の間）に入ったとき、その配下の最後の行の後ろへ移す。
+ * SortableJS は行を親子関係のない平らな一覧として扱い、重なった行の直後に入れるため。
+ * @param {HTMLElement} row ドラッグしている行
+ */
+function moveBelowSubtree(row) {
+    const sibling = row.previousElementSibling;
+    if (!sibling || (sibling.dataset.parentId ?? '') !== (row.dataset.parentId ?? '')) return;
+
+    const subtreeIds = new Set([sibling.dataset.taskId]);
+    let last = null;
+    for (let next = row.nextElementSibling; next && subtreeIds.has(next.dataset.parentId); next = next.nextElementSibling) {
+        subtreeIds.add(next.dataset.taskId);
+        last = next;
+    }
+    last?.after(row);
+}
+
+/**
  * タスク一覧のセルをつかんで行う、同一階層内のみの D&D 並び替えを有効にする。
  * @returns {() => void} 後始末処理
  */
 function initSortable(scroll, rows, dotNetRef) {
+    /** ドラッグ開始時に、ドラッグする行の直前にあったノード（Blazor のコメントノードを含む）。先頭なら null。 */
+    let previousNode = null;
+
+    // 指定した親を持つ行のタスクIDを、画面上の順に返す
+    const getSiblingIds = (parentId) =>
+        Array.from(rows.querySelectorAll(`[data-task-id][data-parent-id="${parentId}"]`), el => parseInt(el.dataset.taskId, 10));
+
     const sortable = new Sortable(rows, {
         animation: 150,
         draggable: '[data-task-id]',
@@ -495,6 +520,7 @@ function initSortable(scroll, rows, dotNetRef) {
         // 左端に固定したタスク一覧をつかむと、少し左へ動かすだけで横にもスクロールしてしまうため
         scrollFn: (_offsetX, offsetY, _event, _touchEvent, target) => { target.scrollTop += offsetY; },
         onStart: (evt) => {
+            previousNode = evt.item.previousSibling;
             scroll.classList.add('is-dragging');
             fitDragGhost(evt.item);
         },
@@ -505,13 +531,21 @@ function initSortable(scroll, rows, dotNetRef) {
             const relatedParent = evt.related.dataset.parentId ?? '';
             return draggedParent === relatedParent;
         },
+        onChange: (evt) => moveBelowSubtree(evt.item),
         onEnd: (evt) => {
             scroll.classList.remove('is-dragging');
             // ドロップ後、同一 parent-id のすべての兄弟を順番に列挙して Blazor へ通知
-            const draggedParentId = evt.item.dataset.parentId ?? '';
-            const siblings = Array.from(rows.querySelectorAll(`[data-task-id][data-parent-id="${draggedParentId}"]`));
-            const taskIds = siblings.map(el => parseInt(el.dataset.taskId, 10));
-            dotNetRef.invokeMethodAsync('NotifySortOrderChanged', taskIds);
+            const parentId = evt.item.dataset.parentId ?? '';
+            const taskIds = getSiblingIds(parentId);
+
+            // 行を元の位置へ戻し、並べ替えは Blazor の再描画に任せる。
+            // SortableJS が動かしたままにすると、Blazor が把握している DOM とずれて、再描画後の並びが崩れるため
+            if (previousNode) previousNode.after(evt.item);
+            else rows.prepend(evt.item);
+            previousNode = null;
+
+            const isChanged = getSiblingIds(parentId).some((id, i) => id !== taskIds[i]);
+            if (isChanged) dotNetRef.invokeMethodAsync('NotifySortOrderChanged', taskIds);
         }
     });
     return () => sortable.destroy();
