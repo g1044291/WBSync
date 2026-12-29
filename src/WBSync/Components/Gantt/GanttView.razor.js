@@ -497,6 +497,47 @@ function moveBelowSubtree(row) {
 }
 
 /**
+ * DOM の順序は変えずに、兄弟タスクを配下の行ごと指定の順序で並べて見せる（CSS の order を使う）。
+ * order は行ごとに持つため、Blazor が DOM を同じ順序に並べ替えても見た目は変わらない。
+ * @param {HTMLElement} rows 行の一覧のコンテナ
+ * @param {string} parentId 並べ替える兄弟タスクの親のID（最上位なら空文字）
+ * @param {number[]} taskIds 兄弟タスクIDの新しい順序
+ */
+function showSiblingOrder(rows, parentId, taskIds) {
+    const before = [];
+    const after = [];
+    /** 兄弟タスクのIDごとの、その行と配下の行。 */
+    const blocks = new Map(taskIds.map(id => [String(id), []]));
+    const subtreeIds = new Set();
+    let block = null;
+    for (const row of rows.children) {
+        const { taskId, parentId: rowParentId } = row.dataset;
+        if (rowParentId === parentId) {
+            block = blocks.get(taskId);
+        } else if (!subtreeIds.has(rowParentId)) {
+            (block ? after : before).push(row);
+            continue;
+        }
+        subtreeIds.add(taskId);
+        block.push(row);
+    }
+
+    [...before, ...[...blocks.values()].flat(), ...after].forEach((row, i) => { row.style.order = i; });
+    rows.style.display = 'flex';
+    rows.style.flexDirection = 'column';
+}
+
+/**
+ * {@link showSiblingOrder} で付けた見た目の順序を取り除き、DOM の順序での表示に戻す。
+ * @param {HTMLElement} rows 行の一覧のコンテナ
+ */
+function clearSiblingOrder(rows) {
+    for (const row of rows.children) row.style.order = '';
+    rows.style.display = '';
+    rows.style.flexDirection = '';
+}
+
+/**
  * タスク一覧のセルをつかんで行う、同一階層内のみの D&D 並び替えを有効にする。
  * @returns {() => void} 後始末処理
  */
@@ -545,9 +586,22 @@ function initSortable(scroll, rows, dotNetRef) {
             previousNode = null;
 
             const isChanged = getSiblingIds(parentId).some((id, i) => id !== taskIds[i]);
-            if (isChanged) dotNetRef.invokeMethodAsync('NotifySortOrderChanged', taskIds);
+            if (isChanged) saveOrder(parentId, taskIds);
         }
     });
+
+    // 保存と再描画が終わるまでの間も、ドロップした瞬間から新しい並びで見せる。
+    // その間に次の並び替えを始めると、見た目と DOM の順序が違うまま動くため、受け付けない
+    const saveOrder = async (parentId, taskIds) => {
+        showSiblingOrder(rows, parentId, taskIds);
+        sortable.option('disabled', true);
+        try {
+            await dotNetRef.invokeMethodAsync('NotifySortOrderChanged', taskIds);
+        } finally {
+            clearSiblingOrder(rows);
+            sortable.option('disabled', false);
+        }
+    };
     return () => sortable.destroy();
 }
 
