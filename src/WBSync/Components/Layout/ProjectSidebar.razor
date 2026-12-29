@@ -1,7 +1,7 @@
 @inject NavigationManager Nav
 
-<Sidebar ProgressTitle="フェーズの進捗" Progresses="Phases">
-    <Items>
+<SidebarLayout>
+    <TopItems>
         @foreach (var view in _views)
         {
             <SidebarItem Icon="@view.ToIconName()" Label="@view.ToDisplayName()" IsCurrent="view == CurrentView"
@@ -9,8 +9,11 @@
         }
         <SidebarItem Icon="people" Label="担当者設定" OnClick="OnAssigneeSettings" />
         <SidebarItem Icon="flag" Label="マイルストーン" OnClick="OnMilestones" />
-    </Items>
-    <Footer>
+    </TopItems>
+    <Progress>
+        <SidebarProgressList Title="フェーズの進捗" Items="PhaseProgresses" />
+    </Progress>
+    <BottomItems>
         @if (ProjectStatus == ProjectStatus.Completed)
         {
             <SidebarItem Icon="arrow-counterclockwise" Label="プロジェクトを再開する" HideWhenCollapsed OnClick="OnChangeStatus" />
@@ -20,5 +23,5 @@
             <SidebarItem Icon="check-circle" Label="プロジェクトを完了にする" HideWhenCollapsed OnClick="OnChangeStatus" />
         }
         <SidebarItem Icon="arrow-left" Label="プロジェクト一覧" OnClick='() => Nav.NavigateTo("/")' />
-    </Footer>
-</Sidebar>
+    </BottomItems>
+</SidebarLayout>

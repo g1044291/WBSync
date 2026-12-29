@@ -10,7 +10,7 @@ resource: ../../src/WBSync/Components/Pages/GanttChart.razor
 
 ## レイアウト
 
-画面は、左メニュー（`Components/Layout/ProjectSidebar`）・ガントチャート本体・右パネル（`Components/Gantt/GanttSidePanel`）の3つで構成する。枠組みは[横断ビュー](cross-project-view.md)と共通（`Components/Gantt/GanttPageLayout`、`Components/Layout/Sidebar`）。ウィンドウ幅が 1180px 以下のときは右パネルを隠す（要対応の件数はプロジェクト名の下に常に表示する）。
+画面は、左メニュー（`Components/Layout/ProjectSidebar`）・ガントチャート本体・右パネル（`Components/Gantt/GanttSidePanel`）の3つで構成する。枠組みは[横断ビュー](cross-project-view.md)と共通（`Components/Gantt/GanttPageLayout`、`Components/Layout/SidebarLayout`）。ウィンドウ幅が 1180px 以下のときは右パネルを隠す（要対応の件数はプロジェクト名の下に常に表示する）。
 
 中央のカードは、左メニューでガントチャート・[ダッシュボード](dashboard.md)・[工数管理](effort-management.md)・[稼働カレンダー](assignee-workload-calendar.md)に切り替えられる。画面を開いたときはガントチャートを表示する。
 
@@ -64,7 +64,7 @@ resource: ../../src/WBSync/Components/Pages/GanttChart.razor
 
 ## 左メニュー
 
-中央の表示を広く使えるように、普段はアイコンだけの細い表示にし、必要なときだけ開く。開閉の動作は[横断ビュー](cross-project-view.md)・[横断稼働時間カレンダー](cross-project-workload-calendar.md)と共通（`Components/Layout/Sidebar`）。
+中央の表示を広く使えるように、普段はアイコンだけの細い表示にし、必要なときだけ開く。開閉の動作は[横断ビュー](cross-project-view.md)・[横断稼働時間カレンダー](cross-project-workload-calendar.md)と共通（`Components/Layout/SidebarLayout`）。
 
 * 上部の開閉ボタンを押すたびに開閉を切り替える。意図せず開くのを防ぐため、マウスを乗せただけでは開かない
 * 閉じた状態では、項目をアイコンだけで表示し、マウスを乗せると項目名を表示する。押したときの動作と、表示中の項目の強調表示は開いた状態と同じ

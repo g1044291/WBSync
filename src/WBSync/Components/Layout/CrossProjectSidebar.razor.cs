@@ -17,7 +17,7 @@ public partial class CrossProjectSidebar
     [Parameter, EditorRequired] public CrossProjectPage CurrentPage { get; set; }
 
     /// <summary>選択中のプロジェクトごとの進捗。空の場合は進捗の欄を表示しない。</summary>
-    [Parameter] public IReadOnlyList<ProgressItem> Projects { get; set; } = [];
+    [Parameter] public IReadOnlyList<ProgressItem> ProjectProgresses { get; set; } = [];
 
     /// <summary>「休日設定」が押されたときに呼ばれる。</summary>
     [Parameter] public EventCallback OnHolidaySettings { get; set; }

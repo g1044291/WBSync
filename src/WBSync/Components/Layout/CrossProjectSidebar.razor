@@ -1,7 +1,7 @@
 @inject NavigationManager Nav
 
-<Sidebar ProgressTitle="プロジェクトの進捗" Progresses="Projects">
-    <Items>
+<SidebarLayout>
+    <TopItems>
         @foreach (var target in _pages)
         {
             <SidebarItem Icon="@target.ToIconName()" Label="@target.ToDisplayName()" IsCurrent="target == CurrentPage"
@@ -9,8 +9,11 @@
         }
         <SidebarItem Icon="calendar-x" Label="休日設定" OnClick="OnHolidaySettings" />
         <SidebarItem Icon="people" Label="担当者設定" OnClick="OnAssigneeSettings" />
-    </Items>
-    <Footer>
+    </TopItems>
+    <Progress>
+        <SidebarProgressList Title="プロジェクトの進捗" Items="ProjectProgresses" />
+    </Progress>
+    <BottomItems>
         <SidebarItem Icon="arrow-left" Label="プロジェクト一覧" OnClick='() => Nav.NavigateTo("/")' />
-    </Footer>
-</Sidebar>
+    </BottomItems>
+</SidebarLayout>

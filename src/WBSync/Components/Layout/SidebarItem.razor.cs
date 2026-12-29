@@ -3,13 +3,13 @@ using Microsoft.AspNetCore.Components;
 namespace WBSync.Components.Layout;
 
 /// <summary>
-/// 左メニュー（<see cref="Sidebar"/>）の項目。メニューが閉じている間はアイコンだけを表示し、項目名はツールチップで示す。
-/// 見た目は <see cref="Sidebar"/> のCSSで定める。
+/// 左メニュー（<see cref="SidebarLayout"/>）の項目。メニューが閉じている間はアイコンだけを表示し、項目名はツールチップで示す。
+/// 見た目は <see cref="SidebarLayout"/> のCSSで定める。
 /// </summary>
 public partial class SidebarItem
 {
-    /// <summary>左メニューが開いているか。<see cref="Sidebar"/> から受け取る。</summary>
-    [CascadingParameter(Name = Sidebar.IsExpandedCascadeName)] public bool IsExpanded { get; set; }
+    /// <summary>左メニューが開いているか。<see cref="SidebarLayout"/> から受け取る。</summary>
+    [CascadingParameter(Name = SidebarLayout.IsExpandedCascadeName)] public bool IsExpanded { get; set; }
 
     /// <summary>アイコン名（Bootstrap Icons の <c>bi-</c> を除いた名前）。</summary>
     [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
